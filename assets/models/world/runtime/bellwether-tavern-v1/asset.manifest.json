@@ -7,7 +7,7 @@
     "forward": "+Z"
   },
   "budgets": {
-    "maxVertices": 117064,
+    "maxVertices": 117059,
     "maxIndices": 163878,
     "maxPrimitives": 7,
     "maxMaterials": 6,

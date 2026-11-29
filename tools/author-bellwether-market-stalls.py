@@ -52,15 +52,16 @@ LAYOUT = {
 }
 
 
-def closed_volume(points, faces):
-    """Return the absolute signed volume after triangulating each polygon fan."""
-    total = 0.0
+def signed_closed_volume(points, faces):
+    """Return centered double-precision signed volume for a closed mesh."""
+    centre = np.mean(np.asarray(points, dtype=np.float64), axis=0)
+    centred = np.asarray(points, dtype=np.float64) - centre
+    total = np.float64(0.0)
     for face in faces:
         for index in range(1, len(face) - 1):
-            a, b, c = (Vector(points[face[0]]), Vector(points[face[index]]),
-                       Vector(points[face[index + 1]]))
-            total += a.dot(b.cross(c)) / 6.0
-    return abs(total)
+            a, b, c = centred[face[0]], centred[face[index]], centred[face[index + 1]]
+            total += np.dot(a, np.cross(b, c)) / np.float64(6.0)
+    return float(total)
 
 
 def closed_sheet(name, top, thickness, finish):
@@ -92,8 +93,15 @@ def closed_sheet(name, top, thickness, finish):
     for face in faces:
         for a, b in zip(face, face[1:] + face[:1]):
             key = tuple(sorted((a, b)))
-            edges[key] = edges.get(key, 0) + 1
-    if any(count != 2 for count in edges.values()) or closed_volume(points, faces) <= 1.0e-7:
+            edges.setdefault(key, []).append((a, b))
+    if any(len(directions) != 2 or {edge for edge in directions} != {key, key[::-1]}
+           for key, directions in edges.items()):
+        raise ValueError(f"{name} is not a closed volume with opposing directed edges")
+    volume = signed_closed_volume(points, faces)
+    if volume < -1.0e-7:
+        faces = [tuple(reversed(face)) for face in faces]
+        volume = signed_closed_volume(points, faces)
+    if volume <= 1.0e-7:
         raise ValueError(f"{name} is not a positive closed volume")
     return geometry["mesh"](name, points, faces, finish)
 
@@ -466,6 +474,7 @@ def main(root, parent, output):
         "counterTopWorldY": COUNTER_FLOOR_Y + .875,
         "minimumPublicHemClearanceAboveSampledTerrain": AWNING_MIN_CLEARANCE,
         "materialHandling": "Uses the five admitted town materials plus the already-admitted opaque HordePrivyLinen row for the awning bodies; HordeTownRoofClay supplies russet sewn bands, while iron/timber/clay/stone serve the closed ropes and produce scale.",
+        "closedVolumeWinding": "Every canopy, stripe and scallop sheet is checked for opposing directed edges and reoriented to positive centered double-precision signed volume before export.",
         "collisionNote": "Awnings and scale are closed opaque solids for the existing RT/collision intake; no walkable geometry or route faces are added.",
         "files": {p.name: town["sha"](p) for p in
                   (master, merged, output / "asset.manifest.json", header, output / "layout.json")},
