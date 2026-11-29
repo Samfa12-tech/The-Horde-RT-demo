@@ -1798,6 +1798,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kRouteJoinsSolidRemoved+
             horde::gameplay::bellwether::kHouseFrontageSolidTriangles+
             horde::gameplay::bellwether::kMarketStallsSolidTriangles+
+            horde::gameplay::bellwether::kTavernFrontageSolidTriangles+
             horde::scene::bellwether_woodland::kTreeContactTriangles;
         const bool supportFits=support && supportTriangles==expectedSupportTriangles &&
             support->NonWalkableTriangleCount()+horde::scene::kFlaskRestBasinsContactTriangles<=

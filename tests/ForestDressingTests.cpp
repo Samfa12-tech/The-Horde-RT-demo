@@ -1552,6 +1552,17 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
             for(unsigned tick=0;tick<3600 && roadSpoken.size()<kRoadLines.size();++tick)step();
             input.moveForward=1;
         }
+        if(i==gameplay::traversal::kBellwetherSouthDoorStation) {
+            const auto& lights=game.Snapshot().fireEmitters;
+            const auto wick=std::find_if(lights.begin()+1,lights.end(),[](const auto& lamp) {
+                return lamp.stableId==gameplay::effects::kTavernWindowLampEmitterId;
+            });
+            const auto& anchor=gameplay::bellwether::kTavernWindowLampLight;
+            Check(wick!=lights.end() && wick->strength*wick->fuel>0.f &&
+                  std::equal(anchor.begin(),anchor.end(),wick->worldFromLight.begin()+12) &&
+                  lights.back().stableId==gameplay::effects::kBellwetherPorchLampEmitterId,
+                  "approaching the south door lights both the taproom sill and the porch");
+        }
         if(stayAtIncident && i==gameplay::traversal::kBellwetherSouthDoorStation) {
             input.moveForward=0;
             for(unsigned tick=0;tick<3600 && welcomes==0;++tick)step();

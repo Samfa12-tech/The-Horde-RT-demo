@@ -106,7 +106,8 @@ GameSimulation::GameSimulation(GameSimulationConfig config)
                            effects::MakeWorkingSquareLampEmitter(),
                            effects::MakeWorkingSquareStoreLampEmitter(),
                            effects::MakeFootwayLampEmitter(),
-                           effects::MakeGardenWashLampEmitter()};
+                           effects::MakeGardenWashLampEmitter(),
+                           effects::MakeTavernWindowLampEmitter()};
     combatTeaching_.Reset(config_.combatFoundation1_7);
     skeletonRevival_.Reset(config_.skeletonRevival1_7 && config_.combatFoundation1_7 &&
                           config_.waterfallSkeletonEncounter);
@@ -2279,6 +2280,8 @@ void GameSimulation::ResolveFireEmitters(const float fixedDeltaSeconds)
             effects::FootwayLampFireInput(),fixedDeltaSeconds);
         effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kGardenWashLampRosterIndex],
             effects::GardenWashLampFireInput(),fixedDeltaSeconds);
+        effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kTavernWindowLampRosterIndex],
+            effects::TavernWindowLampFireInput(),fixedDeltaSeconds);
     }
 }
 
@@ -3930,15 +3933,16 @@ void GameSimulation::RefreshSnapshot(const InputSnapshot& input)
         const float eyeX=playerX_+torso.x, eyeZ=playerZ_+torso.z;
         auto worldFires=std::span{snapshot_.fireEmitters}.subspan<1>();
         effects::IncludeNearbyWorldFire(worldFires,bellwetherFireEmitters_[8],eyeX,eyeZ);
-        // Across the square the next destination's lamp can replace a distant
-        // interior fire. Keep the held light and the primary street lamp.
-        struct StreetLamp { std::size_t index; float radius; };
-        constexpr std::array streetLamps{
-            StreetLamp{effects::kSquareWaymarkerLampRosterIndex,9.f},
-            StreetLamp{effects::kWorkingSquareLampRosterIndex,13.f},
-            StreetLamp{effects::kBellwetherPorchLampRosterIndex,20.f},
+        // A nearby fixture can take the slot of a distant indoor flame. Keep
+        // the held light and the primary street lamp on the way to the door.
+        struct LocalLamp { std::size_t index; float radius; };
+        constexpr std::array localLamps{
+            LocalLamp{effects::kSquareWaymarkerLampRosterIndex,9.f},
+            LocalLamp{effects::kWorkingSquareLampRosterIndex,13.f},
+            LocalLamp{effects::kBellwetherPorchLampRosterIndex,20.f},
+            LocalLamp{effects::kTavernWindowLampRosterIndex,6.f},
         };
-        for(const auto& lamp:streetLamps) {
+        for(const auto& lamp:localLamps) {
             const auto& candidate=bellwetherFireEmitters_[lamp.index];
             if(candidate.stableId!=worldFires.back().stableId)
                 effects::IncludeNearbyWorldFire(worldFires.first<2>(),candidate,eyeX,eyeZ,lamp.radius);

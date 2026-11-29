@@ -69,7 +69,7 @@ int main()
           "torch development proof does not enter the release checkpoint lookup");
     Check(FindShowcaseCheckpoint("player-body-grips") == nullptr,
           "player-body proof does not enter the release checkpoint lookup");
-    Check(kDevelopmentCheckpoints.size() == 154u &&
+    Check(kDevelopmentCheckpoints.size() == 155u &&
           FindDevelopmentCheckpoint("bellwether-market-customer") != nullptr &&
           FindDevelopmentCheckpoint("bellwether-market-tavern-return") != nullptr &&
           FindShowcaseCheckpoint("bellwether-market-customer") == nullptr &&
@@ -80,6 +80,8 @@ int main()
           FindShowcaseCheckpoint("bellwether-square-waymarker") == nullptr &&
           FindDevelopmentCheckpoint("bellwether-square-frontage") != nullptr &&
           FindShowcaseCheckpoint("bellwether-square-frontage") == nullptr &&
+          FindDevelopmentCheckpoint("bellwether-tavern-south-windows") != nullptr &&
+          FindShowcaseCheckpoint("bellwether-tavern-south-windows") == nullptr &&
           FindShowcaseCheckpoint("bellwether-keeper-reply") == nullptr &&
           FindShowcaseCheckpoint("bellwether-staffed-room") == nullptr &&
           FindShowcaseCheckpoint("bellwether-kit-lantern-glance") == nullptr &&
