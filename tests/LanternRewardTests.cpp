@@ -363,7 +363,10 @@ int main()
           "a settled claimed lantern must accept one high-to-low edge");
     Check(!RequestHeldLightPoseToggle(interaction),
           "a transition must consume further pose edges without buffering");
-    AdvanceHeldLightPose(interaction, kHeldLightPoseTransitionSeconds);
+    AdvanceHeldLightPose(interaction, 0.5f * kHeldLightPoseTransitionSeconds);
+    Check(NearlyEqual(RewardLanternLowerBlend(interaction), 0.5f),
+          "the lantern light and hand must pass through half carry together");
+    AdvanceHeldLightPose(interaction, 0.5f * kHeldLightPoseTransitionSeconds);
     Check(interaction.heldLightPose == HeldLightPose::Low,
           "the shared carry transition must settle low deterministically");
 
