@@ -220,7 +220,7 @@ void TestGeneratedConstants()
     Check(kRtActiveFireEmitterCapacity == 4u && kRtFireEmitterCapacity == 4u && sizeof(RtFireEmitterGpu) == 160u,
           "all four important lights are active within the unchanged 640-byte fire storage buffer");
     Check(kRtStaticAssetCapacity == 26u, "static asset capacity includes the stock heads and separate road silver");
-    Check(kRtPrimitiveMetadataCapacity == 58u, "the staffed town fits its roof slopes and the collectible road silver");
+    Check(kRtPrimitiveMetadataCapacity == 59u, "the complete ordinary campaign fits its additional linen primitive");
     Check(kRtMaterialCapacity == 52u, "material storage fits the dedicated roof finish alongside the other village surfaces");
     Check(kRtTextureLayerCapacity == 21u, "each PBR array fits the village tiles and both textured resident actors");
     Check(kRtBindingInstanceMetadata == 11u && kRtBindingPrimitiveMetadata == 12u &&
