@@ -12,6 +12,7 @@ namespace horde::gameplay::dialogue {
 enum class CompanionWait { Reunion,PlayerLagging,PlayerInTomb,Obstacle,Lookout,Paused,Preparing,Tavern };
 enum class BellwetherArrivalStage { AtLookout, OnRoad, AnkleAssessment, ProtectiveApproach, ChairTurn, Lowering, Seated };
 inline constexpr float kTavernSitDurationSeconds=82.f/60.f;
+inline constexpr float kCompanionCollisionRadius=.24f;
 // Native Head transform at the last frame of Kit|hearth_sit, in model metres.
 inline constexpr Tuple kTavernSeatedHead{-.022f,1.321f,-.319f};
 inline constexpr float kAnkleAssessmentDurationSeconds=96.f/60.f;
@@ -32,6 +33,7 @@ struct CompanionSnapshot {
     BellwetherArrivalStage bellwetherArrival=BellwetherArrivalStage::AtLookout;
     std::size_t bellwetherStation=1;
 };
+
 class CompanionRouteFixture {
 public:
     explicit CompanionRouteFixture(bool turnStartEnabled=false):turnStartEnabled_(turnStartEnabled) {ClearMotion();}

@@ -2494,6 +2494,19 @@ void GameSimulation::UpdateMovement(const InputSnapshot& input, float deltaSecon
             playerX_ += (forwardX * forward + rightX * strafe) * travelledStep;
             playerZ_ += (forwardZ * forward + rightZ * strafe) * travelledStep;
         }
+        const auto& companion=chapterCompanion_.State();
+        const bool companionBodyOverlapsPlayer =
+            companion.y < playerSupport_.worldY + posture_.Height() &&
+            playerSupport_.worldY < companion.y + kStandingBodyHeight;
+        if (!input.hasAuthoritativePlayerPose && companion.grounded &&
+            companionBodyOverlapsPlayer)
+        {
+            ResolveMovementAgainstCircle({companion.x, companion.z},
+                kPlayerCollisionRadius + horde::gameplay::dialogue::kCompanionCollisionRadius,
+                previousX, previousZ, playerX_, playerZ_);
+        }
+        // Static route geometry remains authoritative after actor contact, so
+        // circle sliding cannot carry the player through a wall or closed door.
         ResolveMovementCollision(previousX, previousZ, detectHeadClearance);
         const LichSnapshot& keeper = lichEncounter_.Snapshot();
         if (!config_.developmentWorldRoute &&

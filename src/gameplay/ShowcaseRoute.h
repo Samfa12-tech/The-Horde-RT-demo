@@ -218,9 +218,9 @@ inline void ResolveMovementAgainstRect(const RouteRect& rect,
     }
 }
 
-// A small staged actor needs the same swept clearance on a walk or dodge.
-// Stop at the first contact, retaining the tangent component of ordinary
-// movement; the route/chest solver still owns the outer walkable envelope.
+// Keep the player outside a small actor's circle on normal movement and
+// dodge sweeps. Stop at first contact and retain tangent movement; static
+// route geometry still owns the walkable envelope.
 inline void ResolveMovementAgainstCircle(RoutePosition centre, float radius,
                                          float previousX, float previousZ,
                                          float& proposedX, float& proposedZ)
@@ -231,6 +231,19 @@ inline void ResolveMovementAgainstCircle(RoutePosition centre, float radius,
     const float offsetZ = previousZ - centre.z;
     const float lengthSquared = moveX * moveX + moveZ * moveZ;
     if (lengthSquared < 0.00000001f) return;
+    const float startDistanceSquared = offsetX * offsetX + offsetZ * offsetZ;
+    if (startDistanceSquared < radius * radius)
+    {
+        // An actor can finish its own authored step close to the player. Do
+        // not let a later player step move deeper into that overlap, while
+        // still allowing the player to move clear of it.
+        if (offsetX * moveX + offsetZ * moveZ < 0.f)
+        {
+            proposedX = previousX;
+            proposedZ = previousZ;
+        }
+        return;
+    }
     const float closest = std::clamp(-(offsetX * moveX + offsetZ * moveZ) / lengthSquared, 0.0f, 1.0f);
     const float closeX = offsetX + closest * moveX;
     const float closeZ = offsetZ + closest * moveZ;

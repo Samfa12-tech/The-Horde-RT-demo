@@ -1,4 +1,5 @@
 #include "gameplay/simulation/GameSimulation.h"
+#include "gameplay/ShowcaseRoute.h"
 #include "gameplay/traversal/BellwetherWaymarker.h"
 #include "gameplay/campaign/LookoutObjective.h"
 #include "audio/BellwetherVoiceFixture.h"
@@ -14,6 +15,32 @@ using namespace horde::gameplay;
 using namespace horde::gameplay::dialogue;
 void Check(bool value,const char* msg) { if(!value) {std::cerr<<msg<<'\n';std::exit(1);} }
 int main() {
+    {
+        for(const float speed:{1.9f,3.2f,4.5f}) {
+            float playerX=-1.f,playerZ=0.f;
+            for(int tick=0;tick<60;++tick) {
+                const float proposedX=playerX+speed/60.f;
+                float nextX=proposedX,nextZ=0.f;
+                ResolveMovementAgainstCircle({0.f,0.f},2.f*kPlayerCollisionRadius,
+                    playerX,playerZ,nextX,nextZ);
+                playerX=nextX;
+                Check(std::hypot(playerX,playerZ)>=2.f*kPlayerCollisionRadius-.001f,
+                      "walk, run and dodge sweeps cannot pass through stationary Kit");
+            }
+            Check(std::abs(playerX)<1.f,
+                  "ordinary approach retains a position near Kit for existing interaction reach");
+        }
+        float overlapX=.1f,overlapZ=0.f,overlapNextX=0.f,overlapNextZ=0.f;
+        ResolveMovementAgainstCircle({0.f,0.f},2.f*kPlayerCollisionRadius,
+            overlapX,overlapZ,overlapNextX,overlapNextZ);
+        Check(std::abs(overlapNextX-.1f)<.001f,
+              "an overlapping actor cannot be entered farther by player movement");
+        overlapX=.6f;
+        ResolveMovementAgainstCircle({0.f,0.f},2.f*kPlayerCollisionRadius,
+            overlapNextX,overlapZ,overlapX,overlapNextZ);
+        Check(overlapX>.1f,
+              "player can move out of overlap caused by independent actor locomotion");
+    }
     using horde::gameplay::bellwether::SquareWaymarkerReadableFrom;
     using horde::gameplay::bellwether::LocalReading;
     using horde::gameplay::bellwether::StepLocalReading;
