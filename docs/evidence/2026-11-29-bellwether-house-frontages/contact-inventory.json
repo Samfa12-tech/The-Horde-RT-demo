@@ -1,0 +1,25 @@
+{
+  "scope": "Windows native Vulkan resource-inventory test with the same wash-lamp town asset on both runs. These are retained CPU geometry buffers. The 216 optional flask faces are reserved in the headroom calculation.",
+  "townSha256": "45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd",
+  "before": {
+    "totalFaces": 186966,
+    "retainedBytes": 11105864,
+    "obstacleFaces": 142745,
+    "obstacleCapacity": 143203,
+    "groundFaces": 44201,
+    "stepFaces": 20,
+    "obstacleHeadroomIncludingFlasks": 242,
+    "testLogSha256": "381dec829431446db140f01e76346493a33627e3d00a19473dd0c1f2b19cd7c3"
+  },
+  "compact": {
+    "totalFaces": 186966,
+    "retainedBytes": 10525152,
+    "obstacleFaces": 142745,
+    "obstacleCapacity": 147805,
+    "groundFaces": 44201,
+    "stepFaces": 20,
+    "obstacleHeadroomIncludingFlasks": 4844,
+    "testLogSha256": "1c6e39ce4f0c197d8421ae055564ea539f082e08c1614e65b936fde52cb848fc"
+  },
+  "savedRetainedBytes": 580712
+}

@@ -1,0 +1,153 @@
+{
+  "scope": "Matched RTX 5050 Laptop GPU walking and settling checkpoints. Same tick, camera and body yaw. Player-view crops enlarged 2x; lighting and colour are as rendered.",
+  "actors": [
+    {
+      "actor": "tavernKeeper",
+      "checkpoint": "bellwether-keeper-nearby-visitor",
+      "crop": [
+        383,
+        165,
+        583,
+        275
+      ],
+      "before": {
+        "camera": {
+          "x": 85.497002,
+          "z": 107.500549,
+          "yaw": 3.05,
+          "pitch": -0.08
+        },
+        "tick": 123,
+        "bodyYaw": -0.930265,
+        "pngSha256": "3ef51292b1b0896381da6bb36059c0079b6fdd058ff2e0ce1c239a81390900f0",
+        "exeSha256": "a06e62bd6b7983fa27d98c726c1c5376f168546ab6b33855f1356c06df66640d"
+      },
+      "revised": {
+        "camera": {
+          "x": 85.497002,
+          "z": 107.500549,
+          "yaw": 3.05,
+          "pitch": -0.08
+        },
+        "tick": 123,
+        "bodyYaw": -0.930265,
+        "pngSha256": "d989901168e3626d24d8eeaeb812543db445a1aa8bca97cc673bef9403d3d79d",
+        "exeSha256": "9b535d33d5e8e0fb5cd209c6d7177918ac2c0439ebfe855888df5abe3876c79a",
+        "headNeckAttentionRadians": {
+          "yaw": -0.425,
+          "pitch": -0.05
+        }
+      }
+    },
+    {
+      "actor": "kit",
+      "checkpoint": "bellwether-kit-nearby-visitor",
+      "crop": [
+        366,
+        144,
+        566,
+        254
+      ],
+      "before": {
+        "camera": {
+          "x": 83.72699,
+          "z": 108.242134,
+          "yaw": -0.97,
+          "pitch": -0.28
+        },
+        "tick": 129,
+        "bodyYaw": 1.570796,
+        "pngSha256": "b8e18e4450bfcd1fd532c13f71911303a3190382f9dd4ac4f9bad7d5efd137dc",
+        "exeSha256": "a06e62bd6b7983fa27d98c726c1c5376f168546ab6b33855f1356c06df66640d"
+      },
+      "revised": {
+        "camera": {
+          "x": 83.72699,
+          "z": 108.242134,
+          "yaw": -0.97,
+          "pitch": -0.28
+        },
+        "tick": 129,
+        "bodyYaw": 1.570796,
+        "pngSha256": "036fe8a45f0a6cbb81de95a20234f19c6d8d8ab2655514879db1fac61a6eb18c",
+        "exeSha256": "9b535d33d5e8e0fb5cd209c6d7177918ac2c0439ebfe855888df5abe3876c79a",
+        "headNeckAttentionRadians": {
+          "yaw": -0.425,
+          "pitch": -0.175
+        }
+      }
+    }
+  ],
+  "serviceCaptures": [
+    {
+      "actor": "recordKeeper",
+      "checkpoint": "bellwether-record-keeper-listener",
+      "horizontalDistanceMetres": 1.831,
+      "bodyYaw": -1.939066,
+      "headNeckAttentionRadians": {
+        "yaw": 0.0,
+        "pitch": 0.0
+      },
+      "pngSha256": "79a688ac56edf371b47049ce64825a5587196951b108a5296f2af394caa46c82"
+    },
+    {
+      "actor": "artificer",
+      "checkpoint": "bellwether-mill-artificer",
+      "horizontalDistanceMetres": 2.293,
+      "bodyYaw": -1.69,
+      "headNeckAttentionRadians": {
+        "yaw": -0.175,
+        "pitch": -0.175
+      },
+      "pngSha256": "4566be83d8c534b9ba082703da2cc9ab1f6683d596f6c6a55124f3c41246970d"
+    },
+    {
+      "actor": "salvager",
+      "checkpoint": "bellwether-salvager-shore",
+      "horizontalDistanceMetres": 1.255,
+      "bodyYaw": 3.056669,
+      "headNeckAttentionRadians": {
+        "yaw": 0.0,
+        "pitch": 0.125
+      },
+      "pngSha256": "c42619a90414afd48ff1c4fcc3d3463163bd062dea1c45c010d9acefb4153319"
+    },
+    {
+      "actor": "relicDealer",
+      "checkpoint": "bellwether-relic-dealer",
+      "horizontalDistanceMetres": 1.8,
+      "bodyYaw": 1.573187,
+      "headNeckAttentionRadians": {
+        "yaw": 0.0,
+        "pitch": -0.05
+      },
+      "pngSha256": "b8b95e6dc54520fe48c446b4b4b9b8cfb0bda993d88c125a15b6583ed211c73e"
+    }
+  ],
+  "serviceScope": "Four existing service checkpoints rendered their actual resident. The record keeper already faces the listener at his check, with zero residual yaw and pitch.",
+  "lookoutReplay": {
+    "fixture": "Original schema-1 ForestEndpoint autosave",
+    "saveSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "checksPassed": 39,
+    "receiptSha256": "ae343f801bac84a0743584d1f2018b0d52c37b40edac635405a2621adb46c559"
+  },
+  "rigTest": {
+    "configuration": "Windows Release",
+    "test": "horde_rt_kit_source_intake_tests",
+    "residentRigs": [
+      "tavern-keeper",
+      "record-keeper",
+      "artificer",
+      "salvager",
+      "relic-dealer"
+    ],
+    "kit": "Named neck/headfront witness on the masked Kit rig",
+    "axes": [
+      "left",
+      "right",
+      "up",
+      "down"
+    ],
+    "logSha256": "503ae50f9cae51076796bf5983b6080de306e161c2c886c8c3088caf8f9458db"
+  }
+}
