@@ -31,6 +31,7 @@
 #include "../../assets/models/world/source/bellwether-working-square-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-footway-junction-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-footway-lamp-v1/geometry.generated.h"
+#include "../../assets/models/world/source/bellwether-route-joins-v1/geometry.generated.h"
 #include <filesystem>
 
 namespace horde::scene {
@@ -49,7 +50,7 @@ inline constexpr std::size_t kBellwetherSolidTriangles=
     gameplay::bellwether::kVillageRoofAddedSolidTriangles+gameplay::bellwether::kHouseBSolidTriangles+
     gameplay::bellwether::kChurchRecordStationTriangles+gameplay::bellwether::kHouseBLedgerSolidTriangles+
     gameplay::bellwether::kWorkingSquareSolidTriangles+gameplay::bellwether::kFootwayJunctionSolidTriangles+
-    gameplay::bellwether::kFootwayLampSolidTriangles;
+    gameplay::bellwether::kFootwayLampSolidTriangles-gameplay::bellwether::kRouteJoinsSolidRemoved;
 inline constexpr std::size_t kWaysideCoverTriangles=24;
 inline constexpr std::size_t kWaysideRegisterTriangles=48;
 inline constexpr std::size_t kBellwetherGroundTriangles=
@@ -57,7 +58,8 @@ inline constexpr std::size_t kBellwetherGroundTriangles=
     gameplay::bellwether::kBellwetherGraveyardGroundTriangles+gameplay::bellwether::kBellwetherSmithGroundTriangles+
     gameplay::bellwether::kBellwetherPathGroundTriangles+gameplay::bellwether::kGardenHousePathTriangles+
     gameplay::bellwether::kWellApronGroundTriangles+gameplay::bellwether::kHouseBGroundTriangles+
-    gameplay::bellwether::kWorkingSquareGroundTriangles+gameplay::bellwether::kFootwayJunctionGroundTriangles;
+    gameplay::bellwether::kWorkingSquareGroundTriangles+gameplay::bellwether::kFootwayJunctionGroundTriangles+
+    gameplay::bellwether::kRouteJoinsGroundAdded;
 inline constexpr std::size_t kBellwetherFoliageTriangles=
     gameplay::bellwether::kBellwetherGardenCropTriangles+gameplay::bellwether::kWorkingSquareLeafTriangles;
 inline constexpr std::size_t kBellwetherGlazingTriangles=12;

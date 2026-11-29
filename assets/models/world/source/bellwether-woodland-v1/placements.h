@@ -71,11 +71,11 @@ struct Understory {
 // Registered engine X/Z metres. The small pockets follow plot edges and
 // glimpses of the woodland from the lanes. Keep the surveyed paths open.
 inline constexpr std::array<Understory,39> kSouthUnderstory{{
-    // West entrance and the back of the market wall.
+    // West entrance and both sides of the market passage.
     {68.10f,134.43f,.18f,.78f}, {67.95f,136.75f,3.18f,1.03f},
     {68.82f,138.22f,5.57f,.99f}, {70.02f,138.91f,1.98f,.87f},
-    {72.48f,139.84f,2.49f,.78f}, {73.62f,138.67f,3.82f,1.13f},
-    {74.95f,140.04f,.91f,.89f}, {76.54f,138.84f,4.22f,1.04f},
+    {72.48f,139.84f,2.49f,.78f}, {72.87f,138.42f,3.82f,1.13f},
+    {75.95f,140.04f,.91f,.89f}, {76.54f,138.84f,4.22f,1.04f},
     // Shoulders on the bend and around the store yard.
     {75.81f,144.49f,4.31f,.96f}, {72.39f,146.39f,.52f,1.15f},
     {71.24f,147.68f,1.58f,1.02f}, {70.69f,149.40f,5.80f,.79f},

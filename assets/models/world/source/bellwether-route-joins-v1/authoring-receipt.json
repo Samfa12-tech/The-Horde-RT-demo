@@ -1,0 +1,25 @@
+{
+  "parentSha256": {
+    "bellwether-tavern-v1.glb": "0460b6372a3c56d73cdc91351493e0dbe5a54ae7c542fa1aee386e01ceed0d46",
+    "asset.manifest.json": "caa96d8746c4af9fe5fa5e8e86f7e416202ba418c453660d5eeafe638513a502"
+  },
+  "terrainSha256": "f031a850a7e8e661cebe64dadd221e514cf466ac80b9e9ab757b393fecf65a2d",
+  "sourceSha256": {
+    "bellwether-paths-v1/bellwether-paths.blend": "265bbe349e2ce13e3934bb344094358d2225eae11880207f0fd49c9bc15feb61",
+    "bellwether-working-square-v1/working-square.blend": "679df23e6aed3f15e8601e4e3d6aaf94bc3f06ea77a2840060024db9027a1ee9"
+  },
+  "recipeSha256": "95d2f0c244fdfa20b87ff5ced033850df03aa3d739c23ac2c17b4aa01488094d",
+  "layoutSha256": "abbcd016198200c11cfa44568719522193ca526a9876fc7d1ed5788cf6afb0d2",
+  "blender": "5.2.0 LTS",
+  "removedTriangles": {
+    "BellwetherSolid": 60,
+    "BellwetherWalkable": 704
+  },
+  "replacementPathTriangles": 2056,
+  "townVertices": 111697,
+  "files": {
+    "geometry.generated.h": "1c7f4d1c0c903eda8f1fa2ef385c768368b3de271eb5019617edb341b855aded",
+    "bellwether-tavern-v1.glb": "cd5fa3027703d046c49a855c80bab63bb01f4ebf24226d54855ff47dfa3a6633",
+    "asset.manifest.json": "980b07613735186cf96b6a4e7771b091f7f0ab5c40a8d06d191af68aa6341574"
+  }
+}
