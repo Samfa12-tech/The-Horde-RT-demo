@@ -174,10 +174,16 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
     Check(resumed.Snapshot().chapterCompanion.acting.headYaw > .45f,
           "resuming the unfinished offer keeps its opening table glance");
     Check(complete.dialogue.hearthLinesResolved==3 && Seed(resumed,complete,terrain),"completed dialogue restores from disk");
+    Check(resumed.Snapshot().chapterCompanion.acting.headAttention == HeadNeckAttentionPose{},
+          "restoring a hearth checkpoint clears transient visitor attention");
     resumed.StepFixed(resumedInput,1.f/60.f,46);
+    const auto& acting = resumed.Snapshot().chapterCompanion.acting;
     Check(resumed.Snapshot().chapterDialogue.line==Line::None &&
-          resumed.Snapshot().chapterCompanion.acting==CompanionActingPose{},
-          "completed hearth captions and acting remain quiet on reload");
+          acting.headYaw == 0.f && acting.headPitch == 0.f && acting.chestPitch == 0.f &&
+          !acting.recognitionActive,
+          "completed hearth captions, recognition and table acting stay quiet on reload");
+    Check(acting.headAttention != HeadNeckAttentionPose{},
+          "Kit starts responding to the nearby listener on the first resumed tick");
     ++resumedInput.commands.interact;
     resumed.StepFixed(resumedInput,1.f/60.f,47);
     Check(!resumed.Snapshot().tavernConversationAvailable && resumed.Snapshot().chapterDialogue.line==Line::None,
