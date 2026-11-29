@@ -13,6 +13,7 @@
 #include <tuple>
 #include <fstream>
 #include <cstdint>
+#include <cstdlib>
 #include "KitTurnProofValidation.h"
 #include "KitTurnContactValidation.h"
 
@@ -161,6 +162,49 @@ bool CheckCompanionRig(horde::scene::assets::SkinnedPbrActor& actor,
         actor.Pose(SkinnedClip::Idle,phase,diagnostic,neutral) && SameAdmittedActor(plain,actor.Asset()),
         "neutral production recipe preserves exact native PBR vertices tangents and actor asset"))return false;
 
+    {
+        constexpr std::array<std::string_view,3> upperNames{"Head","neck","headfront"};
+        std::array<SkinnedNodeTransform,upperNames.size()> rest{};
+        if(!check(skin.HasNode("neck") && skin.HasNode("headfront") &&
+                  skin.NodeTransforms(SkinnedClip::Idle,phase,upperNames,rest,diagnostic),
+                  "the admitted Kit rig exposes neck and headfront for attention-axis proof"))return false;
+        std::array<float,3> neckUp{rest[1][4],rest[1][5],rest[1][6]};
+        std::array<float,3> headUp{rest[0][4],rest[0][5],rest[0][6]};
+        const float neckUpLength=std::hypot(neckUp[0],neckUp[1],neckUp[2]);
+        const float headUpLength=std::hypot(headUp[0],headUp[1],headUp[2]);
+        if(neckUpLength>1e-6f)for(float& value:neckUp)value/=neckUpLength;
+        if(headUpLength>1e-6f)for(float& value:headUp)value/=headUpLength;
+        const std::array<float,3> restFront{rest[2][12]-rest[0][12],
+            rest[2][13]-rest[0][13],rest[2][14]-rest[0][14]};
+        const float restFrontLength=std::hypot(restFront[0],restFront[1],restFront[2]);
+        if(!check(neckUpLength>1e-6f && neckUp[1]>.95f &&
+                  headUpLength>1e-6f && headUp[1]>.70f && headUp[1]<.82f &&
+                  restFrontLength>1e-5f && restFront[2]/restFrontLength>.99f &&
+                  std::all_of(rest[1].begin(),rest[1].end(),[](float value){return std::isfinite(value);}),
+                  "actual Kit head roll, upright neck axis and masked-face +Z rest direction are admitted"))return false;
+        const auto frontFor=[&](float yaw,float pitch,std::array<float,3>& direction) {
+            dialogue::CompanionActingPose acting;
+            acting.headAttention={yaw,pitch};
+            const auto rotations=CompanionUpperBodyAndNeckRotations(acting);
+            std::array<SkinnedNodeTransform,upperNames.size()> posed{};
+            if(!skin.NodeTransforms(SkinnedClip::Idle,phase,upperNames,posed,diagnostic,rotations))return false;
+            direction={posed[2][12]-posed[0][12],posed[2][13]-posed[0][13],posed[2][14]-posed[0][14]};
+            const float length=std::hypot(direction[0],direction[1],direction[2]);
+            if(length<1e-5f)return false;
+            for(float& value:direction)value/=length;
+            return true;
+        };
+        std::array<float,3> direction{};
+        if(!check(frontFor(.30f,0.f,direction) && direction[0]>.05f,
+                  "actual Kit neck yaw turns its masked face toward the actor's left"))return false;
+        if(!check(frontFor(-.30f,0.f,direction) && direction[0]<-.05f,
+                  "actual Kit neck yaw turns its masked face toward the actor's right"))return false;
+        if(!check(frontFor(0.f,-.15f,direction) && direction[1]>.02f,
+                  "actual Kit neck pitch aims its masked face upward"))return false;
+        if(!check(frontFor(0.f,.15f,direction) && direction[1]<-.02f,
+                  "actual Kit neck pitch aims its masked face downward"))return false;
+    }
+
     // Select peaks from the real transient controller rather than inventing a
     // golden deformation. Both recipes are applied to the same authored idle.
     std::array<dialogue::CompanionActingPose,2> peaks{};
@@ -225,6 +269,78 @@ bool CheckCompanionRig(horde::scene::assets::SkinnedPbrActor& actor,
     return check(skin.NodeTransforms(SkinnedClip::Idle,phase,names,afterNodes,diagnostic) && nodes==afterNodes &&
         actor.Pose(SkinnedClip::Idle,phase,diagnostic) && SameAdmittedActor(plain,actor.Asset()),
         "acting and rejected requests never mutate the imported node palette and neutral posing remains exact");
+}
+
+bool CheckResidentAttentionRigs(const std::filesystem::path& privateRoot) {
+    using namespace horde::scene;
+    constexpr std::array<std::string_view,5> roles{
+        "tavern-keeper","record-keeper","artificer","salvager","relic-dealer"};
+    constexpr std::array<std::string_view,3> nodeNames{"Head","neck","headfront"};
+    SkinnedClipSet clips{};
+    clips.clips[0]={"Warden|idle",true,true};
+    for(std::size_t i=1;i<clips.clips.size();++i)clips.clips[i]={"",false,false};
+    for(const auto role:roles) {
+        const auto path=privateRoot/std::string(role)/"resident.glb";
+        SkinnedMeshAsset skin;
+        std::string diagnostic;
+        if(!skin.LoadClips(path.string(),clips,diagnostic)) {
+            std::cerr<<"Resident head/neck rig load failed for "<<role<<": "<<diagnostic<<'\n';
+            return false;
+        }
+        std::array<SkinnedNodeTransform,nodeNames.size()> rest{};
+        if(!skin.NodeTransforms(SkinnedClip::Idle,0.f,nodeNames,rest,diagnostic)) {
+            std::cerr<<"Resident attention witness nodes failed for "<<role<<": "<<diagnostic<<'\n';
+            return false;
+        }
+        const auto normalizedAxis=[](const SkinnedNodeTransform& transform,std::size_t first) {
+            std::array<float,3> axis{transform[first],transform[first+1],transform[first+2]};
+            const float length=std::hypot(axis[0],axis[1],axis[2]);
+            if(length>1e-7f)for(float& value:axis)value/=length;
+            return axis;
+        };
+        const auto headUp=normalizedAxis(rest[0],4);
+        const auto neckUp=normalizedAxis(rest[1],4);
+        const std::array<float,3> restFront{
+            rest[2][12]-rest[0][12],rest[2][13]-rest[0][13],rest[2][14]-rest[0][14]};
+        const float restFrontLength=std::hypot(restFront[0],restFront[1],restFront[2]);
+        if(!(headUp[1]>.90f && neckUp[1]>.90f && restFrontLength>.015f &&
+             restFront[2]/restFrontLength>.85f)) {
+            std::cerr<<"Resident rest axes disagree with the +Z-facing attention frame for "<<role
+                     <<" headY="<<headUp[1]<<" neckY="<<neckUp[1]<<" frontZ="
+                     <<(restFrontLength>0?restFront[2]/restFrontLength:0.f)<<'\n';
+            return false;
+        }
+        const auto faceDirection=[&](float yaw,float pitch,std::array<float,3>& direction) {
+            const horde::gameplay::dialogue::HeadNeckAttentionPose attention{yaw,pitch};
+            const auto rotations=ResidentHeadNeckRotations(attention,true,true);
+            std::array<SkinnedNodeTransform,nodeNames.size()> posed{};
+            if(!skin.NodeTransforms(SkinnedClip::Idle,0.f,nodeNames,posed,diagnostic,
+                    std::span(rotations.rotations).first(rotations.count)))return false;
+            direction={posed[2][12]-posed[0][12],posed[2][13]-posed[0][13],
+                       posed[2][14]-posed[0][14]};
+            const float length=std::hypot(direction[0],direction[1],direction[2]);
+            if(length<1e-7f)return false;
+            for(float& value:direction)value/=length;
+            return true;
+        };
+        std::array<float,3> direction{};
+        if(!faceDirection(.27f,0.f,direction)||direction[0]<=.025f) {
+            std::cerr<<"Resident attention turns away on its positive-yaw side: "<<role<<'\n';return false;
+        }
+        if(!faceDirection(-.27f,0.f,direction)||direction[0]>=-.025f) {
+            std::cerr<<"Resident attention turns away on its negative-yaw side: "<<role<<'\n';return false;
+        }
+        if(!faceDirection(0.f,-.12f,direction)||direction[1]<=.01f) {
+            std::cerr<<"Resident attention pitch misses an elevated listener: "<<role<<'\n';return false;
+        }
+        if(!faceDirection(0.f,.12f,direction)||direction[1]>=-.01f) {
+            std::cerr<<"Resident attention pitch misses a lower listener: "<<role<<'\n';return false;
+        }
+        std::cout<<"Resident attention rig="<<role<<" headUp="<<headUp[1]
+                 <<" neckUp="<<neckUp[1]<<" restForwardZ="<<restFront[2]/restFrontLength
+                 <<" left/right/up/down=PASS\n";
+    }
+    return true;
 }
 
 bool CheckCompanionBlend(horde::scene::assets::SkinnedPbrActor& actor,
@@ -854,6 +970,12 @@ int main(int argc,char** argv) {
        !CheckAuthoredKitClip(runtimeDirectory,road/"protective_walk-reference.bin",
         SkinnedClip::ProtectiveWalk,kProtectiveWalkDurationSeconds,true)) {
         std::cerr<<"Native Bellwether approach correspondence failed.\n";++failures;
+    }
+    if(const char* privateRoot=std::getenv("HORDE_BELLWETHER_PRIVATE_ROOT");
+       privateRoot&&*privateRoot) {
+        if(!CheckResidentAttentionRigs(privateRoot))++failures;
+    } else {
+        std::cout<<"Private Bellwether resident directional proof skipped (HORDE_BELLWETHER_PRIVATE_ROOT unset).\n";
     }
     std::cout<<"Kit source intake clips=7 sampled_poses="<<poses<<" failures="<<failures
         <<" normal_turn_runtime_contract=CHECKED\n";

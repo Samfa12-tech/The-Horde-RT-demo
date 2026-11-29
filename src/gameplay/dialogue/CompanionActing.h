@@ -1,11 +1,13 @@
 #pragma once
 #include "gameplay/dialogue/ChapterDialogue.h"
+#include "gameplay/dialogue/HeadNeckAttention.h"
 #include <algorithm>
 #include <cmath>
 
 namespace horde::gameplay::dialogue {
 struct CompanionActingPose {
     float headPitch=0,headYaw=0,chestPitch=0;
+    HeadNeckAttentionPose headAttention{};
     bool recognitionActive=false;
     bool operator==(const CompanionActingPose&) const=default;
 };
@@ -25,7 +27,7 @@ public:
     void Reset() {state_={};recognitionSeconds_=-1;}
     void Step(float seconds,const Snapshot& speech,bool exterior,bool alive,
               bool grounded,bool walking,bool freshVisibleProof,bool seated=false,
-              std::optional<Tuple> lookTargetFromHead={}) {
+              std::optional<Tuple> lookTargetFromHead={},HeadNeckAttentionPose attention={}) {
         if(speech.paused || !std::isfinite(seconds) || seconds<=0)return;
         const float dt=std::min(seconds,.05f);
         const bool body=exterior && alive && grounded;
@@ -82,6 +84,7 @@ public:
         state_.headPitch=approach(state_.headPitch,headPitch,.65f);
         state_.headYaw=approach(state_.headYaw,headYaw,seated?.70f:.35f);
         state_.chestPitch=approach(state_.chestPitch,chestPitch,.25f);
+        state_.headAttention=attention;
     }
 private:
     CompanionActingPose state_{};

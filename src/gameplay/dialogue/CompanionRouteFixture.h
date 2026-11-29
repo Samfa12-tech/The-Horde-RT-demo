@@ -40,7 +40,7 @@ public:
     const CompanionSnapshot& State() const {return state_;}
     void Reset() { const auto gen=state_.generation;state_={};acting_.Reset();locomotion_.Reset();ClearMotion();state_.generation=gen==UINT64_MAX?gen:gen+1; }
     void AdvanceActing(float seconds,const Snapshot& speech,bool exterior,bool alive,bool freshVisibleProof,
-                       std::optional<Tuple> lantern={}) {
+                       std::optional<Tuple> lantern={},HeadNeckAttentionPose headAttention={}) {
         if(state_.motion.mode==CompanionMotionMode::Sitting || state_.bellwetherArrival==BellwetherArrivalStage::AnkleAssessment ||
            state_.bellwetherArrival==BellwetherArrivalStage::ProtectiveApproach)return;
         const bool seated=state_.bellwetherArrival==BellwetherArrivalStage::Seated;
@@ -58,7 +58,8 @@ public:
             lookTargetFromHead=Tuple{-c*dx-s*dz-kTavernSeatedHead.x,lookTarget->y-state_.y-kTavernSeatedHead.y,
                                      s*dx-c*dz-kTavernSeatedHead.z};
         }
-        acting_.Step(seconds,speech,exterior,alive,state_.grounded,state_.walking,freshVisibleProof,seated,lookTargetFromHead);
+        acting_.Step(seconds,speech,exterior,alive,state_.grounded,state_.walking,freshVisibleProof,
+            seated,lookTargetFromHead,headAttention);
         state_.acting=acting_.State();
     }
     void RestoreCampaignReunion(bool exterior, float playerX, float playerZ,

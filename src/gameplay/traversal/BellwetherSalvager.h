@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include "gameplay/dialogue/HeadNeckAttention.h"
 
 namespace horde::gameplay::bellwether {
 
@@ -12,6 +13,7 @@ struct SalvagerPose {
     std::array<float,3> foot;
     float yaw=kSalvagerRestYaw;
     float idleSeconds=0.f;
+    dialogue::HeadNeckAttentionPose headAttention{};
 };
 
 enum class ShorePracticeStage : std::uint8_t { Idle, FindDryMark, EnterShallows, Retreat, ReportBack, RecoverBreath };

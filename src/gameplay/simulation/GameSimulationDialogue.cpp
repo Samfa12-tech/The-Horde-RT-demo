@@ -783,6 +783,38 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
         c.kitAtSouthDoor = c.tavernDoorInReach && kitAtDoor;
         tavernKeeper_.TurnAtDoor(seconds, kitAtDoor ? c.companionSource : std::nullopt);
     }
+    if(!c.paused) {
+        const auto stepAttention=[&](HeadAttentionActor actor,bool visible,
+                const std::array<float,3>& foot,float yaw,float headHeight) {
+            const bool eligible=visible && c.exterior && c.alive && !c.traversing && !c.combat &&
+                playerSupport_.grounded;
+            return headNeckAttention_[static_cast<std::size_t>(actor)].Step(seconds,eligible,
+                foot[0],foot[1],foot[2],yaw,foot[1]+headHeight,
+                c.listener.x,c.listener.y,c.listener.z);
+        };
+        if(const auto& keeper=tavernKeeper_.Pose();keeper) {
+            const bool idle=keeper->stage!=TavernKeeperStage::Walking;
+            tavernKeeper_.SetHeadAttention(stepAttention(HeadAttentionActor::TavernKeeper,
+                idle && c.tavernKeeperSource.has_value(),keeper->foot,keeper->yaw,1.55f));
+        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::TavernKeeper)].Reset();
+
+        if(recordKeeper_) {
+            recordKeeper_->headAttention=stepAttention(HeadAttentionActor::RecordKeeper,
+                c.recordKeeperSource.has_value(),recordKeeper_->foot,recordKeeper_->yaw,1.55f);
+        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::RecordKeeper)].Reset();
+        if(artificer_) {
+            artificer_->headAttention=stepAttention(HeadAttentionActor::Artificer,
+                visibleArtificer.has_value(),artificer_->foot,artificer_->yaw,1.55f);
+        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::Artificer)].Reset();
+        if(salvager_) {
+            salvager_->headAttention=stepAttention(HeadAttentionActor::Salvager,
+                c.salvagerSource.has_value(),salvager_->foot,salvager_->yaw,1.55f);
+        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::Salvager)].Reset();
+        if(relicDealer_) {
+            relicDealer_->headAttention=stepAttention(HeadAttentionActor::RelicDealer,
+                c.relicDealerSource.has_value(),relicDealer_->foot,relicDealer_->yaw,1.55f);
+        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::RelicDealer)].Reset();
+    }
     if(c.exterior&&!c.traversing&&!chapterFirstExterior_) {
         chapterFirstExterior_=true;
         interactionState_.heldLightPose=interactions::HeldLightPose::Low;
@@ -849,8 +881,18 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
     const auto& speech=chapterDialogue_.State();
     const auto lanternPosition=speech.line==Line::TavernIntroduce || IsTavernLanternLine(speech.line)?
         HeldRewardLanternSource():std::nullopt;
+    const bool seated=kit.motion.mode==CompanionMotionMode::Sitting ||
+        kit.motion.mode==CompanionMotionMode::Seated;
+    const bool tableBeat=seated && HearthTableBeat(speech);
+    const bool kitEligible=c.exterior && c.alive && !c.paused && !c.traversing && !c.combat &&
+        kit.grounded && !kit.walking &&
+        (kit.motion.mode==CompanionMotionMode::Idle || kit.motion.mode==CompanionMotionMode::Seated) &&
+        speech.line==Line::None && !tableBeat;
+    const auto kitAttention=headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::Kit)].Step(
+        seconds,kitEligible,kit.x,kit.y,kit.z,kit.yaw,kit.y+(seated?1.32f:1.55f),
+        c.listener.x,c.listener.y,c.listener.z);
     chapterCompanion_.AdvanceActing(seconds,speech,c.exterior,c.alive,
-        !proofWasAccepted && speech.proofAccepted,lanternPosition);
+        !proofWasAccepted && speech.proofAccepted,lanternPosition,kitAttention);
 }
 bool GameSimulation::AcknowledgeChapterPresentation(std::uint64_t tick,std::uint64_t generation) {
     if(tick!=snapshot_.tickIndex||generation!=chapterDialogue_.State().generation||

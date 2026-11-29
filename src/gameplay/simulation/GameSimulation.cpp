@@ -985,6 +985,7 @@ void GameSimulation::ResetRoute()
     campaignInputPublicationFloor_.reset();
     chapterTerrain_.reset();
     chapterDialogue_.Reset();dialogueDucking_.Reset();chapterCompanion_.Reset();tavernKeeper_={};recordKeeper_.reset();artificer_.reset();recordKeeperAttention_={};artificerAttention_={};salvagerAttention_={};relicDealerAttention_={};waysideArchive_={};tavernDoor_={};chapterFirstExterior_=false;chapterVisibleRaise_=0;openLocalReading_=bellwether::LocalReading::None;
+    for(auto& attention:headNeckAttention_)attention.Reset();
     privyRagState_=bellwether::PrivyRagState::Available;
     treasurePurse_={};
     millPreparation_={};

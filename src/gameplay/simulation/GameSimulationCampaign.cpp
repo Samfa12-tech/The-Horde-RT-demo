@@ -570,6 +570,7 @@ bool GameSimulation::CommitCampaignRestore(campaign::RestoreToken token, WorldZo
             next.chapterTerrain_.get(),chapterCompanion_.State().generation);
     else next.chapterCompanion_.RestoreCampaignReunion(upper,c.position.x,c.position.z,
         next.chapterTerrain_.get(),chapterCompanion_.State().generation);
+    for(auto& attention:next.headNeckAttention_)attention.Reset();
     if((upper || completedForest) && !next.chapterCompanion_.State().grounded) return false;
     // Consume the live session's published edges, never saved input identities.
     next.SynchronizePausedInput(lastInput_,inputPublicationSequence_);

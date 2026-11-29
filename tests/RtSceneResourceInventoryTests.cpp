@@ -465,12 +465,17 @@ struct PresentableTinyRtSceneObservationTestAccess
             instances[0].instanceCustomIndex != PresentableTinyRtScene::kFirstResidentMetadataIndex ||
             instances[1].instanceCustomIndex != PresentableTinyRtScene::kFirstResidentMetadataIndex + 1 ||
             instances[0].accelerationStructureReference != 0x11000 ||
-            instances[1].accelerationStructureReference != 0x22000) return false;
+            instances[1].accelerationStructureReference != 0x22000 ||
+            scene.chapterResidents_[0].uploadedTime!=-1.f || scene.chapterResidents_[1].uploadedTime!=-1.f ||
+            scene.chapterResidents_[0].needsRefit || scene.chapterResidents_[1].needsRefit) return false;
         frame.chapterResidents[0].stableId = 100;
         frame.chapterResidents[1].stableId = 100;
         if (scene.PrepareChapterResidents(frame, instances, {}, diagnostic, nullptr)) return false;
         frame.chapterResidents[1].stableId = 300;
         if (scene.PrepareChapterResidents(frame, instances, {}, diagnostic, nullptr)) return false;
+        frame.chapterResidents[1].stableId=0;
+        frame.chapterResidents[0].headAttention.yaw=.6f;
+        if(scene.PrepareChapterResidents(frame,instances,{},diagnostic,nullptr))return false;
         scene.chapterResidents_[0].needsRefit = true;
         scene.chapterResidents_[1].needsRefit = true;
         scene.chapterResidents_[0].refitRecorded = true;

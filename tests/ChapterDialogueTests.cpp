@@ -16,6 +16,39 @@ using namespace horde::gameplay::dialogue;
 void Check(bool value,const char* msg) { if(!value) {std::cerr<<msg<<'\n';std::exit(1);} }
 int main() {
     {
+        HeadNeckAttention attention;
+        auto pose=attention.Step(1.f/60.f,true,0.f,0.f,0.f,0.f,1.55f,-1.f,1.55f,-2.f);
+        Check(pose.yaw>0.f && pose.yaw<.44f,
+              "near attention starts a damped bounded turn toward the actor's left");
+        for(int tick=0;tick<90;++tick)
+            pose=attention.Step(1.f/60.f,true,0.f,0.f,0.f,0.f,1.55f,-1.f,1.55f,-2.f);
+        Check(pose.yaw>0.f && pose.yaw<=.45f,
+              "left-side player attention settles within the authored head cone");
+        for(int tick=0;tick<120;++tick)
+            pose=attention.Step(1.f/60.f,true,0.f,0.f,0.f,0.f,1.55f,1.f,1.55f,-2.f);
+        Check(pose.yaw<0.f && pose.yaw>=-.45f,
+              "the opposite-side target reverses head yaw without changing body facing");
+        for(int tick=0;tick<90;++tick)
+            pose=attention.Step(1.f/60.f,true,0.f,0.f,0.f,0.f,1.55f,0.f,2.8f,-2.f);
+        Check(pose.pitch<0.f && pose.pitch>=-.20f,
+              "a nearby listener above the head produces bounded upward attention");
+        for(int tick=0;tick<120;++tick)
+            pose=attention.Step(1.f/60.f,true,0.f,0.f,0.f,0.f,1.55f,0.f,.5f,-2.f);
+        Check(pose.pitch>0.f && pose.pitch<=.25f,
+              "a nearby listener below the head produces bounded downward attention");
+        for(int tick=0;tick<90;++tick)
+            pose=attention.Step(1.f/60.f,true,0.f,0.f,0.f,0.f,1.55f,-.2f,1.55f,-.45f);
+        Check(pose.yaw>0.f,"a very close player remains inside the attention distance gate");
+        for(int tick=0;tick<90;++tick)
+            pose=attention.Step(1.f/60.f,false,0.f,0.f,0.f,0.f,1.55f,-.2f,1.55f,-.45f);
+        Check(pose==HeadNeckAttentionPose{},
+              "leaving the attention cone returns head and neck to their neutral pose");
+        for(int tick=0;tick<90;++tick)
+            pose=attention.Step(1.f/60.f,true,0.f,0.f,0.f,0.f,1.55f,0.f,1.55f,2.f);
+        Check(pose==HeadNeckAttentionPose{},
+              "a player behind the actor does not trigger reverse head tracking");
+    }
+    {
         for(const float speed:{1.9f,3.2f,4.5f}) {
             float playerX=-1.f,playerZ=0.f;
             for(int tick=0;tick<60;++tick) {
@@ -446,7 +479,8 @@ int main() {
     simulation::GameSimulation sim(config);simulation::InputSnapshot input;
     input.damageEnabled=false;input.hasAuthoritativePlayerPose=true;
     input.authoritativePlayerX=2.6f;input.authoritativePlayerZ=-8.6f;
-    sim.StepFixed(input);Check(sim.Snapshot().chapterDialogue.line==Line::Grate,"actual simulation publishes grate line");
+    sim.StepFixed(input);
+    Check(sim.Snapshot().chapterDialogue.line==Line::Grate,"actual simulation publishes grate line");
     const auto grateLine=sim.Snapshot().chapterDialogue;
     input.paused=true;input.dialogueCompletionLine=static_cast<std::uint32_t>(grateLine.line);
     input.dialogueCompletionGeneration=grateLine.generation;

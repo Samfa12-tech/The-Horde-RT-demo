@@ -165,6 +165,7 @@ struct ChapterResidentActorPose
     float yaw = 0;
     horde::scene::SkinnedClip clip = horde::scene::SkinnedClip::Idle;
     float time = 0;
+    horde::gameplay::dialogue::HeadNeckAttentionPose headAttention{};
 };
 
 struct RtSceneFrameInputs
@@ -1732,6 +1733,9 @@ private:
         std::size_t nextReplacementRange = 0;
         horde::scene::SkinnedClip uploadedClip = horde::scene::SkinnedClip::Idle;
         float uploadedTime = -1;
+        horde::gameplay::dialogue::HeadNeckAttentionPose uploadedHeadAttention{};
+        bool hasAttentionHead = false;
+        bool hasAttentionNeck = false;
         bool hasPbrMaps = false;
         bool needsRefit = false;
         bool refitRecorded = false;
