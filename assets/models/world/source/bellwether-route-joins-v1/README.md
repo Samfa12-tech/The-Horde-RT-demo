@@ -2,8 +2,9 @@
 
 `layout.json` records path centre lines and half widths in engine X/Z metres.
 The arrival follows the surveyed road from the lookout, through the old fence
-opening and rock cutting, to the lower-road fork. It starts narrow where the
-forest's existing dirt trail meets the stone. In the village, rounded bends,
+opening and rock cutting, to the lower-road fork. The forest's existing dirt
+trail carries the original lookout save mark and meets the tapered stone path
+about a metre farther down the road. In the village, rounded bends,
 closer spacing along the irregular verges and interleaved junctions retain the
 approaches to existing doors, yards and the tavern ramp. The market passage
 leads between the pitches and through a gap in both courses of the rear wall

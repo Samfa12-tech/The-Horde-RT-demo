@@ -9,17 +9,17 @@
     "bellwether-working-square-v1/working-square.blend": "679df23e6aed3f15e8601e4e3d6aaf94bc3f06ea77a2840060024db9027a1ee9"
   },
   "recipeSha256": "95d2f0c244fdfa20b87ff5ced033850df03aa3d739c23ac2c17b4aa01488094d",
-  "layoutSha256": "abbcd016198200c11cfa44568719522193ca526a9876fc7d1ed5788cf6afb0d2",
+  "layoutSha256": "d722df386b771de78677dcfa388b32ad586ed340147d21b384468241f9465cfe",
   "blender": "5.2.0 LTS",
   "removedTriangles": {
     "BellwetherSolid": 60,
     "BellwetherWalkable": 704
   },
-  "replacementPathTriangles": 2056,
-  "townVertices": 111697,
+  "replacementPathTriangles": 2011,
+  "townVertices": 111590,
   "files": {
-    "geometry.generated.h": "1c7f4d1c0c903eda8f1fa2ef385c768368b3de271eb5019617edb341b855aded",
-    "bellwether-tavern-v1.glb": "cd5fa3027703d046c49a855c80bab63bb01f4ebf24226d54855ff47dfa3a6633",
-    "asset.manifest.json": "980b07613735186cf96b6a4e7771b091f7f0ab5c40a8d06d191af68aa6341574"
+    "geometry.generated.h": "fc08046165c3e344bc300abbc3dc6c835dc803bb7c10bdf7672f685b910b4a18",
+    "bellwether-tavern-v1.glb": "a5470625ba8a0e393800e7b039b6fb8cc8105f992259b3a1a84ce91093da25be",
+    "asset.manifest.json": "694edb19dd4de2bdd7f11311486287cbf817ba559fed5ab68425c54c66f4089c"
   }
 }

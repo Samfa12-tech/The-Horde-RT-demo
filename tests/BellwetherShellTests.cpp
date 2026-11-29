@@ -1,5 +1,6 @@
 #include "scene/BellwetherShell.h"
 #include "gameplay/effects/BellwetherHearth.h"
+#include "gameplay/simulation/DevelopmentWorldRoute.h"
 #include "gameplay/traversal/BellwetherEastRoute.h"
 #include "gameplay/traversal/ChapterTerrainMovement.h"
 #include "gameplay/traversal/BellwetherNorthRoute.h"
@@ -379,17 +380,30 @@ int main(int argc,char** argv) {
                 }
                 return contact.grounded;
             };
+            constexpr auto lookout=horde::gameplay::simulation::kWorldRoutePoints.back();
+            for(float dx : {-.04f,0.f,.04f}) {
+                for(float dz : {-.04f,0.f,.04f}) {
+                    const auto legacy=ChapterExteriorSupport(originalTerrain.get(),lookout.x+dx,lookout.z+dz);
+                    const auto current=ChapterExteriorSupport(support.get(),lookout.x+dx,lookout.z+dz);
+                    check(legacy.grounded && current.grounded && current.surface==legacy.surface &&
+                          std::abs(current.worldY-legacy.worldY)<.001f,
+                          "the terrain height across the ForestEndpoint save window admits the legacy checkpoint");
+                }
+            }
             constexpr std::array forestArrival{
-                BellwetherStation{13.3f,36.2f}, BellwetherStation{17.6f,43.1f},
+                BellwetherStation{14.10f,37.51f}, BellwetherStation{17.6f,43.1f},
                 BellwetherStation{20.7f,49.0f}, BellwetherStation{22.16f,54.0f},
                 BellwetherStation{21.1f,61.2f}, BellwetherStation{19.3f,68.2f},
                 BellwetherStation{23.1f,73.7f}, BellwetherStation{31.3f,82.2f},
                 BellwetherStation{41.f,87.9f},
             };
+            check(follow({lookout.x,lookout.z},forestArrival.front()) &&
+                  follow(forestArrival.front(),{lookout.x,lookout.z}),
+                  "lookout dirt joins the stone road without interrupting capsule movement");
             for(std::size_t i=1;i<forestArrival.size();++i)
                 check(follow(forestArrival[i-1],forestArrival[i],true) &&
                       follow(forestArrival[i],forestArrival[i-1],true),
-                      "the visible stone route carries the walking capsule from lookout to village in both directions");
+                      "the visible stone route carries the walking capsule from the dirt join to the village in both directions");
             for (std::size_t i=1;i<kHouseBStations.size();++i) {
                 const auto& a=kHouseBStations[i-1];
                 const auto& b=kHouseBStations[i];
