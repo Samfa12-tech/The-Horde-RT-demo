@@ -1356,7 +1356,8 @@ stones that remain beside the passage.
 The [provisions and garden house frontages](assets/models/world/source/bellwether-house-frontages-v1/README.md)
 are original Horde geometry made in Blender against the registered houses and
 their existing approaches. The stone reveals, oak shutters, rain louvres,
-earthenware and shelf reuse the previously recorded Bellwether finishes.
+earthenware, shelf and sheltered oil cup reuse the previously recorded
+Bellwether finishes.
 
 ## Bellwether lantern archival audition — 28 November 2026
 

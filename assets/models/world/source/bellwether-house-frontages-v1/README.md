@@ -7,11 +7,14 @@ on its lookout-facing north wall. The east sorting window looks through the
 masonry to the existing ledger table and oil lamp. These apertures cut both
 faces of the wall and have deep stone reveals. On the B03 garden house, two
 deep-set shuttered recesses flank the closed east door. A small rinse shelf
-and earthenware pots sit below the southern window beside the garden approach.
+and two earthenware pots sit below the southern window beside the garden
+approach. Its oil cup has an iron drip plate, a physical wick and a sloped
+rain hood fastened to the corner pier. The generated coordinates place the
+shared flame on the wick and its light clear of the rim and hood.
 
 The same opaque triangles supply rendered and physical contact. All parts
 reuse the town's existing stone, timber, clay and iron finishes. The runtime
-adds 896 solid faces to the six existing primitives. The door approaches,
+adds 1,060 solid faces to the six existing primitives. The door approaches,
 walkable meshes and save coordinates retain their original geometry.
 
 `layout.json` locates the windows in world metres and `house-frontages.blend`

@@ -105,7 +105,8 @@ GameSimulation::GameSimulation(GameSimulationConfig config)
                            effects::MakeChurchRecordLampEmitter(),
                            effects::MakeWorkingSquareLampEmitter(),
                            effects::MakeWorkingSquareStoreLampEmitter(),
-                           effects::MakeFootwayLampEmitter()};
+                           effects::MakeFootwayLampEmitter(),
+                           effects::MakeGardenWashLampEmitter()};
     combatTeaching_.Reset(config_.combatFoundation1_7);
     skeletonRevival_.Reset(config_.skeletonRevival1_7 && config_.combatFoundation1_7 &&
                           config_.waterfallSkeletonEncounter);
@@ -2275,6 +2276,8 @@ void GameSimulation::ResolveFireEmitters(const float fixedDeltaSeconds)
             effects::WorkingSquareStoreLampFireInput(),fixedDeltaSeconds);
         effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kFootwayLampRosterIndex],
             effects::FootwayLampFireInput(),fixedDeltaSeconds);
+        effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kGardenWashLampRosterIndex],
+            effects::GardenWashLampFireInput(),fixedDeltaSeconds);
     }
 }
 

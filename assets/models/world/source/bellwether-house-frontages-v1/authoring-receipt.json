@@ -9,17 +9,27 @@
     "docs/references/horde-1.7/d37f1638/docs/design/world/connected/02b-bellwether-use-1-8.webp": "d88f4c11b3e224cdb2e641afadb4524ff705eecf9dbaaa067bddb94206d18f49"
   },
   "blender": "5.2.0 LTS",
-  "recipeSha256": "2d983a42cb4023a9f63c5ff128f43742a6e2668a681fab52a4e9cd64adccc6de",
+  "recipeSha256": "16fdd58e6cc12565e892a06579f7337950373144d952c9824789aa4585037db5",
   "layoutSha256": "4b2685efffb25ace37d3c647ba7d960db196da5e14da32049e4dd9d2431eb07e",
   "removedSolidTriangles": 26,
-  "addedSolidTriangles": 922,
-  "netSolidTriangles": 896,
-  "townVertices": 113491,
-  "townTriangles": 53198,
+  "addedSolidTriangles": 1086,
+  "netSolidTriangles": 1060,
+  "gardenWashLampFlame": [
+    43.669999237060544,
+    -9.362525390624999,
+    122.28
+  ],
+  "gardenWashLampLight": [
+    43.779999237060544,
+    -9.296525390625,
+    122.28
+  ],
+  "townVertices": 113843,
+  "townTriangles": 53362,
   "files": {
-    "house-frontages.blend": "7abf7c5707ab6ee77b5101067a0dcde22625ec28cd0dad6692f63504cd96d8cc",
-    "geometry.generated.h": "fe16346b0ed094bfe7ce5a6d9cf53ddd9a5a5227976f650fd748c9c082b96165",
-    "bellwether-tavern-v1.glb": "2f06971d5b2d60d35abee5101ce0e4210c8e383b7928432f4b7d9b6ad522bdb2",
-    "asset.manifest.json": "1be3d7551e0351a8b0c43ce0211143ae6356de5c2ca9d597d1754ac8bd429d28"
+    "house-frontages.blend": "3a0b8beb44506d753f9d557cf8bd6a7208be2e5fb45eec32d0b48a7d924c6ae5",
+    "geometry.generated.h": "438f622ade1a815f539061e4ae3a7dc5ee72b0528897d47c7de3f9e359814266",
+    "bellwether-tavern-v1.glb": "45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd",
+    "asset.manifest.json": "727f44a521dbb02e845d6d3b1b46d5dbcabe669b09716643b7031852e0ebe6b6"
   }
 }

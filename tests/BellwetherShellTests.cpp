@@ -431,6 +431,17 @@ int main(int argc,char** argv) {
                   clearFrontage({43.62f,114.60f},{43.15f,114.60f},-8.52f) &&
                   !clearFrontage({43.15f,114.60f},{42.90f,114.60f},-8.52f),
                   "the two B03 domestic openings have visible depth and remain bounded by their back and shutters");
+            const auto [washFlameX,washFlameY,washFlameZ]=kGardenWashLampFlame;
+            const auto [washLightX,washLightY,washLightZ]=kGardenWashLampLight;
+            check(!support->NonWalkableVolumeClear(washFlameX,washFlameZ,washFlameX,washFlameZ,
+                      washFlameY-.010f,washFlameY-.005f,.009f) &&
+                  support->NonWalkableVolumeClear(washFlameX,washFlameZ,washLightX,washLightZ,
+                      washFlameY+.009f,washLightY+.015f,.009f) &&
+                  clearFrontage({washLightX,washLightZ},{45.55f,washLightZ},washLightY),
+                  "the wash shelf wick has solid contact and an open flame and light path beneath its rain hood");
+            check(follow({44.32f,121.32f},{44.32f,122.85f}) &&
+                  follow({44.32f,122.85f},{44.32f,121.32f}),
+                  "the full player capsule clears the wash shelf and its lamp in both directions");
             for (float offset : {0.f,.35f}) {
                 const BellwetherStation churchLane{69.6f,75.28f+offset};
                 const BellwetherStation yardTurn{73.65f,75.35f+offset};
