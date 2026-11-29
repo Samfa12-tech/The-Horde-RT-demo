@@ -923,6 +923,8 @@ gaps. The Windows ZIP and unsigned Android APK include this adjustment.
 Audio/haptic manual revalidation required — YES for the new dialogue level.
 [Mix comparison and package receipt](../../evidence/2026-11-28-bellwether-hearth-clarity/receipt.json)
 
+The 29 November adjustment raises all chapter voices by 4 dB before spatial attenuation. At the same hearth save and default settings, the opening Talk lines gained 2.6, 2.8 and 3.7 dB against the residual mix. The two treasure lines played at the new level as well. The loudest sample in the revised recording reached −6.93 dBFS. Equal-length excerpts of the keeper’s warning are available in the local playtest folder. Audio manual revalidation required — YES for dialogue intelligibility on the player’s speakers and handset, including the dialogue volume control. [Matched Windows capture](../../evidence/2026-11-29-bellwether-dialogue-level/receipt.json)
+
 ## Animation and gameplay acceptance gate
 
 First author a short test on the real Kit rig: loose-ground step/catch, protective standing assessment, several injured steps, turn and sit. Keep editable sources. Review normal first-person, front and side views for weight, planted feet, contact and coherent transitions before expanding into the complete scene. A flattering render is insufficient.
