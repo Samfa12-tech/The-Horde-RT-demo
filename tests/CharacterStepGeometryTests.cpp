@@ -14,6 +14,17 @@ std::array<Surface::Triangle,2> Quad(float x0,float x1,float z0,float z1,float y
     const Point a{x0,y0,z0},b{x0,y0,z1},c{x1,y1,z1},d{x1,y1,z0};
     return {{{{a,b,c},SupportSurface::Wood},{{a,c,d},SupportSurface::Wood}}};
 }
+
+std::size_t OriginalNodeCount(std::size_t faces) {
+    // The reference BVH used median splits and no more than eight faces per leaf.
+    if(faces<=8)return 1;
+    return 1+OriginalNodeCount(faces/2)+OriginalNodeCount(faces-faces/2);
+}
+
+std::size_t OriginalContactBudget(std::size_t faces) {
+    // 40-byte triangle, 12-byte normal, four-byte order entry and 40-byte node.
+    return faces*56+OriginalNodeCount(faces)*40;
+}
 }
 int main() {
     std::string error;
@@ -108,18 +119,21 @@ int main() {
     const std::vector<Surface::Triangle> fullGround(Surface::kMaximumTriangles-4,Quad(-3,3,-3,3,0,0)[0]);
     const auto large=Surface::Build(fullGround,error);
     const auto capacity=large?Surface::WithStepGeometry(*large,root,error):nullptr;
-    const auto exact=capacity?Surface::WithNonWalkableGeometry(*capacity,root,error):nullptr;
-    Check(exact && exact->TriangleCount()+exact->StepTriangleCount()+exact->NonWalkableTriangleCount()==Surface::kMaximumTriangles &&
-        !Surface::WithAdditionalNonWalkableGeometry(*exact,std::span(root).first(1),error),
-        "two obstruction-only faces cannot fund a third face at the full support budget");
+    const std::array threeFaces{root[0],root[1],root[0]};
+    const auto exact=capacity?Surface::WithNonWalkableGeometry(*capacity,threeFaces,error):nullptr;
+    Check(exact && exact->TriangleCount()+exact->StepTriangleCount()==Surface::kMaximumTriangles-2 &&
+        exact->NonWalkableTriangleCount()==3 &&
+        exact->RetainedBytes()-capacity->RetainedBytes()==OriginalContactBudget(2) &&
+        !Surface::WithAdditionalNonWalkableGeometry(*exact,std::span(root).first(1),error) &&
+        !Surface::WithAdditionalGroundGeometry(*exact,std::span(fullGround).first(1),error),
+        "three compact obstacle faces spend the original two-face budget without borrowing ground or step capacity");
     const auto solidLimit=Surface::NonWalkableCapacity(ground->TriangleCount());
     const std::vector<Surface::Triangle> overflow(solidLimit+1,root[0]);
     Check(!Surface::WithStepGeometry(*ground,overflow,error),"step intake cannot exceed the combined capacity");
     const auto fullContact=Surface::WithNonWalkableGeometry(*ground,std::span(overflow).first(solidLimit),error);
     const auto originalLimit=Surface::kMaximumTriangles-ground->TriangleCount();
-    const auto originalLayout=Surface::Build(std::span(overflow).first(originalLimit),error);
-    Check(fullContact && originalLayout && solidLimit>originalLimit &&
-        fullContact->RetainedBytes()-ground->RetainedBytes()<=originalLayout->RetainedBytes() &&
+    Check(fullContact && solidLimit>originalLimit &&
+        fullContact->RetainedBytes()-ground->RetainedBytes()<=OriginalContactBudget(originalLimit) &&
         !Surface::WithNonWalkableGeometry(*ground,overflow,error) &&
         !Surface::WithAdditionalNonWalkableGeometry(*fullContact,std::span(root).first(1),error) &&
         !Surface::WithStepGeometry(*fullContact,std::span(root).first(1),error) &&
@@ -127,11 +141,11 @@ int main() {
         "the expanded solid lane fits the original byte budget and rejects overflow in every lane");
     for(std::size_t remaining : {7u,8u,9u,16u,17u,64u,65u,127u,128u,129u}) {
         const auto fit=Surface::NonWalkableCapacity(Surface::kMaximumTriangles-remaining);
-        const auto reference=Surface::Build(std::span(overflow).first(remaining),error);
         const auto at=Surface::WithNonWalkableGeometry(*ground,std::span(overflow).first(fit),error);
         const auto past=Surface::WithNonWalkableGeometry(*ground,std::span(overflow).first(fit+1),error);
-        Check(reference && at && past && at->RetainedBytes()<=ground->RetainedBytes()+reference->RetainedBytes() &&
-            past->RetainedBytes()>ground->RetainedBytes()+reference->RetainedBytes(),
+        const auto originalBudget=OriginalContactBudget(remaining);
+        Check(at && past && at->RetainedBytes()-ground->RetainedBytes()<=originalBudget &&
+            past->RetainedBytes()-ground->RetainedBytes()>originalBudget,
             "the calculated last affordable face agrees with retained bytes across BVH splits");
     }
     const auto floorSlope=Surface::Build(Quad(-.3f,.3f,-.5f,.5f,-.1f,.1f),error);
