@@ -9,8 +9,8 @@
     "docs/references/horde-1.7/d37f1638/docs/design/world/connected/02b-bellwether-use-1-8.webp": "d88f4c11b3e224cdb2e641afadb4524ff705eecf9dbaaa067bddb94206d18f49"
   },
   "blender": "5.2.0 LTS",
-  "recipeSha256": "be675fa7799c1e96960a1c4e5c7db923fba9bf1674223773fff4991907ffc401",
-  "layoutSha256": "17f815afbed02fc19b7e0abcf92950cf444a73d23de836c1d72117d2eb7e8fff",
+  "recipeSha256": "2d983a42cb4023a9f63c5ff128f43742a6e2668a681fab52a4e9cd64adccc6de",
+  "layoutSha256": "4b2685efffb25ace37d3c647ba7d960db196da5e14da32049e4dd9d2431eb07e",
   "removedSolidTriangles": 26,
   "addedSolidTriangles": 922,
   "netSolidTriangles": 896,
