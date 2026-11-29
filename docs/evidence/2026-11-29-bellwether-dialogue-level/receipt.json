@@ -108,5 +108,54 @@
   "localReleaseTests": [
     "horde_rt_dialogue_ducking_tests",
     "horde_rt_spatial_audio_smoke"
-  ]
+  ],
+  "roadsideInjury": {
+    "route": "Ordinary player input from an isolated lookout save. Player stopped near Kit during his injury.",
+    "saveSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "captureSha256": "2e0b0e12f93a135336703893bec29c9f5675f5de16bc94daa042edeb006add20",
+    "samplePeakDbfs": -10.78,
+    "clippedSamples": 0,
+    "discontinuities": 0,
+    "lines": [
+      {
+        "asset": "kit.approach_injury.stop",
+        "offsetSeconds": 19.596,
+        "durationSeconds": 2.219,
+        "correlation": 0.8885,
+        "voiceRmsDbfs": -27.48,
+        "residualRmsDbfs": -33.22,
+        "voiceToResidualDb": 5.74
+      },
+      {
+        "asset": "kit.approach_injury.ankle",
+        "offsetSeconds": 21.826,
+        "durationSeconds": 5.099,
+        "correlation": 0.9205,
+        "voiceRmsDbfs": -28.32,
+        "residualRmsDbfs": -35.77,
+        "voiceToResidualDb": 7.44
+      },
+      {
+        "asset": "kit.approach_injury.slow",
+        "offsetSeconds": 26.936,
+        "durationSeconds": 3.579,
+        "correlation": 0.9167,
+        "voiceRmsDbfs": -28.4,
+        "residualRmsDbfs": -35.62,
+        "voiceToResidualDb": 7.22
+      }
+    ]
+  },
+  "dialogueVolumeCheck": {
+    "dialoguePercent": 50,
+    "musicAndEffects": "Defaults",
+    "saveSha256": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+    "line": "hub.horde_army",
+    "captureSha256": "bfab727555102e2f050a08a12e70bdf81fabb949feeb494327a5fdce7554beda",
+    "defaultVoiceRmsDbfs": -26.95,
+    "reducedVoiceRmsDbfs": -32.95,
+    "samplePeakDbfs": -10.47,
+    "clippedSamples": 0,
+    "discontinuities": 0
+  }
 }
