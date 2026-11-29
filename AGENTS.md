@@ -29,6 +29,10 @@ The lead agent, including Astra, may implement, inspect, test and fix safe local
 | Release work | [README](README.md) package summary, `tools/release-version-policy.ps1`, and [owner-only signing safeguards](docs/OWNER_RELEASE_SAFETY_CHECKLIST.md) |
 | Requested campaign/roadmap work | [Shared roadmap](docs/ROADMAP.md) for update scope/status and [source inventory](docs/ROADMAP_SOURCES.md) for detailed plans; record new scope decisions in the roadmap, keep [Phase Plan](docs/PHASE_PLAN.md) as history, and never treat a future version label as a release instruction |
 
+## Keep validation storage bounded
+
+Reuse the configured build directory for each active profile and read runtime assets in place. Use the shared validation runners for packaged tests, keeping a distinct evidence directory for each run. Retain the captures, logs, settings and exact-build identifiers that support the result. Keep full packages for explicit handoffs and release or regression baselines, and retire owned transient staging after the test. See [validation storage](docs/AGENT_VALIDATION.md#validation-storage).
+
 ## Skills and delegation
 
 Keep guidance model-neutral: the caller chooses model and reasoning effort. Use skills only when their stated task matches. Delegate independent, bounded work when useful and available, with clear ownership and an integration check; no fixed agent roster or mandatory multi-agent ceremony. Add a repository skill only for a demonstrated recurring workflow, with a short, specific trigger and on-demand references rather than another copy of these instructions.

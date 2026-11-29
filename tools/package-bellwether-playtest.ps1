@@ -5,10 +5,12 @@ param(
     [Parameter(Mandatory)][string]$ResidentDirectory,
     [string]$VoiceDirectory,
     [switch]$OptimizedCandidate,
-    [switch]$ArchiveOnly
+    [switch]$ArchiveOnly,
+    [switch]$Expand
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Expand -and $ArchiveOnly) { throw 'Choose either an expanded playtest or an archive-only package.' }
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'horde-1.6.2-asset-policy.ps1')
 . (Join-Path $PSScriptRoot 'horde-1.7-release-asset-policy.ps1')
@@ -176,7 +178,7 @@ Assert-Horde17ReleasePackage -ArchivePath $pending -Platform Windows
 Assert-Horde162Package -RepositoryRoot $repo -ArchivePath $pending -Platform Windows
 $null = Assert-HordeMusicPackage -RepositoryRoot $repo -ArchivePath $pending
 Assert-HordeThirdPartyNoticesPackage -RepositoryRoot $repo -ArchivePath $pending -Platform Windows
-if (!$ArchiveOnly) {
+if ($Expand) {
     [IO.Compression.ZipFile]::ExtractToDirectory($pending, (Join-Path $output "Bellwether $profile"))
 }
 Move-Item -LiteralPath $pending -Destination $archive
@@ -191,6 +193,6 @@ Move-Item -LiteralPath $pending -Destination $archive
     bytes = (Get-Item -LiteralPath $archive).Length
     residentFiles = 25
     voiceFiles = $voiceLines.Count
-    archiveOnly = [bool]$ArchiveOnly
+    archiveOnly = !$Expand
 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'windows-package.json')
 Write-Output $output

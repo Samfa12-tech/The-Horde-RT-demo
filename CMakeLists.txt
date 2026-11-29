@@ -1251,6 +1251,11 @@ if(BUILD_TESTING)
     if(WIN32)
         find_program(HORDE_RT_PWSH_EXECUTABLE NAMES pwsh)
         find_program(HORDE_RT_WINDOWS_POWERSHELL_EXECUTABLE NAMES powershell.exe powershell)
+        if(HORDE_RT_PWSH_EXECUTABLE)
+            add_test(NAME horde_rt_validation_storage_tests
+                COMMAND ${HORDE_RT_PWSH_EXECUTABLE} -NoProfile -File
+                    ${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/Test-ValidationStorage.ps1)
+        endif()
         add_test(NAME horde_rt_scene_abi_generator_tests
             COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File
                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/RtSceneAbiGeneratorTests.ps1)
