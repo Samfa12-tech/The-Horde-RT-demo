@@ -46,19 +46,20 @@ void HearthSpeechSpatial() {
     const auto doorway=ChapterDialogueSpatial(s,domain);
     const auto standard=CalculateSpatialAudio({1.25f,-2.f,.36f,1.f,14.f,.3f},
         {0,0,s.listenerYaw,0},domain);
-    Check(doorway.left==standard.left && doorway.right==standard.right,
-          "the door greeting keeps its original gain");
+    const float lift=std::pow(10.f,4.f/20.f);
+    Check(Near(doorway.left,standard.left*lift) && Near(doorway.right,standard.right*lift),
+          "the door greeting receives the four-decibel dialogue lift on both channels");
     for (const auto line : {dlg::Line::TavernLimit,dlg::Line::TavernHordeArmy,
                             dlg::Line::TavernLanternSeals,dlg::Line::KitTreasureKey}) {
         s.line=line;
         const auto atTable=ChapterDialogueSpatial(s,domain);
-        Check(Near(std::hypot(atTable.left,atTable.right),.50f) && atTable.pan==doorway.pan &&
+        Check(Near(std::hypot(atTable.left,atTable.right),.50f*lift) && atTable.pan==doorway.pan &&
               atTable.distance==doorway.distance && atTable.obstructed==doorway.obstructed,
               "hearth speech gains presence at the table without moving the source or changing pan");
     }
     s.source={0,.3f,-5.f};
     const auto distant=ChapterDialogueSpatial(s,domain);
-    Check(Near(std::hypot(distant.left,distant.right),.25f), "hearth speech still falls off beyond the table distance");
+    Check(Near(std::hypot(distant.left,distant.right),.25f*lift), "hearth speech still falls off beyond the table distance");
     s.source={0,.3f,-14.f};
     const auto limit=ChapterDialogueSpatial(s,domain);
     Check(limit.left==0 && limit.right==0, "hearth speech keeps the existing maximum range");
@@ -67,16 +68,18 @@ void RescueSpeechSpatial() {
     dlg::Snapshot s; s.line=dlg::Line::RescueRope; s.source={0,2.8f,-8}; s.listener={0,0,0};
     const auto rescue=ChapterDialogueSpatial(s,SpatialAudioDomain::ExteriorRoute);
     const auto previous=CalculateSpatialAudio({0,-8,.36f,1.f,14.f,2.8f},{0,0,0,0},SpatialAudioDomain::ExteriorRoute);
-    Check(Near(rescue.left/previous.left,5.f) && Near(rescue.right/previous.right,5.f),
-          "rescue speech compensates distance falloff by 14dB without changing pan");
+    const float lift=std::pow(10.f,4.f/20.f);
+    Check(Near(rescue.left,5.f*lift*previous.left) && Near(rescue.right,5.f*lift*previous.right),
+          "the rescue voice retains its shaft-distance compensation and receives the shared dialogue lift");
     s.source={0,2.8f,-.1f};const auto near=ChapterDialogueSpatial(s,SpatialAudioDomain::ExteriorRoute);
-    Check(std::hypot(near.left,near.right)<=.60001f && .939606f*std::hypot(near.left,near.right)<1.f,
+    Check(Near(std::hypot(near.left,near.right),.60f*lift) && .939606f*std::hypot(near.left,near.right)<1.f,
           "original near-full-scale PCM retains source headroom at 100 percent dialogue");
     s.source={0,2.8f,-14}; const auto far=ChapterDialogueSpatial(s,SpatialAudioDomain::ExteriorRoute);
     Check(far.left==0 && far.right==0,"rescue speech preserves maximum distance cutoff");
     s.line=dlg::Line::ForestClue;s.source={0,2.8f,-8};
-    const auto unchanged=ChapterDialogueSpatial(s,SpatialAudioDomain::ExteriorRoute);
-    Check(Near(unchanged.left,previous.left)&&Near(unchanged.right,previous.right),"other speech mix unchanged");
+    const auto forest=ChapterDialogueSpatial(s,SpatialAudioDomain::ExteriorRoute);
+    Check(Near(forest.left,previous.left*lift)&&Near(forest.right,previous.right*lift),
+          "forest dialogue receives the same lift at the original listener distance");
 }
 void Envelope() {
     DialogueDucking duck;

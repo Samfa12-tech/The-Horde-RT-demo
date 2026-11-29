@@ -10,7 +10,8 @@ inline gameplay::SpatialAudioGains ChapterDialogueSpatial(
         dialogue::IsTavernLanternLine(s.line) || dialogue::IsKitTreasureTalkLine(s.line);
     // Keep conversation across the hearth clear at the table's listening distance.
     // The common spatial calculation still owns pan, obstruction and range.
-    const float sourceGain = rescue ? .60f : (hearth ? .50f : .36f);
+    constexpr float dialogueTrim = 1.5848932f; // +4 dB at the dialogue source.
+    const float sourceGain = dialogueTrim * (rescue ? .60f : (hearth ? .50f : .36f));
     const float referenceDistance = rescue ? 3.f : (hearth ? 2.5f : 1.f);
     return gameplay::CalculateSpatialAudio(
         {s.source.x,s.source.z,sourceGain,referenceDistance,14.f,s.source.y},
