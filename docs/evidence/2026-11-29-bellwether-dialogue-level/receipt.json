@@ -1,0 +1,161 @@
+{
+  "date": "2026-11-29",
+  "scope": "Ordinary Windows Release campaign. Same isolated hearth save, default score, ambience and dialogue volume. Loaded the slot, talked to Kit and asked about the treasure. Both runs presented 1232 by 803 on Vulkan RayTracingPipeline.",
+  "recording": "Game process tree only, WASAPI loopback, stereo 44100 Hz PCM16. Source-waveform fit to the mixed output. The residual includes all sound not explained by the aligned voice recording.",
+  "saveSha256": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+  "before": {
+    "sourceCommit": "6c9fefe8310bd6d8a3df4005d3371ea5a628f896",
+    "executableSha256": "4da1150c8b223478ae69594730842dd527474f4fd2820d81883de1fd94429939",
+    "captureSha256": "a40ab21deca872993294591c53c5305751144cd647c0022d0439f669ae2e61eb",
+    "frames": 1763559,
+    "samplePeakDbfs": -10.98,
+    "clippedSamples": 0,
+    "discontinuities": 0,
+    "excerptSha256": "540ea0c81492a976004081a6457ec5881783c994e6bfbad60ca611948a047c3d"
+  },
+  "after": {
+    "sourceCommit": "ec0721983ccde6ae33c1041e3fead7027ac5f4e4",
+    "executableSha256": "81eb44a6125df7a0b9c6ae6165ecc2b1fae756127dcece782c8149de0d1a0fd1",
+    "captureSha256": "06865807390824131a55fa824ad477b03795312b260732cc4330f3f6cb4f185f",
+    "frames": 1763118,
+    "samplePeakDbfs": -6.93,
+    "clippedSamples": 0,
+    "discontinuities": 0,
+    "excerptSha256": "02ee0425b7d3d1caea5e76c3f186aeff7fce9df4f4dc52cceabb070db9958b74"
+  },
+  "lines": [
+    {
+      "line": "hub.kit_introduce",
+      "before": {
+        "offsetSeconds": 4.336,
+        "fittedVoiceRmsDbfs": -29.18,
+        "residualRmsDbfs": -34.87,
+        "fittedVoiceToResidualDb": 5.69
+      },
+      "after": {
+        "offsetSeconds": 4.246,
+        "fittedVoiceRmsDbfs": -25.23,
+        "residualRmsDbfs": -33.52,
+        "fittedVoiceToResidualDb": 8.29
+      }
+    },
+    {
+      "line": "hub.horde_army",
+      "before": {
+        "offsetSeconds": 8.426,
+        "fittedVoiceRmsDbfs": -30.92,
+        "residualRmsDbfs": -33.74,
+        "fittedVoiceToResidualDb": 2.82
+      },
+      "after": {
+        "offsetSeconds": 8.326,
+        "fittedVoiceRmsDbfs": -26.95,
+        "residualRmsDbfs": -32.59,
+        "fittedVoiceToResidualDb": 5.63
+      }
+    },
+    {
+      "line": "hub.hoard_answer",
+      "before": {
+        "offsetSeconds": 14.016,
+        "fittedVoiceRmsDbfs": -30.31,
+        "residualRmsDbfs": -34.85,
+        "fittedVoiceToResidualDb": 4.54
+      },
+      "after": {
+        "offsetSeconds": 13.906,
+        "fittedVoiceRmsDbfs": -26.29,
+        "residualRmsDbfs": -34.55,
+        "fittedVoiceToResidualDb": 8.25
+      }
+    },
+    {
+      "line": "hub.kit_stake",
+      "before": {
+        "offsetSeconds": 21.116,
+        "fittedVoiceRmsDbfs": -30.32,
+        "residualRmsDbfs": -35.0,
+        "fittedVoiceToResidualDb": 4.68
+      },
+      "after": {
+        "offsetSeconds": 21.106,
+        "fittedVoiceRmsDbfs": -26.4,
+        "residualRmsDbfs": -34.29,
+        "fittedVoiceToResidualDb": 7.89
+      }
+    },
+    {
+      "line": "kit.personal_stake.key",
+      "before": {
+        "offsetSeconds": 26.796,
+        "fittedVoiceRmsDbfs": -28.37,
+        "residualRmsDbfs": -39.92,
+        "fittedVoiceToResidualDb": 11.56
+      },
+      "after": {
+        "offsetSeconds": 26.796,
+        "fittedVoiceRmsDbfs": -24.34,
+        "residualRmsDbfs": -36.87,
+        "fittedVoiceToResidualDb": 12.53
+      }
+    }
+  ],
+  "sourceCheck": {
+    "recordings": 41,
+    "conservativeSoloSourcePeakDbfs": -0.957,
+    "conditions": "Full dialogue volume, hard pan, strongest near-field voice class."
+  },
+  "localReleaseTests": [
+    "horde_rt_dialogue_ducking_tests",
+    "horde_rt_spatial_audio_smoke"
+  ],
+  "roadsideInjury": {
+    "route": "Ordinary player input from an isolated lookout save. Player stopped near Kit during his injury.",
+    "saveSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "captureSha256": "2e0b0e12f93a135336703893bec29c9f5675f5de16bc94daa042edeb006add20",
+    "samplePeakDbfs": -10.78,
+    "clippedSamples": 0,
+    "discontinuities": 0,
+    "lines": [
+      {
+        "asset": "kit.approach_injury.stop",
+        "offsetSeconds": 19.596,
+        "durationSeconds": 2.219,
+        "correlation": 0.8885,
+        "voiceRmsDbfs": -27.48,
+        "residualRmsDbfs": -33.22,
+        "voiceToResidualDb": 5.74
+      },
+      {
+        "asset": "kit.approach_injury.ankle",
+        "offsetSeconds": 21.826,
+        "durationSeconds": 5.099,
+        "correlation": 0.9205,
+        "voiceRmsDbfs": -28.32,
+        "residualRmsDbfs": -35.77,
+        "voiceToResidualDb": 7.44
+      },
+      {
+        "asset": "kit.approach_injury.slow",
+        "offsetSeconds": 26.936,
+        "durationSeconds": 3.579,
+        "correlation": 0.9167,
+        "voiceRmsDbfs": -28.4,
+        "residualRmsDbfs": -35.62,
+        "voiceToResidualDb": 7.22
+      }
+    ]
+  },
+  "dialogueVolumeCheck": {
+    "dialoguePercent": 50,
+    "musicAndEffects": "Defaults",
+    "saveSha256": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+    "line": "hub.horde_army",
+    "captureSha256": "bfab727555102e2f050a08a12e70bdf81fabb949feeb494327a5fdce7554beda",
+    "defaultVoiceRmsDbfs": -26.95,
+    "reducedVoiceRmsDbfs": -32.95,
+    "samplePeakDbfs": -10.47,
+    "clippedSamples": 0,
+    "discontinuities": 0
+  }
+}
