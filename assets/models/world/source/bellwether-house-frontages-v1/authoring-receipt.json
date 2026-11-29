@@ -1,0 +1,35 @@
+{
+  "parentSha256": {
+    "bellwether-tavern-v1.glb": "a5470625ba8a0e393800e7b039b6fb8cc8105f992259b3a1a84ce91093da25be",
+    "asset.manifest.json": "694edb19dd4de2bdd7f11311486287cbf817ba559fed5ab68425c54c66f4089c"
+  },
+  "sourceSha256": {
+    "assets/models/world/source/bellwether-shell-v2/authoring-receipt.json": "29b28ad491fd198c58aecd562d058ed1e3a5264fcab0ab4c97de732c3ee89ad1",
+    "assets/models/world/source/bellwether-house-b-v1/house-b.blend": "441ccc01e39f21476d6b328086bf05ab7c316f2503bd938c65a5a3ada55cace5",
+    "docs/references/horde-1.7/d37f1638/docs/design/world/connected/02b-bellwether-use-1-8.webp": "d88f4c11b3e224cdb2e641afadb4524ff705eecf9dbaaa067bddb94206d18f49"
+  },
+  "blender": "5.2.0 LTS",
+  "recipeSha256": "16fdd58e6cc12565e892a06579f7337950373144d952c9824789aa4585037db5",
+  "layoutSha256": "4b2685efffb25ace37d3c647ba7d960db196da5e14da32049e4dd9d2431eb07e",
+  "removedSolidTriangles": 26,
+  "addedSolidTriangles": 1086,
+  "netSolidTriangles": 1060,
+  "gardenWashLampFlame": [
+    43.669999237060544,
+    -9.362525390624999,
+    122.28
+  ],
+  "gardenWashLampLight": [
+    43.779999237060544,
+    -9.296525390625,
+    122.28
+  ],
+  "townVertices": 113843,
+  "townTriangles": 53362,
+  "files": {
+    "house-frontages.blend": "3a0b8beb44506d753f9d557cf8bd6a7208be2e5fb45eec32d0b48a7d924c6ae5",
+    "geometry.generated.h": "438f622ade1a815f539061e4ae3a7dc5ee72b0528897d47c7de3f9e359814266",
+    "bellwether-tavern-v1.glb": "45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd",
+    "asset.manifest.json": "727f44a521dbb02e845d6d3b1b46d5dbcabe669b09716643b7031852e0ebe6b6"
+  }
+}

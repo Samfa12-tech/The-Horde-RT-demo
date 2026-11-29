@@ -43,9 +43,9 @@ function Get-Horde162AssetSpecification {
         [pscustomobject]@{ Path='models/world/runtime/forest-road-clue-v1/asset.manifest.json'; Bytes=960; Sha256='d69c31f7fe62864dcdcb76ed054dc2316fe6e63f2b40c45b9cffc9e54b68b0d5'; Platform='Both'; Kind='Json' },
         [pscustomobject]@{ Path='models/world/runtime/forest-road-clue-v1/horde-road-kerb.glb'; Bytes=2596; Sha256='7bf6a0bafb61d0c32c25ca8f7e730db5d17a72582b1d12097a381be2d29632bc'; Platform='Both'; Kind='Glb' },
         [pscustomobject]@{ Path='models/world/runtime/forest-road-clue-v1/horde-road-waystone.glb'; Bytes=6252; Sha256='7229e9920b0d5892a5f480722fa894a16a667c86059d29967d2a031e3f6edb1b'; Platform='Both'; Kind='Glb' },
-        # The route joins authoring receipt pins the integrated town.
-        [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/asset.manifest.json'; Bytes=710; Sha256='694edb19dd4de2bdd7f11311486287cbf817ba559fed5ab68425c54c66f4089c'; Platform='Both'; Kind='Json' },
-        [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb'; Bytes=5677360; Sha256='a5470625ba8a0e393800e7b039b6fb8cc8105f992259b3a1a84ce91093da25be'; Platform='Both'; Kind='Glb' },
+        # The house frontages authoring receipt pins the integrated town.
+        [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/asset.manifest.json'; Bytes=710; Sha256='727f44a521dbb02e845d6d3b1b46d5dbcabe669b09716643b7031852e0ebe6b6'; Platform='Both'; Kind='Json' },
+        [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb'; Bytes=5791864; Sha256='45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd'; Platform='Both'; Kind='Glb' },
         [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/stock-heads.manifest.json'; Bytes=669; Sha256='a1fcc25fbf9c5821c22eb9da2559eb93018d0e5aba6c25b8b1055459c979234f'; Platform='Both'; Kind='Json' },
         [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/stock-heads.glb'; Bytes=62920; Sha256='529841e0f8e4e065a8dc20c69aa4f06d172a6df8e8cbc2b514935eb6dba9af09'; Platform='Both'; Kind='Glb' },
         [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json'; Bytes=661; Sha256='053a136c1c0f0ec97056fdc9c1ba7985a3a5ed35d6af0c9209e54f0505f7974c'; Platform='Both'; Kind='Json' },

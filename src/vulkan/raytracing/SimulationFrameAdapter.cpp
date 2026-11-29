@@ -316,27 +316,31 @@ RtSceneFrameInputs BuildRtSceneFrameInputs(
         addResident({kTavernKeeperActorId, keeper.foot,
             horde::scene::CompanionModelYaw(keeper.yaw),
             moving ? horde::scene::SkinnedClip::Walking : horde::scene::SkinnedClip::Idle,
-            moving ? keeper.walkSeconds : 0.f});
+            moving ? keeper.walkSeconds : 0.f,keeper.headAttention});
     }
     if (simulation.recordKeeper) {
         const auto& keeper = *simulation.recordKeeper;
         addResident({horde::gameplay::dialogue::kRecordKeeperActorId, keeper.foot,
-            horde::scene::CompanionModelYaw(keeper.yaw), horde::scene::SkinnedClip::Idle, keeper.idleSeconds});
+            horde::scene::CompanionModelYaw(keeper.yaw), horde::scene::SkinnedClip::Idle,
+            keeper.idleSeconds,keeper.headAttention});
     }
     if (simulation.artificer) {
         const auto& artificer = *simulation.artificer;
         addResident({horde::gameplay::bellwether::kArtificerActorId, artificer.foot,
-            horde::scene::CompanionModelYaw(artificer.yaw), horde::scene::SkinnedClip::Idle, 0.f});
+            horde::scene::CompanionModelYaw(artificer.yaw), horde::scene::SkinnedClip::Idle,
+            0.f,artificer.headAttention});
     }
     if (simulation.salvager) {
         const auto& salvager = *simulation.salvager;
         addResident({horde::gameplay::bellwether::kSalvagerActorId, salvager.foot,
-            horde::scene::CompanionModelYaw(salvager.yaw), horde::scene::SkinnedClip::Idle, salvager.idleSeconds});
+            horde::scene::CompanionModelYaw(salvager.yaw), horde::scene::SkinnedClip::Idle,
+            salvager.idleSeconds,salvager.headAttention});
     }
     if (simulation.relicDealer) {
         const auto& dealer = *simulation.relicDealer;
         addResident({horde::gameplay::bellwether::kRelicDealerActorId, dealer.foot,
-            horde::scene::CompanionModelYaw(dealer.yaw), horde::scene::SkinnedClip::Idle, 0.f});
+            horde::scene::CompanionModelYaw(dealer.yaw), horde::scene::SkinnedClip::Idle,
+            0.f,dealer.headAttention});
     }
     frame.cameraYaw = simulation.playerYawRadians;
     frame.cameraPitch = simulation.playerPitchRadians;

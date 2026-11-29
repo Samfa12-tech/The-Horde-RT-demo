@@ -209,6 +209,7 @@ public:
     const FixedStepRunner& Timing() const { return fixedStepRunner_; }
 
 private:
+    enum class HeadAttentionActor : std::size_t { TavernKeeper, RecordKeeper, Artificer, Salvager, RelicDealer, Kit, Count };
     struct PendingCampaignRestore {
         campaign::Checkpoint checkpoint;
         campaign::RestoreToken token;
@@ -442,6 +443,7 @@ private:
     dialogue::ResidentAttentionState artificerAttention_{};
     dialogue::ResidentAttentionState salvagerAttention_{};
     dialogue::ResidentAttentionState relicDealerAttention_{};
+    std::array<dialogue::HeadNeckAttention, static_cast<std::size_t>(HeadAttentionActor::Count)> headNeckAttention_{};
     bellwether::WaysideArchive waysideArchive_;
     campaign::TreasurePurse treasurePurse_;
     bellwether::MillPreparation millPreparation_{};
@@ -495,7 +497,7 @@ private:
     std::array<horde::gameplay::effects::FireEmitterState,
                horde::gameplay::effects::kFireEmitterCapacity> fireEmitters_{{
         horde::gameplay::effects::MakeOpeningTorchFireEmitter()}};
-    std::array<horde::gameplay::effects::FireEmitterState, 15> bellwetherFireEmitters_{};
+    std::array<horde::gameplay::effects::FireEmitterState, 16> bellwetherFireEmitters_{};
     bool bellwetherFireReady_ = false;
     EnemyKind activeEnemyKind_ = EnemyKind::Skeleton;
 

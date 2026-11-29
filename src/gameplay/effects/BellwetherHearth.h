@@ -15,6 +15,7 @@
 #include "../../../assets/models/world/source/bellwether-church-station-v1/geometry.generated.h"
 #include "../../../assets/models/world/source/bellwether-working-square-v1/geometry.generated.h"
 #include "../../../assets/models/world/source/bellwether-footway-lamp-v1/geometry.generated.h"
+#include "../../../assets/models/world/source/bellwether-house-frontages-v1/geometry.generated.h"
 
 namespace horde::gameplay::effects
 {
@@ -38,6 +39,8 @@ inline constexpr std::uint32_t kWorkingSquareStoreLampEmitterId=0x4253544cu;
 inline constexpr std::size_t kWorkingSquareStoreLampRosterIndex=13;
 inline constexpr std::uint32_t kFootwayLampEmitterId=0x4246574cu;
 inline constexpr std::size_t kFootwayLampRosterIndex=14;
+inline constexpr std::uint32_t kGardenWashLampEmitterId=0x4230334cu;
+inline constexpr std::size_t kGardenWashLampRosterIndex=15;
 // The B01 west-wall recess spans x=79.72 to 80.85 and opens east.
 // Both anchors sit inside the masonry mouth, over the imported tavern floor.
 inline constexpr std::array<float,3> kBellwetherHearthFlame{{80.62f,-8.53f,109.90f}};
@@ -282,6 +285,24 @@ inline FireEmitterFixedStepInput FootwayLampFireInput()
     return BellwetherFireInput(bellwether::kFootwayLampFlame,bellwether::kFootwayLampLight,1.f);
 }
 
+inline FireEmitterState MakeGardenWashLampEmitter()
+{
+    auto emitter=MakeBellwetherPorchLampFireEmitter();
+    emitter.stableId=kGardenWashLampEmitterId;
+    emitter.seed=0x57415348u;
+    emitter.colourTemperatureKelvin=2080.f;
+    emitter.radius=.045f;
+    emitter.coreRadius=.019f;
+    emitter.height=.16f;
+    emitter.authoredStrengthScale=2.2f;
+    return emitter;
+}
+
+inline FireEmitterFixedStepInput GardenWashLampFireInput()
+{
+    return BellwetherFireInput(bellwether::kGardenWashLampFlame,bellwether::kGardenWashLampLight,1.f);
+}
+
 inline constexpr std::size_t SelectBellwetherExteriorLamp(float x, float z) noexcept
 {
     struct LampZone {
@@ -300,6 +321,7 @@ inline constexpr std::size_t SelectBellwetherExteriorLamp(float x, float z) noex
         LampZone{bellwether::kWorkingSquareLampLight,9.f,kWorkingSquareLampRosterIndex},
         LampZone{bellwether::kWorkingSquareStoreLight,11.5f,kWorkingSquareStoreLampRosterIndex},
         LampZone{bellwether::kFootwayLampLight,11.f,kFootwayLampRosterIndex},
+        LampZone{bellwether::kGardenWashLampLight,10.f,kGardenWashLampRosterIndex},
     };
     float nearest=std::numeric_limits<float>::max();
     std::size_t slot=2; // River fork is the existing exterior default.

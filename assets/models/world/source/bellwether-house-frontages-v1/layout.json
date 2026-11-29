@@ -1,0 +1,33 @@
+{
+  "coordinateSystem": "Horde world, metres. Window heights are measured above the building floor.",
+  "facades": [
+    {
+      "name": "B04 north provisions wall",
+      "building": "B04",
+      "side": "north",
+      "sourceObject": "North rubble wall",
+      "windows": [
+        {"name": "Grain ventilation opening", "centre": 28.25, "width": 1.25, "sill": 2.96, "head": 3.91, "dress": "louvres"},
+        {"name": "North sorting-room window", "centre": 35.55, "width": 1.46, "sill": 1.46, "head": 2.80, "dress": "open shutter"}
+      ]
+    },
+    {
+      "name": "B04 east sorting wall",
+      "building": "B04",
+      "side": "east",
+      "sourceObject": "East wall south of entrance",
+      "windows": [
+        {"name": "Ledger table window", "centre": 99.77, "width": 1.48, "sill": 0.78, "head": 2.22, "dress": "open shutter"}
+      ]
+    },
+    {
+      "name": "B03 east household wall",
+      "building": "B03",
+      "side": "east",
+      "windows": [
+        {"name": "Garden-house kitchen window", "centre": 114.60, "width": 1.32, "sill": 1.44, "head": 2.70, "dress": "closed shutter"},
+        {"name": "Garden-house wash window", "centre": 121.79, "width": 1.56, "sill": 1.36, "head": 2.57, "dress": "open shutter"}
+      ]
+    }
+  ]
+}

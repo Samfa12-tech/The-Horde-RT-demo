@@ -1242,12 +1242,52 @@ bool SkinnedMeshAsset::HasNode(const std::string_view name) const
     });
 }
 
+bool SkinnedMeshAsset::ApplyAdditiveNodeRotations(
+    std::vector<Node>& pose,const std::span<const SkinnedNodeRotation> additiveNodeRotations,
+    std::string& diagnostic) const
+{
+    for(std::size_t rotationIndex=0;rotationIndex<additiveNodeRotations.size();++rotationIndex) {
+        const SkinnedNodeRotation& additive=additiveNodeRotations[rotationIndex];
+        const auto node=std::find_if(nodes_.begin(),nodes_.end(),[&additive](const Node& candidate) {
+            return candidate.name==additive.nodeName;
+        });
+        if(node==nodes_.end()) {
+            diagnostic="Skinned asset is missing additive rotation node: "+std::string(additive.nodeName);
+            return false;
+        }
+        for(std::size_t previous=0;previous<rotationIndex;++previous) {
+            if(additiveNodeRotations[previous].nodeName==additive.nodeName) {
+                diagnostic="Skinned additive node rotations contain a duplicate node name.";
+                return false;
+            }
+        }
+        const auto& value=additive.rotation;
+        const float lengthSquared=value[0]*value[0]+value[1]*value[1]+
+            value[2]*value[2]+value[3]*value[3];
+        if(!std::isfinite(lengthSquared)||lengthSquared<=1.0e-12f) {
+            diagnostic="Skinned additive node rotation is not a finite nonzero quaternion.";
+            return false;
+        }
+        if(value[0]==0.f&&value[1]==0.f&&value[2]==0.f&&value[3]==1.f)continue;
+        const auto index=static_cast<std::size_t>(node-nodes_.begin());
+        const Quat delta=Normalise({value[0],value[1],value[2],value[3]});
+        const Quat base=pose[index].rotation;
+        pose[index].rotation=Normalise({
+            base.w*delta.x+base.x*delta.w+base.y*delta.z-base.z*delta.y,
+            base.w*delta.y-base.x*delta.z+base.y*delta.w+base.z*delta.x,
+            base.w*delta.z+base.x*delta.y-base.y*delta.x+base.z*delta.w,
+            base.w*delta.w-base.x*delta.x-base.y*delta.y-base.z*delta.z});
+    }
+    return true;
+}
+
 bool SkinnedMeshAsset::NodeTransforms(
     const SkinnedClip clipId,
     const float timeSeconds,
     const std::span<const std::string_view> nodeNames,
     const std::span<SkinnedNodeTransform> outputs,
-    std::string& diagnostic) const
+    std::string& diagnostic,
+    const std::span<const SkinnedNodeRotation> additiveNodeRotations) const
 {
     if (!loaded_)
     {
@@ -1331,6 +1371,8 @@ bool SkinnedMeshAsset::NodeTransforms(
             else pose[channel.node].scale = value;
         }
     }
+
+    if(!ApplyAdditiveNodeRotations(pose,additiveNodeRotations,diagnostic))return false;
 
     std::vector<Matrix> globals(pose.size());
     std::vector<bool> computed(pose.size(), false);
@@ -1455,45 +1497,7 @@ bool SkinnedMeshAsset::SkinUniqueGeometry(
             pose[i].rotation = Nlerp(pose[i].rotation, target[i].rotation, weight);
         }
     }
-    for (std::size_t rotationIndex = 0u; rotationIndex < additiveNodeRotations.size(); ++rotationIndex)
-    {
-        const SkinnedNodeRotation& additive = additiveNodeRotations[rotationIndex];
-        const auto node = std::find_if(nodes_.begin(), nodes_.end(), [&additive](const Node& candidate) {
-            return candidate.name == additive.nodeName;
-        });
-        if (node == nodes_.end())
-        {
-            diagnostic = "Skinned asset is missing additive rotation node: " + std::string(additive.nodeName);
-            return false;
-        }
-        for (std::size_t previous = 0u; previous < rotationIndex; ++previous)
-        {
-            if (additiveNodeRotations[previous].nodeName == additive.nodeName)
-            {
-                diagnostic = "Skinned additive node rotations contain a duplicate node name.";
-                return false;
-            }
-        }
-        const auto& value = additive.rotation;
-        const float lengthSquared = value[0] * value[0] + value[1] * value[1] +
-            value[2] * value[2] + value[3] * value[3];
-        if (!std::isfinite(lengthSquared) || lengthSquared <= 1.0e-12f)
-        {
-            diagnostic = "Skinned additive node rotation is not a finite nonzero quaternion.";
-            return false;
-        }
-        if (value[0] == 0.0f && value[1] == 0.0f && value[2] == 0.0f && value[3] == 1.0f)
-        {
-            continue;
-        }
-        const Quat delta = Normalise({value[0], value[1], value[2], value[3]});
-        const Quat base = pose[static_cast<std::size_t>(node - nodes_.begin())].rotation;
-        pose[static_cast<std::size_t>(node - nodes_.begin())].rotation = Normalise({
-            base.w * delta.x + base.x * delta.w + base.y * delta.z - base.z * delta.y,
-            base.w * delta.y - base.x * delta.z + base.y * delta.w + base.z * delta.x,
-            base.w * delta.z + base.x * delta.y - base.y * delta.x + base.z * delta.w,
-            base.w * delta.w - base.x * delta.x - base.y * delta.y - base.z * delta.z});
-    }
+    if(!ApplyAdditiveNodeRotations(pose,additiveNodeRotations,diagnostic))return false;
     std::vector<Matrix> globals(pose.size());
     std::vector<bool> computed(pose.size(), false);
     const auto resolveGlobal = [&pose, &globals, &computed](auto&& self, std::size_t node) -> Matrix {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gameplay/traversal/BellwetherTavernRoute.h"
+#include "gameplay/dialogue/HeadNeckAttention.h"
 #include "../../../assets/models/world/source/bellwether-relic-stall-v1/geometry.generated.h"
 #include "../../../assets/models/world/source/bellwether-grate-v1/geometry.generated.h"
 
@@ -50,6 +51,7 @@ inline constexpr float kRelicDealerRestYaw=1.57079632679f;
 struct RelicDealerPose {
     std::array<float,3> foot;
     float yaw=kRelicDealerRestYaw;
+    dialogue::HeadNeckAttentionPose headAttention{};
 };
 
 } // namespace horde::gameplay::bellwether

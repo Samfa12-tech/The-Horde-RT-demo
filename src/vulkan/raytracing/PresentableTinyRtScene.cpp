@@ -3362,6 +3362,11 @@ bool PresentableTinyRtScene::LoadChapterResidents(std::string& diagnostic)
         auto& actor = resident.actor;
         if (!actor.Load(source.directory, source.fileName.c_str(), source.clips, diagnostic))
             return false;
+        resident.hasAttentionHead=actor.HasNode("Head");
+        resident.hasAttentionNeck=actor.HasNode("neck");
+        resident.uploadedClip=horde::scene::SkinnedClip::Idle;
+        resident.uploadedTime=-1.f;
+        resident.uploadedHeadAttention={};
         resident.hasPbrMaps = false;
         std::optional<std::array<std::int32_t, 3>> sharedMaps;
         for (auto& material : actor.Asset().materials) {
@@ -3858,12 +3863,15 @@ bool PresentableTinyRtScene::CommitChapterResidentReplacement(std::uint32_t acti
     replacement.replacementCapacity = current->replacementCapacity;
     *current = std::move(replacement);
     resident.actor = std::move(candidate);
+    resident.hasAttentionHead=resident.actor.HasNode("Head");
+    resident.hasAttentionNeck=resident.actor.HasNode("neck");
     resident.retiredBlas = std::exchange(resident.blas, std::exchange(resident.replacementBlas, {}));
     DestroyBuffer(resident.scratch);
     resident.scratch = std::exchange(resident.replacementScratch, {});
     resident.nextReplacementRange = 1u - resident.nextReplacementRange;
     resident.uploadedClip = horde::scene::SkinnedClip::Idle;
     resident.uploadedTime = 0.f;
+    resident.uploadedHeadAttention = {};
     resident.needsRefit = resident.refitRecorded = false;
 #if defined(_DEBUG)
     const auto now = std::chrono::steady_clock::now();
@@ -3907,6 +3915,8 @@ bool PresentableTinyRtScene::PrepareChapterResidents(const RtSceneFrameInputs& f
         const auto lane = static_cast<std::size_t>(source - chapterResidentSources_.begin());
         if (source == chapterResidentSources_.end() || byLane[lane] ||
             !std::isfinite(pose.time) || pose.time < 0 || !std::isfinite(pose.yaw) ||
+            !std::isfinite(pose.headAttention.yaw) || !std::isfinite(pose.headAttention.pitch) ||
+            std::abs(pose.headAttention.yaw)>.45f || std::abs(pose.headAttention.pitch)>.24f ||
             !std::all_of(pose.foot.begin(), pose.foot.end(), [](float value) { return std::isfinite(value); })) {
             diagnostic = "Frame requests an unknown, duplicate or invalid chapter resident pose.";
             return false;
@@ -3932,10 +3942,16 @@ bool PresentableTinyRtScene::PrepareChapterResidents(const RtSceneFrameInputs& f
         // Residents sample one clip without additive posing or blending. Equal
         // authored keys share the same geometry even while facing changes.
         const float sampleTime = resident.actor.HasConstantClipPose(pose->clip) ? 0.f : pose->time;
-        if (resident.uploadedClip != pose->clip || resident.uploadedTime != sampleTime) {
+        const auto attention=(resident.hasAttentionHead || resident.hasAttentionNeck)?
+            pose->headAttention:horde::gameplay::dialogue::HeadNeckAttentionPose{};
+        const auto additive=horde::scene::ResidentHeadNeckRotations(attention,
+            resident.hasAttentionHead,resident.hasAttentionNeck);
+        if (resident.uploadedClip != pose->clip || resident.uploadedTime != sampleTime ||
+            resident.uploadedHeadAttention!=attention) {
             RtSceneStageScope skin(observation, horde::telemetry::RtStage::CharacterSkin);
             horde::scene::SkinWorkMetrics work;
-            if (!resident.actor.Pose(pose->clip, sampleTime, diagnostic, {}, nullptr,
+            if (!resident.actor.Pose(pose->clip, sampleTime, diagnostic,
+                    std::span(additive.rotations).first(additive.count),nullptr,
                     WantsSkinWorkMetrics(observation) ? &work : nullptr)) {
                 skin.Cancel();
                 return false;
@@ -3948,6 +3964,7 @@ bool PresentableTinyRtScene::PrepareChapterResidents(const RtSceneFrameInputs& f
                 return false;
             resident.uploadedClip = pose->clip;
             resident.uploadedTime = sampleTime;
+            resident.uploadedHeadAttention=attention;
             resident.needsRefit = true;
         }
         const float sine = std::sin(pose->yaw), cosine = std::cos(pose->yaw);
@@ -8946,8 +8963,14 @@ bool PresentableTinyRtScene::UpdateDynamicInstances(VkCommandBuffer commandBuffe
         request.clip=companionClip;request.time=companionTime;
         request.hasBlend=companionHasBlend;request.blend=companionBlend;
         request.measure = WantsSkinWorkMetrics(observation);
-        const auto acting = horde::scene::CompanionUpperBodyRotations(frame.chapterCompanion.acting);
-        if (!request.SetRotations(acting) || !chapterPoseJob.Start(*chapterPoseWorker_, request)) {
+        const bool hasAttentionNeck=companionActor->HasNode("neck");
+        const auto upper=horde::scene::CompanionUpperBodyRotations(
+            frame.chapterCompanion.acting,hasAttentionNeck?0.f:1.f);
+        const std::array<horde::scene::SkinnedNodeRotation,3> acting{{upper[0],upper[1],
+            horde::scene::HeadNeckRotation("neck",frame.chapterCompanion.acting.headAttention,1.f)}};
+        const std::size_t actingCount=hasAttentionNeck?acting.size():upper.size();
+        if (!request.SetRotations(std::span(acting).first(actingCount)) ||
+            !chapterPoseJob.Start(*chapterPoseWorker_, request)) {
             diagnostic = "Exclusive actor CPU preparation request was not admitted.";
             return false;
         }
@@ -9330,8 +9353,14 @@ bool PresentableTinyRtScene::UpdateDynamicInstances(VkCommandBuffer commandBuffe
         // Pose owns clip skinning plus its inseparable floor/bounds/static-PBR
         // repack. CharacterSkin therefore includes that CPU preparation here.
         RtSceneStageScope companionSkinScope(observation, horde::telemetry::RtStage::CharacterSkin);
-        const auto acting=horde::scene::CompanionUpperBodyRotations(frame.chapterCompanion.acting);
-        if (!companionActor->Pose(companionClip, companionTime, diagnostic, acting, companionHasBlend?&companionBlend:nullptr,
+        const bool hasAttentionNeck=companionActor->HasNode("neck");
+        const auto upper=horde::scene::CompanionUpperBodyRotations(
+            frame.chapterCompanion.acting,hasAttentionNeck?0.f:1.f);
+        const std::array<horde::scene::SkinnedNodeRotation,3> acting{{upper[0],upper[1],
+            horde::scene::HeadNeckRotation("neck",frame.chapterCompanion.acting.headAttention,1.f)}};
+        const std::size_t actingCount=hasAttentionNeck?acting.size():upper.size();
+        if (!companionActor->Pose(companionClip, companionTime, diagnostic,
+                               std::span(acting).first(actingCount),companionHasBlend?&companionBlend:nullptr,
                                WantsSkinWorkMetrics(observation)?&companionWork:nullptr)) {
             companionSkinScope.Cancel();
             return false;

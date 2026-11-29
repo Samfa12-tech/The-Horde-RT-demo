@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include "gameplay/dialogue/HeadNeckAttention.h"
 
 namespace horde::gameplay::bellwether {
 
@@ -51,6 +52,7 @@ inline constexpr float kArtificerRestYaw=-1.69f;
 struct ArtificerPose {
     std::array<float,3> foot;
     float yaw=kArtificerRestYaw;
+    dialogue::HeadNeckAttentionPose headAttention{};
 };
 
 } // namespace horde::gameplay::bellwether

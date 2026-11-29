@@ -49,8 +49,18 @@ int main()
     check(!Surface::Build({},error),"empty terrain admitted");
     invalid=ramp;invalid[0].surface=static_cast<SupportSurface>(255);
     check(!Surface::Build(invalid,error),"unknown surface classification admitted");
+    check(Surface::NonWalkableCapacity(44221)==147805 &&
+          Surface::NonWalkableCapacity(Surface::kMaximumTriangles-1)==1 &&
+          Surface::NonWalkableCapacity(Surface::kMaximumTriangles)==0,
+          "compact obstacle capacity must fit the original retained-byte envelope");
     const std::vector<Surface::Triangle> tooMany(Surface::NonWalkableCapacity(0)+1,ramp[0]);
     check(!Surface::Build(std::span(tooMany).first(Surface::kMaximumTriangles+1),error),"triangle intake overflow admitted");
+    const auto exactCapacity=Surface::NonWalkableCapacity(terrain->TriangleCount());
+    const auto atCapacity=Surface::WithNonWalkableGeometry(*terrain,std::span(tooMany).first(exactCapacity),error);
+    check(atCapacity && atCapacity->NonWalkableTriangleCount()==exactCapacity &&
+          !Surface::WithNonWalkableGeometry(*terrain,std::span(tooMany).first(exactCapacity+1),error) &&
+          !Surface::WithAdditionalNonWalkableGeometry(*atCapacity,std::span(tooMany).first(1),error),
+          "attach and append must admit the exact obstacle capacity and reject one additional face");
     const float nan=std::numeric_limits<float>::quiet_NaN();
     check(!terrain->Query(nan,0).found&&!terrain->Query(0,0,2,1).found&&
           !terrain->Query(0,0,0,nan).found,"invalid query parameters accepted");
@@ -103,23 +113,45 @@ int main()
             walls.push_back(face);
         }
     }
-    const auto originalWalls=Surface::Build(walls,error);
+    std::vector<std::shared_ptr<const Surface>> wallLeaves;
+    for(std::size_t i=0;i<walls.size();i+=wall.size())
+        wallLeaves.push_back(Surface::Build(std::span(walls).subspan(i,wall.size()),error));
     const auto firstWalls=Surface::WithNonWalkableGeometry(*terrain,std::span(walls).first(16),error);
     const auto allWalls=firstWalls?Surface::WithAdditionalNonWalkableGeometry(*firstWalls,
         std::span(walls).subspan(16),error):nullptr;
-    if(originalWalls && allWalls) {
+    if(allWalls && std::all_of(wallLeaves.begin(),wallLeaves.end(),[](const auto& leaf){return bool(leaf);})) {
         bool matches=true;
         unsigned hits=0,clear=0;
         for(int i=-22;i<=22;++i)for(float z:{-.4f,0.f,.4f,.8f}) {
             const float x=i*.25f;
-            const bool reference=originalWalls->HorizontalVolumeClear(x,z,x+.28f,z,.25f,1.8f,.12f);
+            const bool reference=std::all_of(wallLeaves.begin(),wallLeaves.end(),[&](const auto& leaf) {
+                return leaf->HorizontalVolumeClear(x,z,x+.28f,z,.25f,1.8f,.12f);
+            });
             matches=matches && allWalls->NonWalkableVolumeClear(x,z,x+.28f,z,.25f,1.8f,.12f)==reference;
             if(reference)++clear;
             else ++hits;
         }
         check(matches && hits>0 && clear>0 && allWalls->NonWalkableTriangleCount()==walls.size(),
-              "reordered obstacle leaves match indexed sweeps across several leaves after an immutable append");
-    }else check(false,"could not build the reordered and indexed obstacle comparison");
+              "multi-node obstacle sweeps match independent single-leaf sweeps after an immutable append");
+    }else check(false,"could not build the branch and leaf obstacle comparison");
+    std::vector<Surface::Triangle> tiles;
+    for(int x=-6;x<7;++x)
+        for(const auto& face:quad(float(x),float(x+1),-1,1,0,0))tiles.push_back(face);
+    const auto tileGround=Surface::Build(tiles,error);
+    const auto tileSteps=Surface::WithStepGeometry(*terrain,tiles,error);
+    bool sameTiles=tileGround && tileSteps;
+    if(sameTiles) {
+        for(int x=-6;x<7;++x) {
+            const float centre=float(x)+.5f;
+            const auto ground=tileGround->Query(centre,0);
+            const auto step=tileSteps->StepSupport(centre,0,centre,0,-.01f,.01f,.09f);
+            sameTiles=sameTiles && ground.found && ground.walkable && ground.worldY==0.f &&
+                ground.triangle==std::uint32_t((x+6)*2) && step.found && step.walkable && step.worldY==0.f;
+        }
+        sameTiles=sameTiles && tileGround->GroundSweep(-5.6f,0,6.6f,0,0,.24f) &&
+            tileGround->GroundSweep(6.6f,0,-5.6f,0,0,.24f);
+    }
+    check(sameTiles,"ground and step queries retain face IDs and continuous support across compact branches");
     check(solid&&!solid->HorizontalVolumeClear(-1,0,1,0,.25f,1.8f,.1f),
           "elevated volume skipped a vertical wall with no support projection");
     check(solid&&!solid->HorizontalVolumeClear(1,0,-1,0,.25f,1.8f,.1f),

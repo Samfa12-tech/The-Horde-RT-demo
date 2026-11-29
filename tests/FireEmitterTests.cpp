@@ -355,6 +355,17 @@ bool TestBellwetherFiresUseTheOrdinaryFireBudget()
         upload.selectedStableIds[0]==kFootwayLampEmitterId &&
         AppendFireEmitterUpload(lantern,{},FireEmitterQuality::Mobile,upload,diagnostic) && upload.activeCount==2u,
         "the causeway and first footway stretch share a lit turn while the salvager and workbench keep their lamps");
+
+    auto washLamp=MakeGardenWashLampEmitter();
+    StepFireEmitterFixed(washLamp,GardenWashLampFireInput(),kFixedDelta);
+    const std::array washFires{hearth,candle,washLamp};
+    const auto& washLight=horde::gameplay::bellwether::kGardenWashLampLight;
+    ok &= Require(SelectBellwetherExteriorLamp(50.f,119.f)==kGardenWashLampRosterIndex &&
+        BuildFireEmitterUpload(washFires,{washLight,ShowcaseZone::Outside,8.f},{},
+            FireEmitterQuality::Mobile,upload,diagnostic) && upload.activeCount==1u &&
+        upload.selectedStableIds[0]==kGardenWashLampEmitterId &&
+        AppendFireEmitterUpload(lantern,{},FireEmitterQuality::Mobile,upload,diagnostic) && upload.activeCount==2u,
+        "the garden-house approach admits the shelf wick and carried lantern within the mobile light budget");
     return ok;
 }
 

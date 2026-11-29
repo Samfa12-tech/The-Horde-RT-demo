@@ -228,7 +228,8 @@ public:
                         float timeSeconds,
                         std::span<const std::string_view> nodeNames,
                         std::span<SkinnedNodeTransform> outputs,
-                        std::string& diagnostic) const;
+                        std::string& diagnostic,
+                        std::span<const SkinnedNodeRotation> additiveNodeRotations = {}) const;
     bool NodeTransform(SkinnedClip clip,
                        float timeSeconds,
                        std::string_view nodeName,
@@ -291,6 +292,7 @@ public:
                                  std::string& diagnostic) const;
 
 private:
+    struct Node;
     bool ValidatePlayerSkinPose(const SkinnedPlayerPose& pose, std::string& diagnostic) const;
     template<class WriteVertex>
     bool SkinBoundPlayerVertices(const SkinnedPlayerPose& pose, WriteVertex write,
@@ -300,9 +302,11 @@ private:
                             std::span<const SkinnedNodeRotation> additiveNodeRotations,
                             std::vector<SkinnedPbrTangent>* outputTangents = nullptr,
                             const SkinnedClipBlend* blend = nullptr, SkinWorkMetrics* work = nullptr) const;
+    bool ApplyAdditiveNodeRotations(std::vector<Node>& pose,
+                                    std::span<const SkinnedNodeRotation> additiveNodeRotations,
+                                    std::string& diagnostic) const;
     void CopyUniqueTextured(std::vector<TexturedSkinnedRtVertex>& output, SkinWorkMetrics* work = nullptr) const;
     struct SourceVertex;
-    struct Node;
     struct Channel;
     struct Clip;
 

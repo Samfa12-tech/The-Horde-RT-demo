@@ -33,23 +33,25 @@ public:
         std::uint32_t testedTriangles=0;
     };
     static constexpr float kMaximumWalkableSlope=.65f;
-    // Ground and step faces need normals. The original full-face budget also
-    // bounds the bytes available for the remaining, obstruction-only faces.
+    // Budget the obstruction lane against the original full-face layout:
+    // triangle, normal and order entry per face, plus the two bounds and four
+    // uint32 fields in each original node. Keep that reference independent of
+    // the compact layout so unused retained bytes can hold more exact faces.
     static constexpr std::size_t kMaximumTriangles=163840;
     static std::size_t NonWalkableCapacity(std::size_t groundAndStepCount)
     {
         if(groundAndStepCount>=kMaximumTriangles)return 0;
         const auto original=kMaximumTriangles-groundAndStepCount;
-        constexpr auto faceBytes=sizeof(Triangle);
-        const auto saved=original*(sizeof(Point)+sizeof(std::uint32_t));
-        const auto originalNodes=NodeCount(original);
-        // BVH storage grows in steps. Charge both extra faces and their new
-        // nodes against the same retained bytes as the previous solid lane.
-        auto low=original, high=original+saved/faceBytes;
+        constexpr auto referenceNodeBytes=2*sizeof(Point)+4*sizeof(std::uint32_t);
+        constexpr auto referenceFaceBytes=sizeof(Triangle)+sizeof(Point)+sizeof(std::uint32_t);
+        const auto budget=original*referenceFaceBytes+NodeCount(original)*referenceNodeBytes;
+        // Median splits grow the node allocation in steps. Find the largest
+        // exact face set whose compact BVH and face payload fit that budget.
+        auto low=original, high=budget/sizeof(Triangle);
         while(low<high) {
             const auto count=low+(high-low+1)/2;
-            const auto cost=(count-original)*faceBytes+(NodeCount(count)-originalNodes)*sizeof(Node);
-            if(cost<=saved) low=count;
+            const auto cost=count*sizeof(Triangle)+NodeCount(count)*sizeof(Node);
+            if(cost<=budget) low=count;
             else high=count-1;
         }
         return low;
@@ -338,7 +340,13 @@ public:
 private:
     struct Interval { double begin=0,end=1,height=0,deltaHeight=0;bool walkable=false; };
     using Intervals=std::array<Interval,kMaximumSweepIntervals>;
-    struct Node { Point minimum{},maximum{};std::uint32_t begin=0,count=0,left=0,right=0; };
+    struct Node {
+        Point minimum{},maximum{};
+        // Preorder storage puts a branch's left child immediately after it.
+        // A branch stores only its right child; a leaf stores a face range.
+        std::uint32_t beginOrRight=0,count=0;
+    };
+    static_assert(sizeof(Node)==32);
     std::vector<Triangle> triangles_;
     std::shared_ptr<const TriangleSupportSurface> nonWalkable_;
     std::shared_ptr<const TriangleSupportSurface> steps_;
@@ -426,12 +434,12 @@ private:
            std::max(z,toZ)+radius<node.minimum[2]||std::min(z,toZ)-radius>node.maximum[2]||
            maxY<node.minimum[1]||minY>node.maximum[1])return;
         if(!node.count) {
-            StepSupportNode(node.left,x,z,toX,toZ,minY,maxY,radius,result);
-            StepSupportNode(node.right,x,z,toX,toZ,minY,maxY,radius,result);return;
+            StepSupportNode(index+1,x,z,toX,toZ,minY,maxY,radius,result);
+            StepSupportNode(node.beginOrRight,x,z,toX,toZ,minY,maxY,radius,result);return;
         }
         const Point from{x,0,z},to{toX,0,toZ};
         const double radiusSquared=double(radius)*radius;
-        for(auto i=node.begin;i<node.begin+node.count;++i) {
+        for(auto i=node.beginOrRight;i<node.beginOrRight+node.count;++i) {
             const auto id=order_[i];const auto n=normals_[id];++result.testedTriangles;
             if(n[1]<=1e-7f || std::hypot(n[0],n[2])>kMaximumWalkableSlope*n[1]+1e-7f)continue;
             Polygon a{},b{};const auto& triangle=triangles_[id];
@@ -455,11 +463,11 @@ private:
         if(std::max(x,toX)+radius<node.minimum[0]||std::min(x,toX)-radius>node.maximum[0]||
            std::max(z,toZ)+radius<node.minimum[2]||std::min(z,toZ)-radius>node.maximum[2]||
            maxY<node.minimum[1]||minY>node.maximum[1])return true;
-        if(!node.count)return HorizontalVolumeNodeClear(node.left,x,z,toX,toZ,minY,maxY,radius,ignoredWalkableBelow,floorRise)&&
-                               HorizontalVolumeNodeClear(node.right,x,z,toX,toZ,minY,maxY,radius,ignoredWalkableBelow,floorRise);
+        if(!node.count)return HorizontalVolumeNodeClear(index+1,x,z,toX,toZ,minY,maxY,radius,ignoredWalkableBelow,floorRise)&&
+                               HorizontalVolumeNodeClear(node.beginOrRight,x,z,toX,toZ,minY,maxY,radius,ignoredWalkableBelow,floorRise);
         const Point from{x,0,z},to{toX,0,toZ};
         const double radiusSquared=double(radius)*radius;
-        for(auto i=node.begin;i<node.begin+node.count;++i) {
+        for(auto i=node.beginOrRight;i<node.beginOrRight+node.count;++i) {
             Polygon a{},b{};
             const auto id=order_.empty()?i:order_[i];const auto& triangle=triangles_[id];
             bool walkable=false;
@@ -498,9 +506,9 @@ private:
         const auto& node=nodes_[index];
         if(std::max(x,x+dx)<node.minimum[0]||std::min(x,x+dx)>node.maximum[0]||
            std::max(z,z+dz)<node.minimum[2]||std::min(z,z+dz)>node.maximum[2]) return true;
-        if(!node.count) return GatherIntervals(node.left,x,z,dx,dz,intervals,count)&&
-                               GatherIntervals(node.right,x,z,dx,dz,intervals,count);
-        for(auto i=node.begin;i<node.begin+node.count;++i) {
+        if(!node.count) return GatherIntervals(index+1,x,z,dx,dz,intervals,count)&&
+                               GatherIntervals(node.beginOrRight,x,z,dx,dz,intervals,count);
+        for(auto i=node.beginOrRight;i<node.beginOrRight+node.count;++i) {
             const auto id=order_[i];const auto n=normals_[id];
             if(n[1]<=1e-7f) continue;
             const auto& p=triangles_[id].points;const auto a=p[0],b=p[1],c=p[2];
@@ -583,7 +591,7 @@ private:
     }
     std::uint32_t BuildNode(std::uint32_t begin,std::uint32_t count)
     {
-        Node node;node.begin=begin;node.count=count;
+        Node node;node.beginOrRight=begin;node.count=count;
         node.minimum.fill(std::numeric_limits<float>::max());
         node.maximum.fill(std::numeric_limits<float>::lowest());
         for(auto i=begin;i<begin+count;++i) for(const auto& p:triangles_[order_[i]].points)
@@ -598,8 +606,9 @@ private:
             };
             std::nth_element(order_.begin()+begin,order_.begin()+middle,order_.begin()+begin+count,
                 [&](auto a,auto b){const auto ca=centroid(a),cb=centroid(b);return ca==cb?a<b:ca<cb;});
-            const auto left=BuildNode(begin,middle-begin),right=BuildNode(middle,begin+count-middle);
-            nodes_[index].count=0;nodes_[index].left=left;nodes_[index].right=right;
+            BuildNode(begin,middle-begin);
+            const auto right=BuildNode(middle,begin+count-middle);
+            nodes_[index].count=0;nodes_[index].beginOrRight=right;
         }
         return index;
     }
@@ -608,8 +617,8 @@ private:
         const auto& node=nodes_[index];
         if(x<node.minimum[0]||x>node.maximum[0]||z<node.minimum[2]||z>node.maximum[2]||
            node.maximum[1]<minY||node.minimum[1]>maxY) return;
-        if(!node.count) {QueryNode(node.left,x,z,minY,maxY,result);QueryNode(node.right,x,z,minY,maxY,result);return;}
-        for(auto i=node.begin;i<node.begin+node.count;++i) {
+        if(!node.count) {QueryNode(index+1,x,z,minY,maxY,result);QueryNode(node.beginOrRight,x,z,minY,maxY,result);return;}
+        for(auto i=node.beginOrRight;i<node.beginOrRight+node.count;++i) {
             const auto id=order_[i];const auto n=normals_[id];
             ++result.testedTriangles;
             if(n[1]<=1e-7f) continue; // Downward shell/vertical banks cannot be a floor.

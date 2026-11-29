@@ -1,5 +1,7 @@
 #pragma once
 
+#include "gameplay/dialogue/HeadNeckAttention.h"
+
 #include <algorithm>
 #include <cmath>
 

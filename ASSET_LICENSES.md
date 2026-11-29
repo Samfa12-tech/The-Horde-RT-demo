@@ -1353,6 +1353,12 @@ use original Horde-authored route geometry, the registered terrain and the
 existing Bellwether stone finish. The market opening reuses the original wall
 stones that remain beside the passage.
 
+The [provisions and garden house frontages](assets/models/world/source/bellwether-house-frontages-v1/README.md)
+are original Horde geometry made in Blender against the registered houses and
+their existing approaches. The stone reveals, oak shutters, rain louvres,
+earthenware, shelf and sheltered oil cup reuse the previously recorded
+Bellwether finishes.
+
 ## Bellwether lantern archival audition — 28 November 2026
 
 The [Mureka archive receipt](docs/evidence/2026-11-28-bellwether-owner-intake/lantern-archive.json)

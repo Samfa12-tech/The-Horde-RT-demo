@@ -9008,6 +9008,23 @@ bool WriteCaptureManifest(const std::filesystem::path& outputDirectory,
                  << "      \"rescueTraversal\": " << traversalEvidence.str() << ",\n"
                   << "      \"honestlyPresentedRtFrame\": true,\n"
                   << "      \"completedFrame\": " << capture.completedFrameEvidenceJson << ",\n";
+        if (capture.chapterCompanion.grounded || capture.tavernKeeper || capture.recordKeeper ||
+            capture.artificer || capture.salvager || capture.relicDealer) {
+            manifest << "      \"headNeckAttentionRadians\": {";
+            bool first = true;
+            const auto writePose = [&](const char* actor, const horde::gameplay::dialogue::HeadNeckAttentionPose& pose) {
+                if (!first) manifest << ", ";
+                first = false;
+                manifest << '\"' << actor << "\": {\"yaw\": " << pose.yaw << ", \"pitch\": " << pose.pitch << '}';
+            };
+            if (capture.chapterCompanion.grounded) writePose("kit", capture.chapterCompanion.acting.headAttention);
+            if (capture.tavernKeeper) writePose("tavernKeeper", capture.tavernKeeper->headAttention);
+            if (capture.recordKeeper) writePose("recordKeeper", capture.recordKeeper->headAttention);
+            if (capture.artificer) writePose("artificer", capture.artificer->headAttention);
+            if (capture.salvager) writePose("salvager", capture.salvager->headAttention);
+            if (capture.relicDealer) writePose("relicDealer", capture.relicDealer->headAttention);
+            manifest << "},\n";
+        }
         if (const auto& visit = capture.bellwetherVisit) {
             manifest << "      \"bellwetherVisit\": {\"roadsideCaptions\": " << visit->roadsideCaptions
                      << ", \"welcomeCaption\": " << (visit->welcomeCaption ? "true" : "false")

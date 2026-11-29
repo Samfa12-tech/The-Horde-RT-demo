@@ -2,6 +2,7 @@
 #include "gameplay/dialogue/CompanionActing.h"
 #include "gameplay/dialogue/CompanionRouteFixture.h"
 #include "scene/assets/SkinnedMeshAsset.h"
+#include "scene/HeadNeckPose.h"
 #include <array>
 #include <cmath>
 
@@ -50,11 +51,17 @@ inline CompanionAnimationRecipe CompanionAnimation(
     return recipe;
 }
 inline std::array<SkinnedNodeRotation,2> CompanionUpperBodyRotations(
-    const gameplay::dialogue::CompanionActingPose& pose) {
-    const float x=pose.headPitch*.5f,y=pose.headYaw*.5f;
+    const gameplay::dialogue::CompanionActingPose& pose,float attentionHeadWeight=1.f) {
+    const float x=(pose.headPitch+pose.headAttention.pitch*attentionHeadWeight)*.5f;
+    const float y=(pose.headYaw+pose.headAttention.yaw*attentionHeadWeight)*.5f;
     return {{{"Head",{std::sin(x)*std::cos(y),std::cos(x)*std::sin(y),
                       std::sin(x)*std::sin(y),std::cos(x)*std::cos(y)}},
              {"Spine",{std::sin(pose.chestPitch*.5f),0,0,std::cos(pose.chestPitch*.5f)}}}};
+}
+inline std::array<SkinnedNodeRotation,3> CompanionUpperBodyAndNeckRotations(
+    const gameplay::dialogue::CompanionActingPose& pose) {
+    const auto upper=CompanionUpperBodyRotations(pose,0.f);
+    return {{upper[0],upper[1],HeadNeckRotation("neck",pose.headAttention,1.f)}};
 }
 // Imported +Z forward must follow logical (sin(yaw),0,-cos(yaw)). This is a
 // proper rotation, preserving metre scale, handedness and the simulation root.

@@ -27,6 +27,7 @@ struct TavernKeeperPose {
     float yaw;
     float travelled = 0.f;
     float walkSeconds = 0.f;
+    HeadNeckAttentionPose headAttention{};
 };
 
 // Logical blocking is shared with the motor and can be consumed by a resident
@@ -36,6 +37,9 @@ public:
     static constexpr float kBodyRadius = .28f;
     static constexpr float kBodyHeight = 1.78f;
     const std::optional<TavernKeeperPose>& Pose() const { return pose_; }
+    void SetHeadAttention(HeadNeckAttentionPose attention) {
+        if(pose_)pose_->headAttention=attention;
+    }
 
     void TurnAtDoor(float seconds, const std::optional<Tuple>& visitor) {
         if (!pose_ || pose_->stage != TavernKeeperStage::AtDoor) return;
