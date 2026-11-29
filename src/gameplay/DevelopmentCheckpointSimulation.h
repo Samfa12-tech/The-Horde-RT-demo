@@ -448,6 +448,17 @@ inline bool StageDevelopmentCheckpointSimulation(
             gameSimulation.ClearEvents();
         };
         advance();
+        if (checkpoint.bellwetherStaffedView == BellwetherStaffedView::NearbyVisitor) {
+            if (!walkTo(input, advance, checkpoint.cameraX, checkpoint.cameraZ)) return finalize(false);
+            input.moveForward = 0;
+            input.runHeld = false;
+            input.yawRadians = checkpoint.yaw;
+            input.pitchRadians = checkpoint.pitch;
+            for (int tick = 0; tick < 90; ++tick) advance();
+            const auto& state = gameSimulation.Snapshot();
+            return finalize(state.tavernKeeper.has_value() && state.chapterDialogue.line == dialogue::Line::None &&
+                state.chapterCompanion.bellwetherArrival == dialogue::BellwetherArrivalStage::Seated);
+        }
         if (!gameSimulation.Snapshot().tavernConversationAvailable) return finalize(false);
         input.commands.interact = gameSimulation.Snapshot().lastConsumedInteractSequence + 1;
         advance();
@@ -766,14 +777,13 @@ inline bool StageDevelopmentCheckpointSimulation(
                !walkTo(routeInput,advance,destination.x,destination.z-1.25f))return finalize(false);
             if(!walkTo(routeInput,advance,destination.x,destination.z))return finalize(false);
         }
-        // A mapped approach capture continues from F04 using the same motor;
-        // the camera target is never used as an authoritative teleport.
-        if(checkpoint.walksBeyondExteriorStation && !walkTo(routeInput,advance,checkpoint.cameraX,checkpoint.cameraZ))
-            return finalize(false);
         for(std::size_t station=0;station<checkpoint.bellwetherStations;++station) {
             const auto destination=traversal::kBellwetherTavernRoute[station];
             if(!walkTo(routeInput,advance,destination.x,destination.z))return finalize(false);
         }
+        // Walk the last metres from the authored route into the street view.
+        if(checkpoint.walksBeyondExteriorStation && !walkTo(routeInput,advance,checkpoint.cameraX,checkpoint.cameraZ))
+            return finalize(false);
         routeInput.moveForward=0;routeInput.runHeld=false;
         // The native replay really ascends before freezing. Never seed a
         // camera-only exterior or invent ready resources for a missing scene.

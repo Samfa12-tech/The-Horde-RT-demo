@@ -13,7 +13,7 @@
 namespace horde::gameplay
 {
 
-enum class BellwetherStaffedView : std::uint8_t { None, Room, KeeperReply, LanternGlance, RepeatVisit, DoorClosed };
+enum class BellwetherStaffedView : std::uint8_t { None, Room, KeeperReply, LanternGlance, RepeatVisit, DoorClosed, NearbyVisitor };
 
 enum class DevelopmentCombatPose : std::uint8_t
 {
@@ -98,7 +98,7 @@ inline constexpr bool DevelopmentCheckpointRequiresAuthoredChapter(
         checkpoint.bellwetherStations!=0 || checkpoint.bellwetherStaffedView!=BellwetherStaffedView::None;
 }
 
-inline constexpr std::array<DevelopmentCheckpoint, 147u> kDevelopmentCheckpoints{{
+inline constexpr std::array<DevelopmentCheckpoint, 152u> kDevelopmentCheckpoints{{
     {.id=234,.name="attack-ring-yellow-windup",.baseShowcaseCheckpointId=12,
      .cameraX=-3.4f,.cameraZ=-15.2f,.yaw=-1.57079632679f,.pitch=-.05f,.combatFeedbackCapture=1u},
     {.id=235,.name="attack-ring-yellow-contact",.baseShowcaseCheckpointId=12,
@@ -219,6 +219,18 @@ inline constexpr std::array<DevelopmentCheckpoint, 147u> kDevelopmentCheckpoints
     {.id = 203, .name = "chapter-forest-lookout", .baseShowcaseCheckpointId = 11,
      .cameraX = 13.3f, .cameraZ = 36.2f, .yaw = 2.51f, .pitch = -0.15f,
      .stagesRescueExterior = true, .exteriorRouteStation = 7u, .keeperDeathFixedTicks = 240u},
+    {.id=352,.name="bellwether-provisions-frontage",.baseShowcaseCheckpointId=11,
+     .cameraX=44.5f,.cameraZ=88.8f,.yaw=-2.01f,.pitch=-.06f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,
+     .walksBeyondExteriorStation=true,.bellwetherStations=5},
+    {.id=353,.name="bellwether-garden-frontage",.baseShowcaseCheckpointId=11,
+     .cameraX=50.f,.cameraZ=119.f,.yaw=-1.45f,.pitch=-.07f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,
+     .walksBeyondExteriorStation=true,.bellwetherStations=6},
+    {.id=354,.name="bellwether-ledger-window",.baseShowcaseCheckpointId=11,
+     .cameraX=44.f,.cameraZ=99.6f,.yaw=-1.61f,.pitch=.09f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,
+     .walksBeyondExteriorStation=true,.bellwetherStations=5},
     {.id=350,.name="bellwether-square-frontage",.baseShowcaseCheckpointId=11,
      .cameraX=traversal::kBellwetherTavernRoute[traversal::kBellwetherWestJunction].x,
      .cameraZ=traversal::kBellwetherTavernRoute[traversal::kBellwetherWestJunction].z,
@@ -263,6 +275,12 @@ inline constexpr std::array<DevelopmentCheckpoint, 147u> kDevelopmentCheckpoints
     {.id=326,.name="bellwether-staffed-room",.baseShowcaseCheckpointId=11,
      .cameraX=83.97f,.cameraZ=114.04f,.yaw=-.14f,.pitch=-.11f,.stagesRescueExterior=true,
      .bellwetherStaffedView=BellwetherStaffedView::Room},
+    {.id=355,.name="bellwether-keeper-nearby-visitor",.baseShowcaseCheckpointId=11,
+     .cameraX=85.5f,.cameraZ=107.5f,.yaw=3.05f,.pitch=-.08f,.stagesRescueExterior=true,
+     .bellwetherStaffedView=BellwetherStaffedView::NearbyVisitor},
+    {.id=356,.name="bellwether-kit-nearby-visitor",.baseShowcaseCheckpointId=11,
+     .cameraX=83.73f,.cameraZ=108.24f,.yaw=-.97f,.pitch=-.28f,.stagesRescueExterior=true,
+     .bellwetherStaffedView=BellwetherStaffedView::NearbyVisitor},
     {.id=327,.name="bellwether-keeper-reply",.baseShowcaseCheckpointId=11,
      .cameraX=bellwether::kConversation[0],.cameraZ=bellwether::kConversation[2],
      .yaw=2.47f,.pitch=-.08f,.stagesRescueExterior=true,

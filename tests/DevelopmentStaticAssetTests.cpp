@@ -69,7 +69,9 @@ int main()
           "torch development proof does not enter the release checkpoint lookup");
     Check(FindShowcaseCheckpoint("player-body-grips") == nullptr,
           "player-body proof does not enter the release checkpoint lookup");
-    Check(kDevelopmentCheckpoints.size() == 147u &&
+    Check(kDevelopmentCheckpoints.size() == 152u &&
+          FindDevelopmentCheckpoint("bellwether-provisions-frontage") != nullptr &&
+          FindDevelopmentCheckpoint("bellwether-garden-frontage") != nullptr &&
           FindDevelopmentCheckpoint("bellwether-square-waymarker") != nullptr &&
           FindShowcaseCheckpoint("bellwether-square-waymarker") == nullptr &&
           FindDevelopmentCheckpoint("bellwether-square-frontage") != nullptr &&
