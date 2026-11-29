@@ -417,6 +417,20 @@ int main(int argc,char** argv) {
                 check(follow(ramp,room) && follow(room,ramp),
                       "an off-centre capsule crosses the House B threshold in both directions");
             }
+            const auto clearFrontage=[&](BellwetherStation from, BellwetherStation to, float y) {
+                return support->NonWalkableVolumeClear(from.x,from.z,to.x,to.z,y-.02f,y+.02f,.025f);
+            };
+            check(clearFrontage({35.55f,89.8f},{35.55f,91.f},-4.56f) &&
+                  !clearFrontage({33.75f,89.8f},{33.75f,91.f},-4.56f),
+                  "the B04 north window opens through both stone faces with a solid adjacent wall");
+            check(clearFrontage({39.70f,99.77f},{38.63f,99.77f},-5.47f) &&
+                  !clearFrontage({39.70f,101.30f},{38.63f,101.30f},-5.47f),
+                  "the B04 ledger window opens directly into the sorting room without removing the adjacent masonry");
+            check(clearFrontage({43.62f,121.79f},{42.91f,121.79f},-8.52f) &&
+                  !clearFrontage({42.91f,121.79f},{42.55f,121.79f},-8.52f) &&
+                  clearFrontage({43.62f,114.60f},{43.15f,114.60f},-8.52f) &&
+                  !clearFrontage({43.15f,114.60f},{42.90f,114.60f},-8.52f),
+                  "the two B03 domestic openings have visible depth and remain bounded by their back and shutters");
             for (float offset : {0.f,.35f}) {
                 const BellwetherStation churchLane{69.6f,75.28f+offset};
                 const BellwetherStation yardTurn{73.65f,75.35f+offset};

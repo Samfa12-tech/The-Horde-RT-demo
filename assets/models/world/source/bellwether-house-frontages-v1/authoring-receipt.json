@@ -1,0 +1,25 @@
+{
+  "parentSha256": {
+    "bellwether-tavern-v1.glb": "a5470625ba8a0e393800e7b039b6fb8cc8105f992259b3a1a84ce91093da25be",
+    "asset.manifest.json": "694edb19dd4de2bdd7f11311486287cbf817ba559fed5ab68425c54c66f4089c"
+  },
+  "sourceSha256": {
+    "assets/models/world/source/bellwether-shell-v2/authoring-receipt.json": "29b28ad491fd198c58aecd562d058ed1e3a5264fcab0ab4c97de732c3ee89ad1",
+    "assets/models/world/source/bellwether-house-b-v1/house-b.blend": "441ccc01e39f21476d6b328086bf05ab7c316f2503bd938c65a5a3ada55cace5",
+    "docs/references/horde-1.7/d37f1638/docs/design/world/connected/02b-bellwether-use-1-8.webp": "d88f4c11b3e224cdb2e641afadb4524ff705eecf9dbaaa067bddb94206d18f49"
+  },
+  "blender": "5.2.0 LTS",
+  "recipeSha256": "be675fa7799c1e96960a1c4e5c7db923fba9bf1674223773fff4991907ffc401",
+  "layoutSha256": "17f815afbed02fc19b7e0abcf92950cf444a73d23de836c1d72117d2eb7e8fff",
+  "removedSolidTriangles": 26,
+  "addedSolidTriangles": 922,
+  "netSolidTriangles": 896,
+  "townVertices": 113491,
+  "townTriangles": 53198,
+  "files": {
+    "house-frontages.blend": "7abf7c5707ab6ee77b5101067a0dcde22625ec28cd0dad6692f63504cd96d8cc",
+    "geometry.generated.h": "fe16346b0ed094bfe7ce5a6d9cf53ddd9a5a5227976f650fd748c9c082b96165",
+    "bellwether-tavern-v1.glb": "2f06971d5b2d60d35abee5101ce0e4210c8e383b7928432f4b7d9b6ad522bdb2",
+    "asset.manifest.json": "1be3d7551e0351a8b0c43ce0211143ae6356de5c2ca9d597d1754ac8bd429d28"
+  }
+}
