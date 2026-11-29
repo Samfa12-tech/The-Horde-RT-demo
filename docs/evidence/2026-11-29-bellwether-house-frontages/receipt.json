@@ -1,0 +1,80 @@
+{
+  "scope": "Ordinary walking positions reached by the fixed-step motor in hidden Windows development checkpoints. RTX 5050 Laptop GPU, RayTracingPipeline, genuine presented frames.",
+  "baseTownSha256": "a5470625ba8a0e393800e7b039b6fb8cc8105f992259b3a1a84ce91093da25be",
+  "revisedTownSha256": "45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd",
+  "views": [
+    {
+      "checkpoint": "bellwether-provisions-frontage",
+      "before": {
+        "camera": {
+          "x": 31.302349,
+          "z": 82.202736,
+          "yaw": 3.03,
+          "pitch": -0.037
+        },
+        "tick": 3804,
+        "activeFireIds": [
+          "0x4c414e54"
+        ],
+        "pngSha256": "d18d42a2da5bd14968f6dd5a25414006b73bb65c556d5173114fcdc72bc8ea0b"
+      },
+      "revised": {
+        "camera": {
+          "x": 31.302349,
+          "z": 82.202736,
+          "yaw": 3.03,
+          "pitch": -0.037
+        },
+        "tick": 3804,
+        "activeFireIds": [
+          "0x4c414e54"
+        ],
+        "pngSha256": "afd57533a58f9f0326949f39bcb92e261c9a7f6335e7b25a8098cd99a2a3d820"
+      }
+    },
+    {
+      "checkpoint": "bellwether-garden-frontage",
+      "before": {
+        "camera": {
+          "x": 50.001022,
+          "z": 118.99881,
+          "yaw": -1.45,
+          "pitch": -0.07
+        },
+        "tick": 4831,
+        "activeFireIds": [
+          "0x42303153",
+          "0x42303357",
+          "0x4c414e54"
+        ],
+        "pngSha256": "04107e28c571bf6a6add59363d9433ded33a49ff3230a180ec9a645ad14b3bbc"
+      },
+      "revised": {
+        "camera": {
+          "x": 50.001022,
+          "z": 118.99881,
+          "yaw": -1.45,
+          "pitch": -0.07
+        },
+        "tick": 4831,
+        "activeFireIds": [
+          "0x4230334c",
+          "0x42303357",
+          "0x4c414e54"
+        ],
+        "pngSha256": "5fac2057f2b6767ff7b3528499e277a3175bb577a1cc18ddc1eb4042caa8cb89"
+      }
+    }
+  ],
+  "ledgerWindow": {
+    "scope": "Earlier frontage export before the garden-house wick was added. Same B04 geometry and existing ledger-room lamp.",
+    "townSha256": "2f06971d5b2d60d35abee5101ce0e4210c8e383b7928432f4b7d9b6ad522bdb2",
+    "pngSha256": "660352ed6dfe81630319047b9dd2e76c5db9a491e3a0f6086773f0155cf8e80f",
+    "camera": {
+      "x": 43.999062,
+      "z": 99.601616,
+      "yaw": -1.61,
+      "pitch": 0.09
+    }
+  }
+}
