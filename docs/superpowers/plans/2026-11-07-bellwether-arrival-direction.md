@@ -23,6 +23,8 @@ Sam played the ordinary 1.8 Windows build from `ee887aa2`. Earlier Windows and A
 
 ### Arrival staging
 
+The first follow-up extends the continuous stone surface through the lookout gate, rounds the village lanes and opens both courses of the low wall at the market. The exterior moon now gains strength as the player emerges from the shaft, and the reward lantern emits more light as the hand rises. Three matched Windows RT views show the forest gate, square and raised lantern. The gate approach is visible, while several frontages still read as dark blank walls. The next frontage pass should use these views and a walk from the stalls to the tavern. [Player views](../../evidence/2026-11-29-bellwether-arrival-readability/player-views.jpg) · [Capture receipt](../../evidence/2026-11-29-bellwether-arrival-readability/receipt.json)
+
 - Keep the same night, road, skyline and unwalled Bellwether visible from 1.7. Arrive southeast from the lookout without crossing the river. The silent player retains the camera; no forced cinematic shots.
 - Kit turns his ankle on a small loose patch of road, catches his balance and tests the foot. No attack, full-body tumble, ragdoll, loud bone crack, quick-time event or punishment for not catching him.
 - Kit walks independently over a short route, protecting the ankle. Do not promise player-arm support or paired locomotion. Looking away must not cause the stumble to replay; overtaking, stopping and backtracking must not become an escort-failure system.

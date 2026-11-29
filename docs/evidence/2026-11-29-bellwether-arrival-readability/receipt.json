@@ -1,0 +1,111 @@
+{
+  "windows": "RTX 5050 Laptop GPU",
+  "backend": "RayTracingPipeline",
+  "configuration": "Debug",
+  "source": "RT storage-image captures in the development checkpoints",
+  "baseMain": "5002943599a561ad45eefe10a051425d85342b7f",
+  "revisedTownSha256": "cd5fa3027703d046c49a855c80bab63bb01f4ebf24226d54855ff47dfa3a6633",
+  "lightingCommit": "7b9f8114",
+  "metric": "Mean 8-bit display luma across each full image. The two exterior pairs include the new geometry and lighting together.",
+  "views": [
+    {
+      "checkpoint": "chapter-demo-endpoint",
+      "before": {
+        "camera": {
+          "x": 22.296247,
+          "z": 50.194168,
+          "yaw": 2.57,
+          "pitch": -0.1
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "simulationTick": 3102,
+        "luma8Mean": 14.94,
+        "pngSha256": "0c478dd9630d6e832b9677b4328f4225710ff76348cfd21d770a9d891a9a1b40"
+      },
+      "revised": {
+        "camera": {
+          "x": 22.296247,
+          "z": 50.194168,
+          "yaw": 2.57,
+          "pitch": -0.1
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "simulationTick": 3102,
+        "luma8Mean": 20.97,
+        "pngSha256": "eb4a05b2ae6c77a84aa2cda894df2c6ec1a8c8a5c00cb244ac5f73357b635335"
+      }
+    },
+    {
+      "checkpoint": "bellwether-square-frontage",
+      "before": {
+        "camera": {
+          "x": 82.307007,
+          "z": 131.699905,
+          "yaw": -0.35,
+          "pitch": 0.02
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "simulationTick": 5269,
+        "luma8Mean": 12.06,
+        "pngSha256": "d9be076d09e9cf1b5407f5897960876c578234d4425cb11b2f84abdad04f8cd9"
+      },
+      "revised": {
+        "camera": {
+          "x": 82.307007,
+          "z": 131.699905,
+          "yaw": -0.35,
+          "pitch": 0.02
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "simulationTick": 5269,
+        "luma8Mean": 15.68,
+        "pngSha256": "c76543cef731a65e84e648b63cbd0311c0a9f13353daa4d4dd5c408028f27f60"
+      }
+    },
+    {
+      "checkpoint": "chapter-lantern-side-wall-high",
+      "before": {
+        "camera": {
+          "x": -16.0,
+          "z": -13.84,
+          "yaw": -1.570796,
+          "pitch": -0.05
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "simulationTick": 1,
+        "luma8Mean": 11.16,
+        "pngSha256": "7da49d1ee34ab335f7d2ab0962d26b35faf7c8502953eefe6389372da34ce927"
+      },
+      "revised": {
+        "camera": {
+          "x": -16.0,
+          "z": -13.84,
+          "yaw": -1.570796,
+          "pitch": -0.05
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "simulationTick": 1,
+        "luma8Mean": 15.57,
+        "pngSha256": "d9ccbc4fb5432ee6976b8593844790712264b43d6a9e8b72df7899eb35b1dc4b"
+      }
+    }
+  ]
+}
