@@ -3812,7 +3812,7 @@ void TestNativeChapterPrimitiveOwnership(bool f01North=false)
             candidate->PrimitiveMetadata().size()==complete.PrimitiveMetadata().size() &&
             std::count(candidate->TriangleRegions().begin(),candidate->TriangleRegions().end(),
                 StaticTriangleRegion::ExteriorDressing)==taggedExterior,
-            "bounded native candidate preserves all vertex bytes, twelve rows and every graveyard triangle");
+            "bounded native candidate preserves all vertex bytes, material rows and graveyard triangles");
         if(candidate)for(std::size_t p=0;p<complete.PrimitiveMetadata().size();++p) {
             const auto& a=complete.PrimitiveMetadata()[p];const auto& b=candidate->PrimitiveMetadata()[p];
             std::size_t target=b.indexOffset;
@@ -3830,7 +3830,7 @@ void TestNativeChapterPrimitiveOwnership(bool f01North=false)
     const std::array<StaticRtAssetRegistration,3> ranges{{
         {14,101,pbr,0,&owner,nullptr,RtGeometryRole::Static,0,2},
         {15,102,pbr,0,&owner,nullptr,RtGeometryRole::Static,2,3},
-        {16,103,pbr,0,&owner,nullptr,RtGeometryRole::Static,5,7}}};
+        {16,103,pbr,0,&owner,nullptr,RtGeometryRole::Static,5,static_cast<std::uint32_t>(families.size()-5)}}};
     const bool partitionReady = partitioned.Initialize(ranges, diagnostic);
     Check(partitionReady,
           "three actual chapter ranges share one packed native asset");
@@ -3931,14 +3931,14 @@ void TestNativeChapterPrimitiveOwnership(bool f01North=false)
     // Production has no spare primitive or instance row. Disconnected source
     // families must therefore pack into the existing collapse owner, preserving
     // the same BLAS-local decode rather than inventing extra world instances.
-    const std::array<std::uint32_t,9> forestFamilies{{0,1,5,6,7,8,9,10,11}};
+    const std::array<std::uint32_t,10> forestFamilies{{0,1,5,6,7,8,9,10,11,12}};
     auto forestOwner = StaticRtAssetRegistration{21,100,pbr,0,&owner};
     forestOwner.primitiveSelection = forestFamilies;
     verifySelection(std::array{forestOwner}, "one-owner common+forest");
     auto tombOwner = StaticRtAssetRegistration{21,100,pbr,0,&owner};
     tombOwner.primitiveCount = 5;
     verifySelection(std::array{tombOwner}, "one-owner common+tomb");
-    std::cout << "Native chapter ownership: common 2 (includes mixed tomb masonry), tomb 3, exterior 7; "
+    std::cout << "Native chapter ownership: common 2 (includes mixed tomb masonry), tomb 3, exterior 8; "
               << "primitiveRows=" << visited << " vertexBytes=" << complete.Measurements().vertexBytes
               << " indexBytes=" << complete.Measurements().indexBytes << "; CPU admission only\n";
 }

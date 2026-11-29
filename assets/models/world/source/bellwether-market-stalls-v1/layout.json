@@ -9,8 +9,24 @@
         136.55
       ],
       "width": 2.75,
-      "front": 135.83,
-      "back": 137.29,
+      "frontWest": 135.48,
+      "frontEast": 135.85,
+      "rear": 137.51,
+      "depth": 1.96,
+      "heights": [
+        2.12,
+        2.34,
+        2.62,
+        2.85
+      ],
+      "xShift": 0.0,
+      "stripeCenters": [
+        0.42,
+        1.14,
+        1.86,
+        2.58
+      ],
+      "stripeWidth": 0.3,
       "awningMaterial": "HordePrivyLinen",
       "trimMaterial": "HordeTownRoofClay",
       "silhouette": "scalloped-three-seam"
@@ -22,8 +38,19 @@
         136.95
       ],
       "width": 2.4,
-      "front": 136.23,
-      "back": 137.69,
+      "frontWest": 135.85,
+      "frontEast": 136.22,
+      "rear": 137.91,
+      "depth": 1.68,
+      "heights": [
+        2.16,
+        2.38,
+        2.62,
+        2.85
+      ],
+      "xShift": 0.14,
+      "broadBandCenter": 0.48,
+      "broadBandWidth": 0.36,
       "awningMaterial": "HordePrivyLinen",
       "trimMaterial": "HordeTownRoofClay",
       "silhouette": "short-tied-broad-trim"

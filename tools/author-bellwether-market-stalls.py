@@ -34,10 +34,16 @@ LAYOUT = {
     "parentTown": "bellwether-tavern-v1",
     "stalls": [
         {"id": "vegetable", "centre": [71.0, 136.55], "width": 2.75,
-         "front": 135.83, "back": 137.29, "awningMaterial": "HordePrivyLinen",
+         "frontWest": 135.48, "frontEast": 135.85, "rear": 137.51,
+         "depth": 1.96, "heights": [2.12, 2.34, 2.62, 2.85], "xShift": 0.0,
+         "stripeCenters": [0.42, 1.14, 1.86, 2.58], "stripeWidth": 0.30,
+         "awningMaterial": "HordePrivyLinen",
          "trimMaterial": "HordeTownRoofClay", "silhouette": "scalloped-three-seam"},
         {"id": "travelling-supply", "centre": [76.15, 136.95], "width": 2.40,
-         "front": 136.23, "back": 137.69, "awningMaterial": "HordePrivyLinen",
+         "frontWest": 135.85, "frontEast": 136.22, "rear": 137.91,
+         "depth": 1.68, "heights": [2.16, 2.38, 2.62, 2.85], "xShift": 0.14,
+         "broadBandCenter": 0.48, "broadBandWidth": 0.36,
+         "awningMaterial": "HordePrivyLinen",
          "trimMaterial": "HordeTownRoofClay", "silhouette": "short-tied-broad-trim"},
     ],
     "fixture": {"id": "vegetable-balance-scale", "counterProbe": [71.0, 136.55],
@@ -127,82 +133,97 @@ def turned(name, centre, profile, sides, finish):
     return geometry["mesh"](name, points, faces, finish)
 
 
-def awning(stall, floor, linen, trim, timber, iron):
-    x, front, width = stall["centre"][0], stall["front"], stall["width"]
-    post_half = width * .49 - .05
-    post_left, post_right = x - post_half, x + post_half
-    x0, x1 = post_left - .12, post_right + .12
-    cols = 7
-    # The upper edge is tucked below the existing clay/tile cover.  The three
-    # rows fall toward the customer side; the shallow centre sag reads as
-    # fabric rather than a second rigid roof, without dropping into the opening.
+def canopy_grid(stall, floor, x0, x1, depth, heights, cols=9):
+    """Build a full pitched fabric roof, bowed at the public eave."""
+    x_front_west, x_front_east, rear = stall["frontWest"], stall["frontEast"], stall["rear"]
     rows = []
-    short = stall["id"] == "travelling-supply"
-    # The public cloth edge stays behind Z=135.6 at the vegetable pitch;
-    # the supplier's shorter cover already clears the second approach.
-    depth_end = .48 if short else .20
-    rows = []
-    # Keep the header at the existing front rafter/eave and keep the lowest
-    # hem above the player capsule across the sloping public apron.
-    row_heights = (2.34, 2.30, 2.26)
-    for row, (depth, height) in enumerate(((0.00, row_heights[0]),
-                                           (depth_end * .47, row_heights[1]),
-                                           (depth_end, row_heights[2]))):
+    for row, fraction in enumerate((0.0, .34, .68, 1.0)):
         points = []
         for col in range(cols):
-            px = x0 + (x1 - x0) * col / (cols - 1)
-            sag = .055 * (1.0 - ((px - x) / (x1 - x0) * 2.0) ** 2)
-            points.append((px, floor + height - max(0.0, sag), front - .015 - depth))
+            across = col / (cols - 1)
+            px = x0 + (x1 - x0) * across
+            front_z = x_front_west + (x_front_east - x_front_west) * across
+            pz = front_z + (rear - front_z) * fraction
+            sag = .055 * (1.0 - (across * 2.0 - 1.0) ** 2) if row == 0 else 0.0
+            points.append((px, floor + heights[row] - sag, pz + .004 * fraction))
         rows.append(points)
-    parts = [closed_sheet(f"{stall['id']} linen awning", rows, .026, linen)]
+    return rows
+
+
+def canopy_band(stall, floor, x0, x1, depth, heights, linen, trim, name):
+    half = (x1 - x0) * .5
+    centre = (x0 + x1) * .5
+    rows = canopy_grid(stall, floor, centre - half, centre + half, depth, heights, cols=2)
+    return closed_sheet(name, rows, .014, trim)
+
+
+def awning(stall, floor, linen, trim, timber, iron):
+    x, width = stall["centre"][0], stall["width"]
+    post_half = width * .49 - .05
+    post_left, post_right = x - post_half, x + post_half
+    x_shift = stall["xShift"]
+    x0, x1 = x - width * .58 + x_shift, x + width * .58 + x_shift
+    short = stall["id"] == "travelling-supply"
+    depth = stall["depth"]
+    heights = tuple(stall["heights"])
+    rows = canopy_grid(stall, floor, x0, x1, depth, heights)
+    parts = [closed_sheet(f"{stall['id']} full linen canopy", rows, .026, linen)]
 
     if not short:
-        # The vegetable stall gets three narrow sewn bands and a full scalloped
-        # edge, echoing the produce trays without becoming a second roof.
-        for band_index, px in enumerate((x0 + .34, x, x1 - .34), 1):
-            strip = []
-            half = .055
-            for depth, height in ((0.00, row_heights[0]), (depth_end * .47, row_heights[1]),
-                                  (depth_end, row_heights[2])):
-                sag = .055 * (1.0 - ((px - x) / (x1 - x0) * 2.0) ** 2)
-                strip.append([(px - half, floor + height - max(0.0, sag) + .004,
-                               front - .02 - depth),
-                              (px + half, floor + height - max(0.0, sag) + .004,
-                               front - .02 - depth)])
-            parts.append(closed_sheet(f"{stall['id']} awning sewn band {band_index}", strip, .012, trim))
+        # Broad 0.30 m russet bands follow the pitch from customer hem to
+        # rear ridge.  They are panels, not a fine checker/stripe overlay.
+        for index, offset in enumerate(stall["stripeCenters"], 1):
+            px = x0 + offset
+            half = stall["stripeWidth"] * .5
+            parts.append(canopy_band(stall, floor, px - half, px + half, depth, heights,
+                                     linen, trim, f"{stall['id']} broad russet stripe {index}"))
     else:
-        # Pottery is a travelling supplier's compact cover: one broad dark
-        # russet trim at the short edge, with no repeated stripe rhythm.
-        a, b = rows[-1][0], rows[-1][-1]
-        trim_quad = [(a[0], a[1] + .004, a[2]), (b[0], b[1] + .004, b[2]),
-                     (b[0], b[1] - .08, b[2] - .008),
-                     (a[0], a[1] - .08, a[2] - .008)]
-        parts.append(closed_sheet(f"{stall['id']} broad tied awning trim",
-                                  [[trim_quad[0], trim_quad[1]], [trim_quad[3], trim_quad[2]]], .012, trim))
+        # The pottery seller's canopy is shifted east and carries one broad
+        # off-centre folded band rather than the vegetable seller's rhythm.
+        px = x0 + stall["broadBandCenter"]
+        half = stall["broadBandWidth"] * .5
+        parts.append(canopy_band(stall, floor, px - half, px + half, depth, heights,
+                                 linen, trim, f"{stall['id']} broad pottery band"))
 
-    # The front edge has a restrained scalloped valance and two dark tie ropes.
-    for index in range(cols - 1):
-        a, b = rows[-1][index], rows[-1][index + 1]
-        sag = .055 * (1.0 - (((a[0] + b[0]) * .5 - x) / (x1 - x0) * 2.0) ** 2)
-        valance = [(a[0], a[1], a[2]), (b[0], b[1], b[2]),
-                   (b[0], b[1] - .08 - sag, b[2] - .008),
-                   (a[0], a[1] - .08 - sag, a[2] - .008)]
-        material = trim if index % 2 else linen
-        parts.append(closed_sheet(f"{stall['id']} awning valance {index + 1}",
-                                  [valance[:2], [valance[3], valance[2]]], .012, material))
+    # A shallow scalloped valance is hung from the public eave.  The matching
+    # bottom-row order keeps every panel closed rather than crossed.
+    for index in range(len(rows[0]) - 1):
+        a, b = rows[0][index], rows[0][index + 1]
+        drop = .10 + .028 * (index % 2)
+        valance = [a, b, (b[0], b[1] - drop, b[2] - .008),
+                   (a[0], a[1] - drop, a[2] - .008)]
+        parts.append(closed_sheet(f"{stall['id']} bowed eave scallop {index + 1}",
+                                  [valance[:2], [valance[3], valance[2]]], .012,
+                                  linen if short or index % 2 == 0 else trim))
+
+    front_z_mid = (stall["frontWest"] + stall["frontEast"]) * .5
+    # Existing front posts carry the public header.  Projected corners tie to
+    # them with real cords; no free-floating support is left in the apron.
+    parts.append(beam(f"{stall['id']} public eave rail",
+                      (post_left, floor + 2.18, front_z_mid),
+                      (post_right, floor + 2.18, front_z_mid), .075, .075, timber))
     for side, px in (("left", x0), ("right", x1)):
-        # Each projected corner is tied back to the existing front post, so the
-        # canvas is carried by the stall frame rather than floating in space.
         post_x = post_left if side == "left" else post_right
-        parts.append(beam(f"{stall['id']} awning {side} post cord",
-                          (post_x, floor + 2.23, front - .02),
-                          (px, floor + 2.18, front - depth_end),
-                          .028, .028, iron))
-    # A real header rail sits between the front rafters/posts; canvas starts
-    # under this member at the roof eave instead of attaching to empty air.
-    parts.append(beam(f"{stall['id']} awning rafter header",
-                      (post_left, floor + 2.24, front - .22),
-                      (post_right, floor + 2.24, front - .22), .075, .075, timber))
+        post_z = stall["centre"][1] - .72
+        corner_z = stall["frontWest"] if side == "left" else stall["frontEast"]
+        parts.append(beam(f"{stall['id']} public corner cord {side}",
+                          (post_x, floor + 2.28, post_z),
+                          (px, floor + heights[0] - .10, corner_z), .032, .032, iron))
+
+    # The rear ridge is carried by extensions of the existing back posts and
+    # diagonally braced to them.  This makes the high end a real structure.
+    rear_z = stall["rear"]
+    ridge_y = floor + heights[-1]
+    parts.append(beam(f"{stall['id']} rear ridge rail", (x0, ridge_y, rear_z),
+                      (x1, ridge_y, rear_z), .09, .09, timber))
+    for side, post_x in (("left", post_left), ("right", post_right)):
+        post_z = stall["centre"][1] + .74
+        parts.append(beam(f"{stall['id']} rear raised upright {side}",
+                          (post_x, floor + 1.88, post_z), (post_x, ridge_y, rear_z),
+                          .10, .10, timber))
+        parts.append(beam(f"{stall['id']} rear diagonal brace {side}",
+                          (post_x, floor + 1.90, post_z), (post_x, ridge_y - .04, rear_z),
+                          .055, .055, iron))
     return parts
 
 
@@ -266,7 +287,7 @@ def build():
     bpy.context.view_layer.update()
     clearances = []
     for obj in parts:
-        if "awning" not in obj.name.lower():
+        if not any(token in obj.name.lower() for token in ("canopy", "stripe", "scallop", "corner cord")):
             continue
         for vertex in obj.data.vertices:
             point = obj.matrix_world @ vertex.co
@@ -283,9 +304,10 @@ AWNING_MIN_CLEARANCE = None
 
 
 def append_town_with_new_materials(parent_path, patch_path, output_path):
-    """Append patch geometry, admitting the one bounded opaque linen row."""
+    """Remove the two pinned clay roofs, then append the replacement canopy."""
     parent, blocks = town["read_glb"](parent_path)
     patch, patch_blocks = town["read_glb"](patch_path)
+    removed, removed_roofs = remove_original_stall_roofs(parent, blocks)
     target_node = next(node for node in parent["nodes"] if node["name"] == "BellwetherSolid")
     target_mesh = parent["meshes"][target_node["mesh"]]
     patch_mesh = patch["meshes"][0]
@@ -347,7 +369,41 @@ def append_town_with_new_materials(parent_path, patch_path, output_path):
     vertices = sum(parent["accessors"][primitive["attributes"]["POSITION"]]["count"]
                    for mesh in parent["meshes"] for primitive in mesh["primitives"])
     primitives = sum(len(mesh["primitives"]) for mesh in parent["meshes"])
-    return added, vertices, primitives
+    return added, vertices, primitives, removed, removed_roofs
+
+
+def remove_original_stall_roofs(doc, blocks):
+    """Remove exactly the duplicated 12-triangle roof solids for each pitch."""
+    owner = next(node for node in doc["nodes"] if node["name"] == "BellwetherSolid")
+    mesh = doc["meshes"][owner["mesh"]]
+    roof = next(primitive for primitive in mesh["primitives"]
+                if doc["materials"][primitive["material"]]["name"] == "HordeTownRoofClay")
+    positions = town["read_accessor"](doc, blocks, roof["attributes"]["POSITION"])
+    indices = town["read_accessor"](doc, blocks, roof["indices"])
+    faces = indices.reshape(-1, 3)
+    # These bounds are the exact exported cover extents from the pinned
+    # working-square town.  Each cover is duplicated in the material primitive
+    # as two six-triangle shells; together they are 12 triangles per stall.
+    bounds = {
+        "vegetable": ((69.404, 72.596), (-10.229, -9.807), (135.609, 137.511)),
+        "travelling-supply": ((74.757, 77.543), (-10.321, -9.898), (136.009, 137.911)),
+    }
+    removed_mask = np.zeros(len(faces), dtype=bool)
+    receipt = {}
+    for name, ((x0, x1), (y0, y1), (z0, z1)) in bounds.items():
+        points = positions[faces]
+        match = ((points[:, :, 0] >= x0) & (points[:, :, 0] <= x1) &
+                 (points[:, :, 1] >= y0) & (points[:, :, 1] <= y1) &
+                 (points[:, :, 2] >= z0) & (points[:, :, 2] <= z1)).all(axis=1)
+        if int(match.sum()) != 12 or (removed_mask & match).any():
+            raise ValueError(f"Pinned {name} clay roof changed: expected exactly 12 triangles")
+        removed_mask |= match
+        receipt[name] = {"removedTriangles": int(match.sum()),
+                         "bounds": [x0, x1, y0, y1, z0, z1]}
+    if int(removed_mask.sum()) != 24:
+        raise ValueError("Pinned market roof removal did not select exactly 24 triangles")
+    town["write_accessor"](doc, blocks, roof["indices"], faces[~removed_mask].reshape(-1, 1))
+    return int(removed_mask.sum()), receipt
 
 
 def main(root, parent, output):
@@ -372,24 +428,24 @@ def main(root, parent, output):
                               export_apply=True, export_normals=True, export_tangents=True,
                               export_animations=False)
     merged = output / parent.name
-    added, vertices, primitives = append_town_with_new_materials(parent, patch, merged)
+    added, vertices, primitives, removed, removed_roofs = append_town_with_new_materials(parent, patch, merged)
     source_doc, _ = town["read_glb"](parent)
     source_triangles = sum(source_doc["accessors"][p["indices"]]["count"] // 3
                            for mesh in source_doc["meshes"] for p in mesh["primitives"])
     manifest = json.loads(manifest_path.read_bytes())
-    if not 0 < added <= 1200 or primitives != 7 or vertices > 120000:
+    if not 0 < added <= 1800 or primitives != 7 or vertices > 120000:
         raise ValueError(f"Market stall layer exceeds budget: {added} triangles, {vertices} vertices, {primitives} primitives")
-    manifest["budgets"].update(maxVertices=vertices, maxIndices=(source_triangles + added) * 3,
+    final_triangles = source_triangles - removed + added
+    manifest["budgets"].update(maxVertices=vertices, maxIndices=final_triangles * 3,
                                 maxPrimitives=primitives, maxMaterials=6)
-    manifest["lods"][0]["maxTriangles"] = source_triangles + added
+    manifest["lods"][0]["maxTriangles"] = final_triangles
     town["save_json"](output / "asset.manifest.json", manifest)
     header = output / "geometry.generated.h"
     header.write_text(
         "#pragma once\n#include <cstddef>\n\n"
         "// Generated by tools/author-bellwether-market-stalls.py.\n"
         "namespace horde::gameplay::bellwether {\n"
-        f"inline constexpr std::size_t kMarketStallsSolidTriangles={added};\n"
-        f"inline constexpr std::size_t kMarketStallsTownTriangles={source_triangles + added};\n"
+        f"inline constexpr std::size_t kMarketStallsSolidTriangles={added - removed};\n"
         "} // namespace horde::gameplay::bellwether\n",
         encoding="utf-8", newline="\n")
     town["save_json"](output / "layout.json", LAYOUT)
@@ -400,8 +456,11 @@ def main(root, parent, output):
         "recipeSha256": town["sha"](HERE),
         "blender": bpy.app.version_string,
         "addedSolidTriangles": added,
+        "removedOriginalSolidTriangles": removed,
+        "netSolidTriangles": added - removed,
         "townVertices": vertices,
-        "townTriangles": source_triangles + added,
+        "townTriangles": final_triangles,
+        "removedRoofSolids": removed_roofs,
         "counterProbeXZ": LAYOUT["fixture"]["counterProbe"],
         "counterFloorWorldY": COUNTER_FLOOR_Y,
         "counterTopWorldY": COUNTER_FLOOR_Y + .875,
@@ -411,7 +470,7 @@ def main(root, parent, output):
         "files": {p.name: town["sha"](p) for p in
                   (master, merged, output / "asset.manifest.json", header, output / "layout.json")},
     })
-    print(f"Market stalls add {added} solid triangles; town total is {source_triangles + added} triangles.")
+    print(f"Market stalls replace {removed} clay-roof triangles with {added} canopy triangles; net change {added - removed}; town total is {final_triangles} triangles.")
 
 
 if __name__ == "__main__":

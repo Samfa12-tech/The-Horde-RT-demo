@@ -2,25 +2,51 @@
   "feature": "Two Bellwether market-stall fabric awnings and vegetable balance scale",
   "originalTownSha256": "45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd",
   "originalManifestSha256": "727f44a521dbb02e845d6d3b1b46d5dbcabe669b09716643b7031852e0ebe6b6",
-  "recipeSha256": "ad0e5228223ed59000babfeb6c5f6054ce54b4b61fdfc56ba707fce6d79fbc8c",
+  "recipeSha256": "0b04fe4e773400da52a4265233301938e1200ef710b7b65dc9b1a59de941b7f8",
   "blender": "5.2.0 LTS",
-  "addedSolidTriangles": 932,
-  "townVertices": 116064,
-  "townTriangles": 54294,
+  "addedSolidTriangles": 1288,
+  "removedOriginalSolidTriangles": 24,
+  "netSolidTriangles": 1264,
+  "townVertices": 117064,
+  "townTriangles": 54626,
+  "removedRoofSolids": {
+    "vegetable": {
+      "removedTriangles": 12,
+      "bounds": [
+        69.404,
+        72.596,
+        -10.229,
+        -9.807,
+        135.609,
+        137.511
+      ]
+    },
+    "travelling-supply": {
+      "removedTriangles": 12,
+      "bounds": [
+        74.757,
+        77.543,
+        -10.321,
+        -9.898,
+        136.009,
+        137.911
+      ]
+    }
+  },
   "counterProbeXZ": [
     71.0,
     136.55
   ],
   "counterFloorWorldY": -12.14801025390625,
   "counterTopWorldY": -11.27301025390625,
-  "minimumPublicHemClearanceAboveSampledTerrain": 1.952509880065918,
+  "minimumPublicHemClearanceAboveSampledTerrain": 1.864445686340332,
   "materialHandling": "Uses the five admitted town materials plus the already-admitted opaque HordePrivyLinen row for the awning bodies; HordeTownRoofClay supplies russet sewn bands, while iron/timber/clay/stone serve the closed ropes and produce scale.",
   "collisionNote": "Awnings and scale are closed opaque solids for the existing RT/collision intake; no walkable geometry or route faces are added.",
   "files": {
-    "market-stalls.blend": "82ba2b842df29bc21ed435442d403f740e4c22c5f53d4c6fee3ac252c46a5fd3",
-    "bellwether-tavern-v1.glb": "f38b83da6988e27a610a6e7d2a54fd5bee9ce1fbebdff858e13575287637a8da",
-    "asset.manifest.json": "1e07bb87a667b449c8c2b34ba7cff649e12650cfc4e1ace86067d53da2ee78d3",
-    "geometry.generated.h": "0b31c7b128d203ca594f00c0d00a8ecfad8fa2db2824b701009a3251f0f8cbe8",
-    "layout.json": "ef3fb2d49677196fe4e5cf5cd26a38ea62d332af9b2d0396797429be90abe83a"
+    "market-stalls.blend": "41f74ab8eefc937cd1a088eb63f29f4bdde46f29280f0cd7fc08756b55ab209c",
+    "bellwether-tavern-v1.glb": "8df8cd4b9d21e719addd71f6ec4ab0a76eb74687b782a504c35b9ce1b04efa32",
+    "asset.manifest.json": "fce39ce71683008f7540c8a348356d6728a27945bd04c8f3d7e8d9534552de79",
+    "geometry.generated.h": "da6c0f30a0a2ed13180abf2189e85cdb858f8a39b734f05f25a76cda2822c5aa",
+    "layout.json": "8ee62517da17783dea51a7aafaf22cc6e9b273b9fa0a2f354c33b3c262b1f898"
   }
 }

@@ -245,7 +245,7 @@ inline FireEmitterState MakeWorkingSquareLampEmitter()
     auto emitter=MakeBellwetherOilLamp(kWorkingSquareLampEmitterId,0x4d41524bu);
     emitter.colourTemperatureKelvin=2225.f;
     emitter.height=.21f;
-    emitter.authoredStrengthScale=2.2f;
+    emitter.authoredStrengthScale=3.6f;
     return emitter;
 }
 
