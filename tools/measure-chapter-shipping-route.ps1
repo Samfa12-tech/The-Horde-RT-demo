@@ -18,11 +18,16 @@ if($doorway -and ($Configuration -ne 'Debug' -or $Foreground)) {
 $deadlineSeconds=if($residentRoundTrip){420}elseif($doorway){300}else{180}
 $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $destination=if([IO.Path]::IsPathRooted($Output)){$Output}else{Join-Path $root $Output}
-foreach($path in @($destination,($destination+'.stdout.log'),($destination+'.stderr.log'),($destination+'.candidate.json'))){
+foreach($path in @($destination,($destination+'.stdout.log'),($destination+'.stderr.log'),($destination+'.candidate.json'),($destination+'.runtime-evidence'))){
  if(Test-Path -LiteralPath $path){throw 'Choose a fresh measurement directory and receipt prefix'}
 }
 $playtestPackage=$null
 $packageRoot=$null
+$lease=$null
+$process=$null
+$evidenceRoot=$destination+'.runtime-evidence'
+. (Join-Path $PSScriptRoot 'validation-storage.ps1')
+try {
 if($fromPackage) {
  $package=Get-Content -LiteralPath $BellwetherPackageReceipt -Raw | ConvertFrom-Json
  if($package.sourceCommit -cnotmatch '^[0-9a-f]{40}$' -or $package.sha256 -cnotmatch '^[0-9a-f]{64}$' -or
@@ -30,20 +35,20 @@ if($fromPackage) {
   throw 'Expected the private Windows package receipt with all five residents.'
  }
  $archive=(Resolve-Path -LiteralPath $package.archive).Path
- if((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $package.sha256) {
-  throw 'Private Windows ZIP differs from its package receipt.'
+ $cacheRoot=Join-Path $root 'build/validation-runtime/bellwether'
+ $lease=Open-HordeValidationStorageLease $cacheRoot
+ $existingRuntime=Join-Path $cacheRoot 'payload'
+ $cachedExe=Join-Path $existingRuntime 'HordeLanternRT.exe'
+ if(Get-Process -Name HordeLanternRT -ErrorAction SilentlyContinue | Where-Object Path -eq $cachedExe) {
+  throw 'A Windows playtest process is still using the validation runtime cache.'
  }
- $packageRoot=$destination+'.extracted-playtest'
- if(Test-Path -LiteralPath $packageRoot){throw 'Choose a fresh extraction destination.'}
- [IO.Compression.ZipFile]::ExtractToDirectory($archive,$packageRoot)
+ $runtime=Initialize-HordeValidationRuntime -CacheRoot $cacheRoot -Archive $archive `
+  -ArchiveSha256 $package.sha256 -ExecutableSha256 $package.executableSha256 `
+  -InterruptedEvidenceRoot (Join-Path $evidenceRoot 'interrupted-run')
+ $packageRoot=$runtime.Path
  $Executable=Join-Path $packageRoot 'HordeLanternRT.exe'
- if((Get-FileHash -LiteralPath $Executable -Algorithm SHA256).Hash -ne $package.executableSha256 -or
-    !(Test-Path -LiteralPath (Join-Path $packageRoot 'Bellwether.playtest') -PathType Leaf) -or
-    (Test-Path -LiteralPath (Join-Path $packageRoot 'HordeLanternRT.settings.ini'))) {
-  throw 'The extracted private executable, marker or fresh settings do not match the package contract.'
- }
  $playtestPackage=@{sourceCommit=$package.sourceCommit;archiveSha256=$package.sha256;
-  executableSha256=$package.executableSha256;voiceFiles=$package.voiceFiles}
+  executableSha256=$package.executableSha256;voiceFiles=$package.voiceFiles;runtimeReused=$runtime.Reused}
 }
 $start=[Diagnostics.ProcessStartInfo]::new()
 $start.FileName=if($Executable){(Resolve-Path -LiteralPath $Executable).Path}else{Join-Path $root ('build/chapter-shipping-measurement/'+$Configuration+'/HordeLanternRT.exe')}
@@ -51,6 +56,14 @@ $start.WorkingDirectory=if($fromPackage){$packageRoot}else{$root}
 $start.UseShellExecute=$false;$start.CreateNoWindow=$true
 $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
 $start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true
+if($fromPackage) {
+ Assert-HordeValidationPlainPath $evidenceRoot
+ $profile=Join-Path $evidenceRoot 'profile'
+ $local=Join-Path $profile 'AppData/Local'
+ [IO.Directory]::CreateDirectory($local) | Out-Null
+ $start.Environment['USERPROFILE']=$profile
+ $start.Environment['LOCALAPPDATA']=$local
+}
 foreach($argument in @('--development-rescue-journey','--capture-showcase',$destination,
  '--development-checkpoint')){$start.ArgumentList.Add($argument)}
 $fixtureHashes=$null
@@ -174,15 +187,30 @@ elseif($doorway){'Debug CPU; hidden Bellwether doorway route with resident fixtu
  maximumSimulationTicksPerRender=4;simulationHz=60;deadlineSeconds=$deadlineSeconds;
  foregroundRequested=[bool]$Foreground;
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath ($destination+'.candidate.json') -Encoding utf8
-$process=[Diagnostics.Process]::Start($start)
-$outFile=[IO.FileStream]::new($destination+'.stdout.log',[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read,1,$true)
-$errFile=[IO.FileStream]::new($destination+'.stderr.log',[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read,1,$true)
-$out=$process.StandardOutput.BaseStream.CopyToAsync($outFile)
-$err=$process.StandardError.BaseStream.CopyToAsync($errFile)
-$timedOut=-not $process.WaitForExit($deadlineSeconds*1000)
-if($timedOut){$process.Kill();$process.WaitForExit()}
-try {$null=$out.GetAwaiter().GetResult();$null=$err.GetAwaiter().GetResult()}
-finally {$outFile.Dispose();$errFile.Dispose()}
+$outFile=$null
+$errFile=$null
+try {
+ $outFile=[IO.FileStream]::new($destination+'.stdout.log',[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read,1,$true)
+ $errFile=[IO.FileStream]::new($destination+'.stderr.log',[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read,1,$true)
+ $process=[Diagnostics.Process]::Start($start)
+ $out=$process.StandardOutput.BaseStream.CopyToAsync($outFile)
+ $err=$process.StandardError.BaseStream.CopyToAsync($errFile)
+ $timedOut=-not $process.WaitForExit($deadlineSeconds*1000)
+ if($timedOut){$process.Kill();$process.WaitForExit()}
+ $null=$out.GetAwaiter().GetResult();$null=$err.GetAwaiter().GetResult()
+} finally {
+ if($outFile){$outFile.Dispose()}
+ if($errFile){$errFile.Dispose()}
+}
 if($timedOut){throw "Scoped measurement exceeded its $deadlineSeconds second process deadline"}
 Write-Output ("$Output measurement exit: "+$process.ExitCode)
 if($process.ExitCode -ne 0){exit $process.ExitCode}
+} finally {
+ try {
+  if($process -and !$process.HasExited){$process.Kill();$process.WaitForExit()}
+  if($packageRoot){Save-HordeValidationRuntimeOutputs $packageRoot $evidenceRoot}
+ } finally {
+  if($process){$process.Dispose()}
+  if($lease){$lease.Dispose()}
+ }
+}

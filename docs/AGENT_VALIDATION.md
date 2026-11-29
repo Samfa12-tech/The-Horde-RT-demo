@@ -134,6 +134,30 @@ same-package relaunch checks, and close owned processes after validation.
 
 For a requested broad candidate gate, `tools/run-foundation-validation.ps1 -Mode Host` runs the foundation's host-side programme; it is not the lightweight portable CI lane. `-Mode Full` includes device work. Inspect current parameters and choose the intended device explicitly rather than trusting a historical default serial. The runner writes evidence beneath ignored `reports/` and labels its staged artefacts as unpublishable/unsigned; its success does not authorise release publication.
 
+### Validation storage
+
+Reuse the corresponding CMake preset or existing configured build directory
+when repeating a capture. Point development captures at that executable and
+use the checked-out or explicitly admitted runtime assets in place. Give each
+run its own evidence prefix and keep the useful captures, logs, settings,
+benchmark data and build or package hashes together.
+
+Foundation validation incrementally reuses `build/foundation-validation/native`
+and the normal Gradle outputs. Use `-CleanBuild` for a clean-build comparison.
+The package checks keep a receipt in `artifacts/package-identities.json` and
+remove the temporary Windows runtime and ZIP after validation. They read the
+unsigned Android APK directly from the build. Use `-KeepValidationPackages`
+when the exact ZIP and APK themselves are part of a handoff.
+
+Packaged Bellwether route measurements keep one verified ZIP extraction under
+`build/validation-runtime/bellwether`. Repeating the same ZIP reuses it after
+checking the cached files against the archive. A different package replaces
+the slot. The runner holds a lease while the game is using the cache and moves
+the generated reports and settings to the run's `.runtime-evidence` directory
+after exit. Each launch uses an isolated local profile under that directory.
+The per-run `.candidate.json` records the ZIP and executable hashes and whether
+the runtime was reused. The input ZIP remains the exact package reference.
+
 ### Private Bellwether playtest packages
 
 Build the Windows Debug executable from a clean commit with
@@ -142,8 +166,8 @@ Build the Windows Debug executable from a clean commit with
 the five Windows resident folders and the thirteen base audition WAVs. The
 six follow-on takes and the two Kit hearth takes form separate optional groups. The record keeper’s individual shrine-errand and directions takes can each be supplied by its stable ID and pinned WAV hash. The packager stages
 the current runtime roster and existing flask and revival assets in a ZIP under
-`reports/`. Pass `-ArchiveOnly` when you only need the ZIP and verification
-receipt. By default, the packager also extracts a runnable copy beside the ZIP.
+`reports/`. The default output is the ZIP and verification receipt. Pass
+`-Expand` to also produce a standalone runnable copy for hands-on play.
 To move the playtest to another folder, extract the entire ZIP and open
 `HordeLanternRT.exe`. The executable
 detects the local playtest marker, validates the packaged overlays, and uses the
