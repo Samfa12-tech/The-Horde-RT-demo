@@ -148,7 +148,11 @@
     "coldChecksPassed": 39,
     "coldChecksFailed": 0,
     "coldWithin315Seconds": false,
-    "coldReportSha256": "7f9984fd9e2ea686f80307194e31dff5405ae7c5fae2766ba1654a671776d5dd"
+    "coldReportSha256": "7f9984fd9e2ea686f80307194e31dff5405ae7c5fae2766ba1654a671776d5dd",
+    "warmChecksPassed": 39,
+    "warmChecksFailed": 0,
+    "warmWithin315Seconds": true,
+    "warmReportSha256": "133efbaecfa49bbe3621651c25a3119b848859339c1b0245f72adef2393475ac"
   },
   "geometryBudget": {
     "primitiveRecords": 59,
@@ -170,5 +174,16 @@
       "0x4253514c",
       "0x4c414e54"
     ]
+  },
+  "ordinaryRelease": {
+    "buildIdentity": "g:bc0633ac68c07a955f3c2006cad57a188cd6c1ed;i:b3e6d45112f032e5186fb512d66ed9e741efa4a7c06c064dbdc0110905103a6a;c:R;s:C",
+    "exeSha256": "6c3e470737c561c709cc801ccbe5cd4a4b0b2dc4a97def8cfe7d2dd7e6547c03",
+    "townSha256": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+    "backend": "RayTracingPipeline",
+    "presented": true,
+    "save": "Isolated slot 1 loaded from the ordinary menu at the Bellwether hearth.",
+    "interaction": "LEFT-CLICK / A TO TALK TO KIT",
+    "residents": 5,
+    "voices": 26
   }
 }
