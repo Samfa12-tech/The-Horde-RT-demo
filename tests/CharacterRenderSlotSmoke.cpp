@@ -658,6 +658,10 @@ int main()
     auto chapterInterior = rescueExteriorSnapshot;
     chapterInterior.rescue.exteriorSide = false;
     const auto chapterInteriorFrame = BuildRtSceneFrameInputs(chapterInterior, .75f);
+    const auto skylight = static_cast<std::size_t>(RtLightGroup::Skylight);
+    ok &= Require(Near(chapterInteriorFrame.tuning.lights[skylight].intensityScale, 1.f) &&
+                  Near(rescueExteriorFrame.tuning.lights[skylight].intensityScale, 1.45f),
+                  "the chapter moon gains strength above the shaft");
     {
         using namespace horde::gameplay::dialogue;
         auto staffed = rescueExteriorSnapshot;

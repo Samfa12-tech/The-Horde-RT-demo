@@ -45,6 +45,18 @@ void EquipRewardLantern(InteractionState& state)
     state.heldLightPoseProgress = 0.0f;
 }
 
+float RewardLanternLowerBlend(const InteractionState& state)
+{
+    const float progress = std::clamp(state.heldLightPoseProgress, 0.0f, 1.0f);
+    switch (state.heldLightPose)
+    {
+    case HeldLightPose::Low: return 1.0f;
+    case HeldLightPose::TransitioningToLow: return progress;
+    case HeldLightPose::TransitioningToHigh: return 1.0f - progress;
+    default: return 0.0f;
+    }
+}
+
 bool RequestHeldLightPoseToggle(InteractionState& state)
 {
     if (state.heldLightKind != HeldLightKind::RewardLantern)

@@ -356,8 +356,6 @@ RtSceneFrameInputs BuildRtSceneFrameInputs(
     {
         // Owner direction: clear tomb air, subtle woodland distance haze.
         // The legacy multiplier saturates by20m and erases distant detail.
-        // Real Keeper mist and all lighting/transport work remain unchanged;
-        // this existing surface-fog multiplier is a reversible environment default.
         constexpr float woodlandDistanceFog = .004f;
         float exteriorBlend = simulation.rescue.exteriorSide ? 1.f : 0.f;
         using horde::gameplay::traversal::Phase;
@@ -377,6 +375,10 @@ RtSceneFrameInputs BuildRtSceneFrameInputs(
             }
         }
         frame.tuning.fogDensityScale *= woodlandDistanceFog*exteriorBlend;
+        // Follow the same continuous outdoor transition through the shaft.
+        // The skylight visibility ray still determines which surfaces receive moonlight.
+        auto& sky = frame.tuning.lights[static_cast<std::size_t>(RtLightGroup::Skylight)];
+        sky.intensityScale = std::min(2.0f, sky.intensityScale * (1.0f + 0.45f * exteriorBlend));
     }
     frame.combat = simulation.swordCombat;
     frame.playerCombat = simulation.playerCombat;

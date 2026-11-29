@@ -56,6 +56,7 @@ bool IsInteractionAvailable(const InteractionQuery& query,
 void ResetInteractionState(InteractionState& state,
                            HeldLightKind heldLightKind = HeldLightKind::Torch);
 void EquipRewardLantern(InteractionState& state);
+float RewardLanternLowerBlend(const InteractionState& state);
 bool RequestHeldLightPoseToggle(InteractionState& state);
 void AdvanceHeldLightPose(InteractionState& state, float fixedDeltaSeconds);
 

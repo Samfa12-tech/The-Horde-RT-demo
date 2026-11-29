@@ -8,6 +8,27 @@ The approved direction is a continuous, largely player-controlled sequence: exis
 
 ## Locked direction and boundaries
 
+### 29 November Windows playtest
+
+Sam played the ordinary 1.8 Windows build from `ee887aa2`. Earlier Windows and Android runs exercised the campaign route and individual services. In this playtest the village was still hard to navigate by sight, difficult to see even with the lantern, and sparsely inhabited in appearance. Reuse the five existing resident models, 26 recordings, established service locations and earned saves.
+
+| Area | What the next playtest should demonstrate |
+| --- | --- |
+| Arrival and market | A continuous worn trail leads through the forest rock gap and into Bellwether. Its width changes with use, junctions flow together and the low wall leaves a walkable opening or a clear route around it at the stalls. Check both travel directions at eye height. |
+| Kit and resident attention | The player can walk around Kit and talk to him at close range. Nearby residents acknowledge the player with subtle eye and head movement, then return to their work. Check injury, seating and conversations. |
+| Light | The player can read the ground and faces under moonlight, and raising the lantern casts useful light farther along the route. Check the forest, square and tavern at the ordinary settings. Sam proposed dawn beginning on village entry. Explore a gradual change to actual sky illumination and RT shadows, including the view back into the forest and what a returning save sees. The timing is an open creative decision. |
+| Voices | Sam still found dialogue too quiet after the earlier hearth mix adjustment. Listen to the injury and the tavern conversation over their normal music and ambience, then repeat with the player's dialogue control adjusted. |
+| Architecture and use | Group everyday objects around the work, trade and households they belong to. Give doors a credible approach and place windows against plausible rooms, floors and walls. Start with the square, stalls and south tavern approach. |
+| Navigation item | Give the player an original spherical compass readable while exploring. Kit handing it over after the injury is a proposed story beat. Check how returning players acquire it and how it works alongside the held lantern. |
+
+Inspection of the packaged Kit turn model and all five resident GLBs found 24 joints per rig, including head and neck. Each has one mesh, one material, zero morph targets and no named eye joints. Kit already has authored acting for speech and the table glance. Reuse the existing rigs for head turns, preserve those acting beats, and inspect eye geometry on the source heads before authoring independent eye movement. Judge both from the player's conversation distance.
+
+### Arrival staging
+
+Kit's grounded body now takes part in the player movement sweep. A fixed-step test restored the seated tavern checkpoint, walked straight into Kit, stopped at contact and started his conversation. On Windows the original 1.7 lookout autosave loaded onto its original dirt surface. The scripted RT replay reached the staffed hearth through the south door and passed all 39 checks, including return visits and saved trades. Physical Android replay and owner review of these changes remain open.
+
+The first follow-up extends the continuous stone surface through the lookout gate, rounds the village lanes and opens both courses of the low wall at the market. The exterior moon now gains strength as the player emerges from the shaft, and the reward lantern emits more light as the hand rises. Three matched Windows RT views show the forest gate, square and raised lantern. The gate approach is visible, while several frontages still read as dark blank walls. The next frontage pass should use these views and a walk from the stalls to the tavern. [Player views](../../evidence/2026-11-29-bellwether-arrival-readability/player-views.jpg) · [Capture receipt](../../evidence/2026-11-29-bellwether-arrival-readability/receipt.json)
+
 - Keep the same night, road, skyline and unwalled Bellwether visible from 1.7. Arrive southeast from the lookout without crossing the river. The silent player retains the camera; no forced cinematic shots.
 - Kit turns his ankle on a small loose patch of road, catches his balance and tests the foot. No attack, full-body tumble, ragdoll, loud bone crack, quick-time event or punishment for not catching him.
 - Kit walks independently over a short route, protecting the ankle. Do not promise player-arm support or paired locomotion. Looking away must not cause the stumble to replay; overtaking, stopping and backtracking must not become an escort-failure system.

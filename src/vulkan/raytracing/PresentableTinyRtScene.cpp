@@ -9811,6 +9811,8 @@ bool PresentableTinyRtScene::UpdateDynamicInstances(VkCommandBuffer commandBuffe
         lanternEmitter.stableId = horde::gameplay::effects::kRewardLanternFireEmitterId;
         lanternEmitter.seed = 0x474f5448u;
         lanternEmitter.strength = 0.78f;
+        const float lowered = horde::gameplay::interactions::RewardLanternLowerBlend(frame.interaction);
+        lanternEmitter.authoredStrengthScale = 1.0f + 0.85f * (1.0f - lowered);
         lanternEmitter.colourTemperatureKelvin = 1725.0f;
         lanternEmitter.radius = 0.045f;
         lanternEmitter.height = 0.12f;

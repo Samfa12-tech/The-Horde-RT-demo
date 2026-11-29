@@ -1,5 +1,6 @@
 #include "scene/BellwetherShell.h"
 #include "gameplay/effects/BellwetherHearth.h"
+#include "gameplay/simulation/DevelopmentWorldRoute.h"
 #include "gameplay/traversal/BellwetherEastRoute.h"
 #include "gameplay/traversal/ChapterTerrainMovement.h"
 #include "gameplay/traversal/BellwetherNorthRoute.h"
@@ -356,7 +357,7 @@ int main(int argc,char** argv) {
                 check(routeContact.found && routeContact.walkable,
                       "the decision-point route mouths remain grounded and walkable around the marker");
             }
-            const auto follow=[&](BellwetherStation start, BellwetherStation target) {
+            const auto follow=[&](BellwetherStation start, BellwetherStation target, bool requireStone=false) {
                 auto point=start;
                 auto contact=ChapterExteriorStepSupport(*support,point.x,point.z,radius,1.8f);
                 const float length=std::hypot(target.x-point.x,target.z-point.z);
@@ -366,9 +367,10 @@ int main(int argc,char** argv) {
                     const BellwetherStation next{std::lerp(start.x,target.x,t),std::lerp(start.z,target.z,t)};
                     const auto move=ResolveChapterStepMovement(*support,point.x,point.z,next.x,next.z,
                         contact.worldY,radius);
-                    if(!move.accepted){
+                    if(!move.accepted || (requireStone && move.support.surface!=
+                        horde::gameplay::simulation::SupportSurface::Stone)) {
                         const auto ground=support->Query(next.x,next.z);
-                        std::cerr<<"Blocked Bellwether walk from "<<start.x<<","<<start.z<<" to "<<target.x<<","<<target.z
+                        std::cerr<<"Bellwether route lost movement or requested stone contact from "<<start.x<<","<<start.z<<" to "<<target.x<<","<<target.z
                             <<" at "<<point.x<<","<<point.z<<" -> "<<next.x<<","<<next.z
                             <<" foot "<<contact.worldY<<" next ground "<<ground.worldY<<" walkable "<<ground.walkable<<'\n';
                         return false;
@@ -378,6 +380,30 @@ int main(int argc,char** argv) {
                 }
                 return contact.grounded;
             };
+            constexpr auto lookout=horde::gameplay::simulation::kWorldRoutePoints.back();
+            for(float dx : {-.04f,0.f,.04f}) {
+                for(float dz : {-.04f,0.f,.04f}) {
+                    const auto legacy=ChapterExteriorSupport(originalTerrain.get(),lookout.x+dx,lookout.z+dz);
+                    const auto current=ChapterExteriorSupport(support.get(),lookout.x+dx,lookout.z+dz);
+                    check(legacy.grounded && current.grounded && current.surface==legacy.surface &&
+                          std::abs(current.worldY-legacy.worldY)<.001f,
+                          "the terrain height across the ForestEndpoint save window admits the legacy checkpoint");
+                }
+            }
+            constexpr std::array forestArrival{
+                BellwetherStation{14.10f,37.51f}, BellwetherStation{17.6f,43.1f},
+                BellwetherStation{20.7f,49.0f}, BellwetherStation{22.16f,54.0f},
+                BellwetherStation{21.1f,61.2f}, BellwetherStation{19.3f,68.2f},
+                BellwetherStation{23.1f,73.7f}, BellwetherStation{31.3f,82.2f},
+                BellwetherStation{41.f,87.9f},
+            };
+            check(follow({lookout.x,lookout.z},forestArrival.front()) &&
+                  follow(forestArrival.front(),{lookout.x,lookout.z}),
+                  "lookout dirt joins the stone road without interrupting capsule movement");
+            for(std::size_t i=1;i<forestArrival.size();++i)
+                check(follow(forestArrival[i-1],forestArrival[i],true) &&
+                      follow(forestArrival[i],forestArrival[i-1],true),
+                      "the visible stone route carries the walking capsule from the dirt join to the village in both directions");
             for (std::size_t i=1;i<kHouseBStations.size();++i) {
                 const auto& a=kHouseBStations[i-1];
                 const auto& b=kHouseBStations[i];
@@ -457,6 +483,16 @@ int main(int argc,char** argv) {
                   !support->NonWalkableVolumeClear(72.f,140.50f,72.f,141.50f,
                       marketWall.worldY+.16f,marketWall.worldY+1.8f,radius),
                   "the low market wall stops a grounded capsule crossing the yard boundary");
+            constexpr std::array marketPassage{
+                BellwetherStation{75.2f,131.7f}, BellwetherStation{74.50f,133.4f},
+                BellwetherStation{74.40f,135.15f}, BellwetherStation{74.35f,136.86f},
+                BellwetherStation{74.45f,139.10f}, BellwetherStation{74.63f,141.15f},
+                BellwetherStation{74.65f,143.15f},
+            };
+            for(std::size_t i=1;i<marketPassage.size();++i)
+                check(follow(marketPassage[i-1],marketPassage[i],true) &&
+                      follow(marketPassage[i],marketPassage[i-1],true),
+                      "the worn lane clears the market stalls and passes through the actual wall opening in both directions");
             const BellwetherStation supplyTurn{87.32f,138.05f}, supplyBend{92.5f,137.74f},
                                     supplyYard{94.7f,138.17f};
             check(follow(supplyTurn,supplyBend) && follow(supplyBend,supplyYard) &&

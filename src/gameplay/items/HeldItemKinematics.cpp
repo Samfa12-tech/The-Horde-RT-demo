@@ -834,27 +834,9 @@ HeldItemKinematicsState EvaluateHeldItemKinematics(const HeldItemKinematicsInput
         -0.24f + rewardLowVerticalWallOffset + torchBob * 0.25f,
         rewardDepth}};
     constexpr std::array<float, 3u> loweredLeftHand{{-0.36f, -0.92f, 0.27f}};
-    float lowerBlend = std::clamp(input.torchFailure.leftArmLowerBlend, 0.0f, 1.0f);
-    if (rewardLantern)
-    {
-        using horde::gameplay::interactions::HeldLightPose;
-        switch (input.interaction.heldLightPose)
-        {
-        case HeldLightPose::Low:
-            lowerBlend = 1.0f;
-            break;
-        case HeldLightPose::TransitioningToLow:
-            lowerBlend = std::clamp(input.interaction.heldLightPoseProgress, 0.0f, 1.0f);
-            break;
-        case HeldLightPose::TransitioningToHigh:
-            lowerBlend = 1.0f - std::clamp(
-                input.interaction.heldLightPoseProgress, 0.0f, 1.0f);
-            break;
-        default:
-            lowerBlend = 0.0f;
-            break;
-        }
-    }
+    const float lowerBlend = rewardLantern
+        ? horde::gameplay::interactions::RewardLanternLowerBlend(input.interaction)
+        : std::clamp(input.torchFailure.leftArmLowerBlend, 0.0f, 1.0f);
     const HeldSwordPose sword = EvaluateHeldSwordPose(
         input.playerCombat, input.swordSwingRadians, swordPropDepth, rewardLantern,
         input.walkTime, input.readableCombatPose);

@@ -1200,6 +1200,58 @@ void TestBellwetherHearthRest() {
     Check(admitted,diagnostic);
     if(!admitted)return;
 
+    {
+        auto contactConfig=sim::ProductionGameSimulationConfig();
+        sim::GameSimulation contactGame(contactConfig);
+        auto seated=LookoutCheckpoint(*terrain);
+        seated.id=cp::CheckpointId::BellwetherTavern;
+        seated.zone=cp::Destination(seated.id);
+        seated.position=cp::kBellwetherCheckpointPosition;
+        seated.yaw=-1.40f;seated.pitch=-.22f;
+        seated.schema=cp::kTavernConversationSchema;
+        seated.contentRevision=cp::kBellwetherContentRevision;
+        seated.dialogue.hearthLinesResolved=kHearthLines.size();
+        seated.dialogue.tavernConversationLinesResolved=kTavernConversation.size();
+        sim::InputSnapshot contactInput;
+        contactInput.damageEnabled=false;
+        contactInput.yawRadians=seated.yaw;contactInput.pitchRadians=seated.pitch;
+        const auto token=contactGame.BeginCampaignRestore(seated);
+        const bool seatedRestored=token && contactGame.CommitCampaignRestore(*token,
+            {token->worldGeneration,seated.zone},terrain,contactInput);
+        Check(seatedRestored,"player-contact regression restores the real seated-Kit tavern checkpoint");
+        if(seatedRestored) {
+            for(const auto& zone:sim::kWorldZones) {
+                const sim::WorldZoneToken ready{token->worldGeneration,zone.id};
+                if(zone.id==sim::WorldZoneId::Dungeon)
+                    contactGame.PublishWorldZoneReadiness(ready,sim::ZoneReadiness::Ready);
+                else
+                    contactGame.PublishChapterTerrain(ready,terrain);
+            }
+            contactGame.StepFixed(contactInput);
+            const auto start=contactGame.Snapshot();
+            const auto& kit=start.chapterCompanion;
+            const float initialGap=std::hypot(start.playerX-kit.x,start.playerZ-kit.z);
+            const float contactRadius=gameplay::kPlayerCollisionRadius+
+                gameplay::dialogue::kCompanionCollisionRadius;
+            contactInput.moveForward=1.f;
+            contactInput.yawRadians=std::atan2(kit.x-start.playerX,start.playerZ-kit.z);
+            for(unsigned tick=0;tick<180;++tick)contactGame.StepFixed(contactInput);
+            const auto& approached=contactGame.Snapshot();
+            const float finalGap=std::hypot(approached.playerX-kit.x,approached.playerZ-kit.z);
+            Check(kit.grounded && kit.bellwetherArrival==gameplay::dialogue::BellwetherArrivalStage::Seated &&
+                  initialGap>contactRadius+.25f && finalGap>=contactRadius-.015f &&
+                  finalGap<=contactRadius+.06f && initialGap-finalGap>.7f,
+                  "normal fixed-step approach stops at seated Kit instead of passing through him");
+            Check(approached.kitTreasureTalkAvailable,
+                  "the approach leaves Kit's ordinary close-facing interaction available");
+            contactInput.moveForward=0.f;
+            contactInput.commands.interact=approached.lastConsumedInteractSequence+1;
+            contactGame.StepFixed(contactInput);
+            Check(contactGame.Snapshot().chapterDialogue.line==Line::KitTreasureRoof,
+                  "ordinary interact starts Kit's existing optional conversation at contact range");
+        }
+    }
+
     TestBellwetherWelcomeClearance(*terrain);
 
     auto config=sim::ProductionGameSimulationConfig();

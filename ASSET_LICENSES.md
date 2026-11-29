@@ -1348,6 +1348,11 @@ The [south woodland placements](assets/models/world/source/bellwether-woodland-v
 reuse the original Horde pine and alder meshes and materials recorded above
 under the 1.7 whole-route woodland sources.
 
+The [revised arrival and market paths](assets/models/world/source/bellwether-route-joins-v1/README.md)
+use original Horde-authored route geometry, the registered terrain and the
+existing Bellwether stone finish. The market opening reuses the original wall
+stones that remain beside the passage.
+
 ## Bellwether lantern archival audition — 28 November 2026
 
 The [Mureka archive receipt](docs/evidence/2026-11-28-bellwether-owner-intake/lantern-archive.json)
