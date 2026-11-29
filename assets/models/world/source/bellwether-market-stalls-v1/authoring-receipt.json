@@ -1,0 +1,26 @@
+{
+  "feature": "Two Bellwether market-stall fabric awnings and vegetable balance scale",
+  "originalTownSha256": "45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd",
+  "originalManifestSha256": "727f44a521dbb02e845d6d3b1b46d5dbcabe669b09716643b7031852e0ebe6b6",
+  "recipeSha256": "ad0e5228223ed59000babfeb6c5f6054ce54b4b61fdfc56ba707fce6d79fbc8c",
+  "blender": "5.2.0 LTS",
+  "addedSolidTriangles": 932,
+  "townVertices": 116064,
+  "townTriangles": 54294,
+  "counterProbeXZ": [
+    71.0,
+    136.55
+  ],
+  "counterFloorWorldY": -12.14801025390625,
+  "counterTopWorldY": -11.27301025390625,
+  "minimumPublicHemClearanceAboveSampledTerrain": 1.952509880065918,
+  "materialHandling": "Uses the five admitted town materials plus the already-admitted opaque HordePrivyLinen row for the awning bodies; HordeTownRoofClay supplies russet sewn bands, while iron/timber/clay/stone serve the closed ropes and produce scale.",
+  "collisionNote": "Awnings and scale are closed opaque solids for the existing RT/collision intake; no walkable geometry or route faces are added.",
+  "files": {
+    "market-stalls.blend": "82ba2b842df29bc21ed435442d403f740e4c22c5f53d4c6fee3ac252c46a5fd3",
+    "bellwether-tavern-v1.glb": "f38b83da6988e27a610a6e7d2a54fd5bee9ce1fbebdff858e13575287637a8da",
+    "asset.manifest.json": "1e07bb87a667b449c8c2b34ba7cff649e12650cfc4e1ace86067d53da2ee78d3",
+    "geometry.generated.h": "0b31c7b128d203ca594f00c0d00a8ecfad8fa2db2824b701009a3251f0f8cbe8",
+    "layout.json": "ef3fb2d49677196fe4e5cf5cd26a38ea62d332af9b2d0396797429be90abe83a"
+  }
+}

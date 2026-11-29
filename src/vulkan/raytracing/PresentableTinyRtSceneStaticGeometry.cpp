@@ -501,7 +501,8 @@ bool PresentableTinyRtScene::PackLoadedStaticAssets(RtStaticMeshSlot& out,
     const StaticMeshAsset* furnitureOwner = furniture;
     StaticMeshAsset worldWithFurniture;
     std::uint32_t furnitureOffset = 0;
-    std::array<StaticRtMaterialAlias,1> worldTimberAliases{};
+    std::array<StaticRtMaterialAlias,2> worldMaterialAliases{};
+    std::size_t worldAliasCount=0;
     const auto chestWoodMaterial = std::find_if(gothicChestBaseAsset_.materials.begin(),gothicChestBaseAsset_.materials.end(),
         [](const auto& material) { return material.name=="ChestWood"; });
     const auto worldTimberMaterial = std::find_if(world->materials.begin(),world->materials.end(),
@@ -516,8 +517,17 @@ bool PresentableTinyRtScene::PackLoadedStaticAssets(RtStaticMeshSlot& out,
     }
     const bool hasWorldTimberTextureAlias = developmentRescueJourney_ && hasTownSource;
     if(hasWorldTimberTextureAlias) {
-        worldTimberAliases[0]={static_cast<std::uint32_t>(worldTimberMaterial-world->materials.begin()),
+        worldMaterialAliases[worldAliasCount++]={static_cast<std::uint32_t>(worldTimberMaterial-world->materials.begin()),
             &gothicChestBaseAsset_,static_cast<std::uint32_t>(chestWoodMaterial-gothicChestBaseAsset_.materials.begin())};
+    }
+    if (hasTownSource && !privyRagAsset_.primitives.empty()) {
+        const auto linen=std::find_if(world->materials.begin(),world->materials.end(),
+            [](const auto& material) { return material.name=="HordePrivyLinen"; });
+        if(linen==world->materials.end()) {
+            diagnostic="Bellwether market awnings lost their linen finish.";return false;
+        }
+        worldMaterialAliases[worldAliasCount++]={static_cast<std::uint32_t>(linen-world->materials.begin()),
+            &privyRagAsset_,0u};
     }
     if (bellwetherFurnitureWarmStart_) {
         // The authored tiers use the existing world timber. Keep their own
@@ -582,18 +592,13 @@ bool PresentableTinyRtScene::PackLoadedStaticAssets(RtStaticMeshSlot& out,
         registrations.push_back({kPlayerViewmodelInstanceIndex, 0x56494557u,
             static_cast<std::uint32_t>(RtInstanceFlag::StaticPbr), 0u,
             &viewmodelAsset_, &productionPlayerAsset_, RtGeometryRole::PlayerViewmodel});
+    if (!privyRagAsset_.primitives.empty())
+        registrations.push_back({kPrivyRagMetadataIndex, 0x42303752u,
+            static_cast<std::uint32_t>(RtInstanceFlag::StaticPbr), 0u, &privyRagAsset_});
     registrations.push_back({kCollapseInstanceIndex, 0x434f4c4cu,
         static_cast<std::uint32_t>(RtInstanceFlag::StaticPbr), 0u,
         world});
-    if(hasWorldTimberTextureAlias) {
-        const auto collapse=std::find_if(registrations.begin(),registrations.end(),[](const auto& row) {
-            return row.instanceCustomIndex==kCollapseInstanceIndex;
-        });
-        if(collapse==registrations.end()) {
-            diagnostic="Bellwether timber lost its shared world registration.";return false;
-        }
-        collapse->immutableMaterialAliases=worldTimberAliases;
-    }
+    registrations.back().immutableMaterialAliases=std::span{worldMaterialAliases}.first(worldAliasCount);
     // Player Rag torch gets its own metadata/material route. The original
     // production torch remains layer1 for permanent Keeper/world instances.
     registrations.push_back({kPlayerTorchInstanceIndex, 0x544f5243u,
@@ -702,9 +707,6 @@ bool PresentableTinyRtScene::PackLoadedStaticAssets(RtStaticMeshSlot& out,
         }
         registrations.push_back(tiers);
     }
-    if (!privyRagAsset_.primitives.empty())
-        registrations.push_back({kPrivyRagMetadataIndex, 0x42303752u,
-            static_cast<std::uint32_t>(RtInstanceFlag::StaticPbr), 0u, &privyRagAsset_});
     if (!stockHeadAsset_.primitives.empty()) {
         for (std::uint32_t kind = 0; kind < kStockHeadBlasCount; ++kind) {
             const auto& [first, count] = horde::gameplay::bellwether::kBellwetherStockHeadGeometry[kind];

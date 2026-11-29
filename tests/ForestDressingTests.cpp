@@ -727,7 +727,7 @@ void TestSharedMasterPacking()
     Check(commonReady,diagnostic.empty()?"shared proof retains the unchanged non-tree dressing builders":diagnostic);
     if(!commonReady)return;
     const auto common=owner;
-    Check(common.primitives.size()==10,"common world keeps ten material groups before adding local masters");
+    Check(common.primitives.size()==11,"common world keeps eleven material groups including the woven awnings");
     const auto familyTriangles=[&](std::string_view family) {
         std::size_t count=0;
         for(const auto& p:common.primitives)if(common.materials[p.materialIndex].name==family)count+=p.indexCount/3u;
@@ -740,9 +740,9 @@ void TestSharedMasterPacking()
     Check(AppendPreparedForestMasters(prepared,owner,layout,diagnostic),
           diagnostic.empty()?"two local masters append once after common consolidation":diagnostic);
     if(!layout.prepared)return;
-    Check(layout.commonPrimitiveCount==10 && layout.masters[0].primitiveOffset==10 && layout.masters[0].primitiveCount==3 &&
-          layout.masters[1].primitiveOffset==13 && layout.masters[1].primitiveCount==3 && owner.primitives.size()==16,
-          "common/pine/alder ranges are disjoint, contiguous and cover all sixteen primitives");
+    Check(layout.commonPrimitiveCount==common.primitives.size() && layout.masters[0].primitiveOffset==layout.commonPrimitiveCount && layout.masters[0].primitiveCount==3 &&
+          layout.masters[1].primitiveOffset==layout.commonPrimitiveCount+3 && layout.masters[1].primitiveCount==3 && owner.primitives.size()==layout.commonPrimitiveCount+6,
+          "common/pine/alder ranges are disjoint, contiguous and cover the full world owner");
     Check(owner.materials.size()==common.materials.size() && owner.sockets.size()==common.sockets.size() &&
           owner.bounds.minimum==common.bounds.minimum && owner.bounds.maximum==common.bounds.maximum &&
           std::memcmp(owner.vertices.data(),common.vertices.data(),common.vertices.size()*sizeof(StaticRtVertex))==0 &&
@@ -791,7 +791,7 @@ void TestSharedMasterPacking()
         Check(packedReady,diagnostic.empty()?"disjoint ranges pack the same static owner once":diagnostic);
         if(packedReady) {
             Check(packed.Vertices().size()==owner.vertices.size() && packed.Indices()==owner.indices &&
-                  packed.PrimitiveMetadata().size()==16 && packed.Measurements().vertexBytes==owner.vertices.size()*sizeof(StaticRtVertex) &&
+                  packed.PrimitiveMetadata().size()==owner.primitives.size() && packed.Measurements().vertexBytes==owner.vertices.size()*sizeof(StaticRtVertex) &&
                   packed.Materials().size()==commonPacked.Materials().size() &&
                   std::memcmp(packed.Materials().data(),commonPacked.Materials().data(),packed.Measurements().materialBytes)==0 &&
                   packed.TextureArrayCounts().baseColor==commonPacked.TextureArrayCounts().baseColor &&
@@ -1534,6 +1534,19 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     };
     for(std::size_t i=0;i<route.size();++i) {
         if(!walkTo(route[i])) {Check(false,"the normal player motor enters the tavern by its mapped south entrance");return;}
+        // At the market turn the counter, fingerpost and south porch are all
+        // visible destinations. Each needs its own wick in the same frame.
+        if(i==gameplay::traversal::kBellwetherMarketTurn) {
+            const auto& state=game.Snapshot();
+            const auto hasWick=[&](std::uint32_t id) {
+                return std::any_of(state.fireEmitters.begin()+1,state.fireEmitters.end(),
+                    [id](const auto& wick){return wick.stableId==id && wick.strength*wick.fuel>0.f;});
+            };
+            Check(state.fireEmitterCount==4 && hasWick(gameplay::effects::kWorkingSquareLampEmitterId) &&
+                  hasWick(gameplay::effects::kSquareWaymarkerLampEmitterId) &&
+                  hasWick(gameplay::effects::kBellwetherPorchLampEmitterId),
+                  "the market turn keeps three street lamps alongside the player's held-light slot");
+        }
         if(stayAtIncident && i==gameplay::traversal::kBellwetherAnkleStation) {
             input.moveForward=0;
             for(unsigned tick=0;tick<3600 && roadSpoken.size()<kRoadLines.size();++tick)step();
@@ -3597,11 +3610,11 @@ void TestNativeChapterPrimitiveOwnership(bool f01North=false)
                   "canonical route camera and player height retain the exact current native terrain support");
         }
     }
-    constexpr std::array<std::string_view,12> families{{
+    constexpr std::array<std::string_view,13> families{{
         "Boulder01Rock", "MedievalWall02", "TombBoneWax", "TombEarthenware", "TombCharredWick",
-        "ChapterTrailDampSand", "ChapterForestGround", "HordeVillageRoofTiles", "ForestBark", "ForestPine", "ForestMoss", "ForestAlder"}};
+        "ChapterTrailDampSand", "ChapterForestGround", "HordeVillageRoofTiles", "HordePrivyLinen", "ForestBark", "ForestPine", "ForestMoss", "ForestAlder"}};
     Check(owner.primitives.size() == families.size(),
-          "current coalesced chapter retains twelve primitive rows including tiled roofs");
+          "current coalesced chapter retains thirteen primitive rows including linen awnings");
     if (owner.primitives.size() != families.size()) return;
     Check(owner.triangleRegions.size() == owner.indices.size()/3u,
           "native material consolidation must retain explicit per-triangle region provenance");

@@ -938,7 +938,7 @@ struct PresentableTinyRtSceneObservationTestAccess
         ok &= materials.size()<=kRtMaterialCapacity && primitives.size()<=kRtPrimitiveMetadataCapacity;
         ok &= materials.size()+MakeRtWorldMaterialPalette(true).count<=kRtMaterialCapacity;
         ok &= materials.size()==45u && primitives.size()==
-            (scene.pipelineBundle_.Request().quality==DielectricQuality::High?53u:52u);
+            (scene.pipelineBundle_.Request().quality==DielectricQuality::High?54u:53u);
         ok &= scene.chapterTerrainSurface_ &&
             scene.chapterTerrainSurface_->TriangleCount()==39266u+horde::scene::kBellwetherGroundTriangles;
         const auto& instances=scene.staticMeshSlot_.InstanceMetadata();
@@ -1182,6 +1182,10 @@ struct PresentableTinyRtSceneObservationTestAccess
             }
             return kRtMaterialCapacity;
         };
+        const auto marketLinen=row(scene.collapseStaticAsset_,PresentableTinyRtScene::kCollapseInstanceIndex,0u,"HordePrivyLinen");
+        ok &= Require(marketLinen<materials.size() && rag.primitiveBase<primitives.size() &&
+            marketLinen==primitives[rag.primitiveBase].materialIndex,
+            "the market canopies and the linen rag share the same opaque GPU material row");
         const auto tiles=row(scene.collapseStaticAsset_,PresentableTinyRtScene::kCollapseInstanceIndex,0u,"HordeVillageRoofTiles");
         ok &= Require(tiles<materials.size() &&
             materials[tiles].textureLayers==std::array<std::uint32_t,4>{17u,14u,14u,0u} &&
@@ -1793,6 +1797,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kRouteJoinsGroundAdded-
             horde::gameplay::bellwether::kRouteJoinsSolidRemoved+
             horde::gameplay::bellwether::kHouseFrontageSolidTriangles+
+            horde::gameplay::bellwether::kMarketStallsSolidTriangles+
             horde::scene::bellwether_woodland::kTreeContactTriangles;
         const bool supportFits=support && supportTriangles==expectedSupportTriangles &&
             support->NonWalkableTriangleCount()+horde::scene::kFlaskRestBasinsContactTriangles<=
@@ -1813,7 +1818,7 @@ struct PresentableTinyRtSceneObservationTestAccess
                   baseline.collapseStaticAsset_.bounds.maximum[1] > 12.0f &&
                   std::abs(chapterEntryTop - 6.0f) < 0.001f &&
                   tomb.collapseStaticAsset_.indices.size() == chapterEntryIndices + addedIndices + woodlandIndices &&
-                  tomb.staticMeshSlot_.PrimitiveMetadata().size() == 52u &&
+                  tomb.staticMeshSlot_.PrimitiveMetadata().size() == 53u &&
                   tomb.staticMeshSlot_.Materials().size() == 45u &&
                   tomb.staticMeshSlot_.PrimitiveMetadata().size() <= kRtPrimitiveMetadataCapacity &&
                   tomb.staticMeshSlot_.Materials().size() + MakeRtWorldMaterialPalette(true).count <= kRtMaterialCapacity;

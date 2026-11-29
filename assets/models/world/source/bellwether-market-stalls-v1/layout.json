@@ -1,0 +1,45 @@
+{
+  "coordinateSystem": "Horde world metres; X east, Y up, Z south (survey north is decreasing Z)",
+  "parentTown": "bellwether-tavern-v1",
+  "stalls": [
+    {
+      "id": "vegetable",
+      "centre": [
+        71.0,
+        136.55
+      ],
+      "width": 2.75,
+      "front": 135.83,
+      "back": 137.29,
+      "awningMaterial": "HordePrivyLinen",
+      "trimMaterial": "HordeTownRoofClay",
+      "silhouette": "scalloped-three-seam"
+    },
+    {
+      "id": "travelling-supply",
+      "centre": [
+        76.15,
+        136.95
+      ],
+      "width": 2.4,
+      "front": 136.23,
+      "back": 137.69,
+      "awningMaterial": "HordePrivyLinen",
+      "trimMaterial": "HordeTownRoofClay",
+      "silhouette": "short-tied-broad-trim"
+    }
+  ],
+  "fixture": {
+    "id": "vegetable-balance-scale",
+    "counterProbe": [
+      71.0,
+      136.55
+    ],
+    "pivot": [
+      70.84,
+      136.25
+    ],
+    "panOffset": 0.3,
+    "description": "single oak pivot post, free beam, iron suspension chains, clay pans, weighed roots and a small counterweight"
+  }
+}

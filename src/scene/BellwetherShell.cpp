@@ -9,6 +9,7 @@ namespace horde::scene {
 namespace {
 using assets::StaticMeshAsset;
 constexpr std::string_view kRoofTiles="HordeVillageRoofTiles";
+constexpr std::string_view kLinen="HordePrivyLinen";
 constexpr std::string_view kTavernTimber="HordeTavernTimber";
 constexpr std::string_view kTavernRuntimeDirectory="models/world/runtime/bellwether-tavern-v1";
 
@@ -187,8 +188,8 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
         return node.name=="BellwetherSolid";})) {
         diagnostic="Bellwether is already admitted to this owner.";return false;
     }
-    constexpr std::array<std::string_view,5> names{"HordeTownStone","HordeTownRoofClay",kTavernTimber,"HordeHearthChar",kRoofTiles};
-    constexpr std::array<std::string_view,5> families{"MedievalWall02","TombEarthenware","TombEarthenware","TombCharredWick",kRoofTiles};
+    constexpr std::array<std::string_view,6> names{"HordeTownStone","HordeTownRoofClay",kTavernTimber,"HordeHearthChar",kRoofTiles,kLinen};
+    constexpr std::array<std::string_view,6> families{"MedievalWall02","TombEarthenware","TombEarthenware","TombCharredWick",kRoofTiles,kLinen};
     if(timberMaterialProvider && (timberMaterialProvider->name!="ChestWood" ||
        timberMaterialProvider->baseColorTexture<0 || timberMaterialProvider->normalTexture<0 ||
        timberMaterialProvider->ormTexture<0 || timberMaterialProvider->emissiveTexture>=0 ||
@@ -230,7 +231,7 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
        })) {
         diagnostic="The wayside register requires two untextured opaque finishes.";return false;
     }
-    if(source.primitives.size()!=6 || source.materials.size()!=names.size() ||
+    if(source.primitives.size()!=7 || source.materials.size()!=names.size() ||
        source.indices.size()!=(kBellwetherSolidTriangles+kBellwetherGroundTriangles)*3 ||
        world.primitives.empty() || world.nodeTransforms.empty() || world.primitives.size()+source.primitives.size()>32 ||
        world.vertices.size()>UINT32_MAX-source.vertices.size() ||
@@ -297,6 +298,8 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
             tiles.deferTextureAllocation=true;
             tiles.baseColorTexture=tiles.normalTexture=tiles.ormTexture=0;
             stagedMaterials.push_back(std::move(tiles));
+        } else if(m.name==kLinen) {
+            stagedMaterials.push_back(m);
         }
         const auto rowName=m.name==kTavernTimber && timberMaterialProvider ? kTavernTimber : families[index];
         const auto found=std::find_if(stagedMaterials.begin(),stagedMaterials.end(),
