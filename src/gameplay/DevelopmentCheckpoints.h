@@ -98,7 +98,7 @@ inline constexpr bool DevelopmentCheckpointRequiresAuthoredChapter(
         checkpoint.bellwetherStations!=0 || checkpoint.bellwetherStaffedView!=BellwetherStaffedView::None;
 }
 
-inline constexpr std::array<DevelopmentCheckpoint, 152u> kDevelopmentCheckpoints{{
+inline constexpr std::array<DevelopmentCheckpoint, 154u> kDevelopmentCheckpoints{{
     {.id=234,.name="attack-ring-yellow-windup",.baseShowcaseCheckpointId=12,
      .cameraX=-3.4f,.cameraZ=-15.2f,.yaw=-1.57079632679f,.pitch=-.05f,.combatFeedbackCapture=1u},
     {.id=235,.name="attack-ring-yellow-contact",.baseShowcaseCheckpointId=12,
@@ -219,6 +219,16 @@ inline constexpr std::array<DevelopmentCheckpoint, 152u> kDevelopmentCheckpoints
     {.id = 203, .name = "chapter-forest-lookout", .baseShowcaseCheckpointId = 11,
      .cameraX = 13.3f, .cameraZ = 36.2f, .yaw = 2.51f, .pitch = -0.15f,
      .stagesRescueExterior = true, .exteriorRouteStation = 7u, .keeperDeathFixedTicks = 240u},
+    // Matched player-foot market review: both views walk the ordinary route to
+    // the shared customer apron, stop at the same supported position, then turn.
+    {.id=357,.name="bellwether-market-customer",.baseShowcaseCheckpointId=11,
+     .cameraX=73.5f,.cameraZ=131.5f,.yaw=3.14159265359f,.pitch=-.03f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1},
+    {.id=358,.name="bellwether-market-tavern-return",.baseShowcaseCheckpointId=11,
+     .cameraX=73.5f,.cameraZ=131.5f,.yaw=.535f,.pitch=-.03f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1},
     {.id=352,.name="bellwether-provisions-frontage",.baseShowcaseCheckpointId=11,
      .cameraX=31.3f,.cameraZ=82.2f,.yaw=3.03f,.pitch=-.037f,
      .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,

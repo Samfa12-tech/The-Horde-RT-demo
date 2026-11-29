@@ -1359,6 +1359,10 @@ their existing approaches. The stone reveals, oak shutters, rain louvres,
 earthenware, shelf and sheltered oil cup reuse the previously recorded
 Bellwether finishes.
 
+The market awnings, cordage and produce balance are original Horde geometry.
+They reuse the existing town finishes and the opaque linen material authored
+for the linen rag. [Market source and provenance](assets/models/world/source/bellwether-market-stalls-v1/authoring-receipt.json)
+
 ## Bellwether lantern archival audition — 28 November 2026
 
 The [Mureka archive receipt](docs/evidence/2026-11-28-bellwether-owner-intake/lantern-archive.json)

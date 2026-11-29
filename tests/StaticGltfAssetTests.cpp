@@ -984,6 +984,22 @@ void TestSharedTextureSourceRouting()
               prims[table+1].materialIndex != prims[table].materialIndex,
               "only the bound material reuses the donor row and its maps");
     }
+    {
+        auto fabric=makeAsset({StaticMaterial{}});
+        auto awning=fabric;
+        const std::array binding{StaticRtMaterialAlias{0u,&fabric,0u}};
+        StaticRtAssetRegistration original{0u,1u,opaque,0u,&fabric};
+        StaticRtAssetRegistration copy{1u,2u,opaque,0u,&awning};
+        copy.immutableMaterialAliases=binding;
+        RtStaticMeshSlot cloth;
+        const std::array pair{original,copy};
+        Check(cloth.InitializeSelectedGeometry(pair,diagnostic) && cloth.Materials().size()==1u &&
+              cloth.TextureArrayCounts().baseColor==0u,
+              "two immutable untextured cloth meshes share one material without an atlas");
+        awning.materials.front().roughnessFactor=.37f;
+        Check(!cloth.InitializeSelectedGeometry(pair,diagnostic) && cloth.Materials().size()==1u,
+              "a different cloth finish cannot alias the earlier material");
+    }
     const auto rejectBinding = [&](const auto& registrations, const char* message) {
         Check(!mixed.InitializeSelectedGeometry(registrations, diagnostic) &&
               mixed.Materials().size() == 3u && mixed.TextureArrayCounts().baseColor == 3u, message);

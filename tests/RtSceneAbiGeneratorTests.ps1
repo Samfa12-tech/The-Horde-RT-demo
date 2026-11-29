@@ -47,12 +47,12 @@ try {
 
     $definition = Get-Content -LiteralPath (Join-Path $repoRoot "src\vulkan\raytracing\RtSceneAbi.def") -Raw | ConvertFrom-Json
     $capacityCpu = Get-Content -LiteralPath $portableCpuPath -Raw
-    if ($definition.capacities.instanceMetadata -ne 43 -or $definition.capacities.tlasInstances -ne 122 -or $definition.capacities.primitives -ne 58 -or
+    if ($definition.capacities.instanceMetadata -ne 43 -or $definition.capacities.tlasInstances -ne 122 -or $definition.capacities.primitives -ne 59 -or
         $definition.capacities.staticAssets -ne 26 -or $definition.capacities.materials -ne 52 -or $definition.capacities.textureLayers -ne 21 -or
         $capacityCpu -notmatch 'kRtTlasInstanceCapacity = 122u;' -or
         $capacityCpu -notmatch 'kRtOrdinaryShowcaseInstanceCount = 31u;' -or
         $capacityCpu -notmatch 'kRtInstanceMetadataCapacity = 43u;' -or
-        $capacityCpu -notmatch 'kRtPrimitiveMetadataCapacity = 58u;' -or
+        $capacityCpu -notmatch 'kRtPrimitiveMetadataCapacity = 59u;' -or
         $capacityCpu -notmatch 'kRtStaticAssetCapacity = 26u;' -or
         $capacityCpu -notmatch 'kRtMaterialCapacity = 52u;' -or
         $capacityCpu -notmatch 'kRtTextureLayerCapacity = 21u;' -or
@@ -60,10 +60,10 @@ try {
         $capacityCpu -notmatch 'kRtFireEmitterCapacity = 4u;' -or
         $generatedGlsl -notmatch 'const uint kRtInstanceMetadataCapacity = 43u;' -or
         $generatedGlsl -notmatch 'const uint kRtTlasInstanceCapacity = 122u;' -or
-        $generatedGlsl -notmatch 'const uint kRtPrimitiveMetadataCapacity = 58u;' -or
+        $generatedGlsl -notmatch 'const uint kRtPrimitiveMetadataCapacity = 59u;' -or
         $generatedGlsl -notmatch 'const uint kRtMaterialCapacity = 52u;' -or
         $generatedGlsl -notmatch 'const uint kRtTextureLayerCapacity = 21u;') {
-        throw 'Generated owners must admit 122 TLAS slots, 43 metadata records, 58 primitive records, 26 static assets, 52 materials, 21 texture layers, and four fire records.'
+        throw 'Generated owners must admit 122 TLAS slots, 43 metadata records, 59 primitive records, 26 static assets, 52 materials, 21 texture layers, and four fire records.'
     }
     foreach ($case in @(
         @{ name = 'tlasInstances'; value = 21 },

@@ -2259,12 +2259,12 @@ void GameSimulation::ResolveFireEmitters(const float fixedDeltaSeconds)
             effects::BellwetherGrateLampFireInput(),fixedDeltaSeconds);
         effects::StepFireEmitterFixed(bellwetherFireEmitters_[6],
             effects::BellwetherMillBenchLampFireInput(),fixedDeltaSeconds);
-        effects::StepFireEmitterFixed(bellwetherFireEmitters_[7],
+        effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kBellwetherPorchLampRosterIndex],
             effects::BellwetherFireInput(bellwether::kSquarePorchLampFlame,bellwether::kSquarePorchLampLight,1.25f),
             fixedDeltaSeconds);
         effects::StepFireEmitterFixed(bellwetherFireEmitters_[8],
             effects::GardenHouseWindowFireInput(),fixedDeltaSeconds);
-        effects::StepFireEmitterFixed(bellwetherFireEmitters_[9],
+        effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kSquareWaymarkerLampRosterIndex],
             effects::BellwetherFireInput(bellwether::kSquareWaymarkerFlame,bellwether::kSquareWaymarkerLight,1.4f),
             fixedDeltaSeconds);
         effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kHouseBLampRosterIndex],
@@ -3927,12 +3927,22 @@ void GameSimulation::RefreshSnapshot(const InputSnapshot& input)
         snapshot_.fireEmitters = {fireEmitters_[0],bellwetherFireEmitters_[0],bellwetherFireEmitters_[1],
                                   bellwetherFireEmitters_[exteriorLamp]};
         const auto torso=traversal::RescueTorsoOffset(rescueTraversal_.Snapshot());
-        effects::IncludeNearbyWorldFire(std::span{snapshot_.fireEmitters}.subspan(1),
-            bellwetherFireEmitters_[8],playerX_+torso.x,playerZ_+torso.z);
-        // Across the square, one distant interior flame yields to the fingerpost
-        // wick. Keep the selected exterior lamp and the player's held light.
-        effects::IncludeNearbyWorldFire(std::span{snapshot_.fireEmitters}.subspan(1,2),
-            bellwetherFireEmitters_[9],playerX_+torso.x,playerZ_+torso.z,9.f);
+        const float eyeX=playerX_+torso.x, eyeZ=playerZ_+torso.z;
+        auto worldFires=std::span{snapshot_.fireEmitters}.subspan<1>();
+        effects::IncludeNearbyWorldFire(worldFires,bellwetherFireEmitters_[8],eyeX,eyeZ);
+        // Across the square the next destination's lamp can replace a distant
+        // interior fire. Keep the held light and the primary street lamp.
+        struct StreetLamp { std::size_t index; float radius; };
+        constexpr std::array streetLamps{
+            StreetLamp{effects::kSquareWaymarkerLampRosterIndex,9.f},
+            StreetLamp{effects::kWorkingSquareLampRosterIndex,13.f},
+            StreetLamp{effects::kBellwetherPorchLampRosterIndex,20.f},
+        };
+        for(const auto& lamp:streetLamps) {
+            const auto& candidate=bellwetherFireEmitters_[lamp.index];
+            if(candidate.stableId!=worldFires.back().stableId)
+                effects::IncludeNearbyWorldFire(worldFires.first<2>(),candidate,eyeX,eyeZ,lamp.radius);
+        }
         snapshot_.fireEmitterCount = snapshot_.fireEmitters.size();
     }
     snapshot_.flaskUpgrade={};

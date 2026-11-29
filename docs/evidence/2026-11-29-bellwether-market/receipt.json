@@ -1,0 +1,189 @@
+{
+  "scope": "Matched, motor-grounded Windows Debug checkpoint captures in Bellwether using the native Vulkan ray tracing pipeline. Visual comparison of the two market stalls and the walk back to the south tavern door.",
+  "townBeforeSha256": "45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd",
+  "townAfterSha256": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+  "addedSolidTriangles": 1288,
+  "removedSolidTriangles": 24,
+  "netSolidTriangles": 1264,
+  "townTriangles": 54626,
+  "views": [
+    {
+      "checkpoint": "bellwether-market-customer",
+      "before": {
+        "exeSha256": "c6bf17bee945ad0b93b98adfca24d5238ee98b26b4cafd3d9bb3c69ac0e1de00",
+        "pngSha256": "43f996c78f8577efffce393c5dc17a2e9ac98bb165a3956a67dbd6ea65bf7d81",
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 3.141593,
+          "pitch": -0.03
+        },
+        "tick": 5469,
+        "width": 960,
+        "height": 540,
+        "shadowQuality": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lights": [
+          "0x42303148",
+          "0x424d4b4c",
+          "0x4253514c",
+          "0x4c414e54"
+        ],
+        "resources": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86252176,
+          "deviceLocalBytes": 453455984
+        }
+      },
+      "after": {
+        "exeSha256": "220b9e242c8b493564bfb2e3e1aba83bdd087893e2903718328a4caceae86032",
+        "pngSha256": "0885657bd45c4af96609265bd4cdbd9ffdb79308caa7c17d921bc4160ecb4b8b",
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 3.141593,
+          "pitch": -0.03
+        },
+        "tick": 5469,
+        "width": 960,
+        "height": 540,
+        "shadowQuality": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lights": [
+          "0x42303150",
+          "0x424d4b4c",
+          "0x4253514c",
+          "0x4c414e54"
+        ],
+        "resources": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86473376,
+          "deviceLocalBytes": 453752960
+        }
+      }
+    },
+    {
+      "checkpoint": "bellwether-market-tavern-return",
+      "before": {
+        "exeSha256": "c6bf17bee945ad0b93b98adfca24d5238ee98b26b4cafd3d9bb3c69ac0e1de00",
+        "pngSha256": "8925b41ce3b4bc8fd8a2a430aa7cf4780015c7f02b2da1376991fcb12326ac02",
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 0.535,
+          "pitch": -0.03
+        },
+        "tick": 5469,
+        "width": 960,
+        "height": 540,
+        "shadowQuality": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lights": [
+          "0x42303148",
+          "0x424d4b4c",
+          "0x4253514c",
+          "0x4c414e54"
+        ],
+        "resources": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86252176,
+          "deviceLocalBytes": 453455984
+        }
+      },
+      "after": {
+        "exeSha256": "220b9e242c8b493564bfb2e3e1aba83bdd087893e2903718328a4caceae86032",
+        "pngSha256": "463643a84aeea5181b83fd71b8c7693bc9915865b92813e90512e4f173975e66",
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 0.535,
+          "pitch": -0.03
+        },
+        "tick": 5469,
+        "width": 960,
+        "height": 540,
+        "shadowQuality": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lights": [
+          "0x42303150",
+          "0x424d4b4c",
+          "0x4253514c",
+          "0x4c414e54"
+        ],
+        "resources": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86473376,
+          "deviceLocalBytes": 453752960
+        }
+      }
+    }
+  ],
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "privateCampaign": {
+    "test": "Isolated 1.7 lookout save, full private Windows campaign, fixed-step input through the south tavern door, earned hearth and return visits.",
+    "coldChecksPassed": 39,
+    "coldChecksFailed": 0,
+    "coldWithin315Seconds": false,
+    "coldReportSha256": "7f9984fd9e2ea686f80307194e31dff5405ae7c5fae2766ba1654a671776d5dd",
+    "warmChecksPassed": 39,
+    "warmChecksFailed": 0,
+    "warmWithin315Seconds": true,
+    "warmReportSha256": "133efbaecfa49bbe3621651c25a3119b848859339c1b0245f72adef2393475ac"
+  },
+  "geometryBudget": {
+    "primitiveRecords": 59,
+    "extraRecordBytes": 16,
+    "gpuMaterialRecordsHostScene": 45,
+    "hostObstacleFaces": 144009,
+    "hostObstacleCapacity": 147805,
+    "optionalFlaskFacesReserved": 216,
+    "remainingObstacleFacesWithFlasks": 3580
+  },
+  "rayQueryCompute": {
+    "checkpoint": "bellwether-market-customer",
+    "presented": true,
+    "pngSha256": "ccb5705dc6bc9603f5e1b0d99aca34ec41c2062153cc818fdb747ff61e647dc0",
+    "captureManifestSha256": "84f1b65d6a230e07dae084e0154232d1a7a099b439fe109cc7980c535049d90a",
+    "lights": [
+      "0x42303150",
+      "0x424d4b4c",
+      "0x4253514c",
+      "0x4c414e54"
+    ]
+  },
+  "ordinaryRelease": {
+    "buildIdentity": "g:bc0633ac68c07a955f3c2006cad57a188cd6c1ed;i:b3e6d45112f032e5186fb512d66ed9e741efa4a7c06c064dbdc0110905103a6a;c:R;s:C",
+    "exeSha256": "6c3e470737c561c709cc801ccbe5cd4a4b0b2dc4a97def8cfe7d2dd7e6547c03",
+    "townSha256": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+    "backend": "RayTracingPipeline",
+    "presented": true,
+    "save": "Isolated slot 1 loaded from the ordinary menu at the Bellwether hearth.",
+    "interaction": "LEFT-CLICK / A TO TALK TO KIT",
+    "residents": 5,
+    "voices": 26
+  }
+}

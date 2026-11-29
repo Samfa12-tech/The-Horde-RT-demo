@@ -685,9 +685,14 @@ bool RtStaticMeshSlot::Initialize(std::span<const StaticRtAssetRegistration> reg
                     consumer.normalTexture >= 0, consumer.ormTexture >= 0, consumer.emissiveTexture >= 0}};
                 const std::array<bool, 4u> providerMaps{{provider.baseColorTexture >= 0,
                     provider.normalTexture >= 0, provider.ormTexture >= 0, provider.emissiveTexture >= 0}};
+                // An opaque untextured finish has no layer route to borrow.
+                // Its packed material must still match the provider byte for byte.
+                const bool untextured = consumer.textureGroup == -1 && consumerMaps == std::array<bool,4>{} &&
+                    consumer.transmissionFactor == 0.f && consumer.baseColorFactor[3] == 1.f &&
+                    !(consumer.flags & static_cast<std::uint32_t>(RtMaterialFlag::Alpha));
                 if (consumer.deferTextureAllocation || provider.deferTextureAllocation ||
-                    consumer.textureGroup < 0 || consumer.textureGroup != provider.textureGroup ||
-                    consumerMaps != providerMaps)
+                    consumer.textureGroup != provider.textureGroup || consumerMaps != providerMaps ||
+                    (consumer.textureGroup < 0 && !untextured))
                 {
                     diagnostic = "RtStaticMeshSlot material texture alias must match a resident provider group and map presence.";
                     return false;
@@ -870,7 +875,7 @@ bool RtStaticMeshSlot::Initialize(std::span<const StaticRtAssetRegistration> reg
             std::array<std::uint32_t, 4u> layers{};
             const auto* materialAlias = aliasesForAsset!=immutableMaterialAliases.end() &&
                 materialIndex<aliasesForAsset->second.size() ? aliasesForAsset->second[materialIndex] : nullptr;
-            if (materialAlias)
+            if (materialAlias && sourceMaterial.textureGroup >= 0)
             {
                 const auto& alias = *materialAlias;
                 const auto providerRoute = routes.find(alias.providerAsset);

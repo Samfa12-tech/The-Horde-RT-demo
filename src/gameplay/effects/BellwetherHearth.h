@@ -27,8 +27,10 @@ inline constexpr std::uint32_t kBellwetherSmithLampEmitterId=0x4230364cu;
 inline constexpr std::uint32_t kBellwetherGrateLampEmitterId=0x4230324cu;
 inline constexpr std::uint32_t kBellwetherMillBenchLampEmitterId=0x4230354cu;
 inline constexpr std::uint32_t kBellwetherPorchLampEmitterId=0x42303150u;
+inline constexpr std::size_t kBellwetherPorchLampRosterIndex=7;
 inline constexpr std::uint32_t kGardenHouseWindowEmitterId=0x42303357u;
 inline constexpr std::uint32_t kSquareWaymarkerLampEmitterId=0x4253514cu;
+inline constexpr std::size_t kSquareWaymarkerLampRosterIndex=9;
 inline constexpr std::uint32_t kHouseBLampEmitterId=0x4230344cu;
 inline constexpr std::size_t kHouseBLampRosterIndex=10;
 inline constexpr std::uint32_t kChurchRecordLampEmitterId=0x4243524cu;
@@ -177,13 +179,20 @@ inline FireEmitterFixedStepInput BellwetherMillBenchLampFireInput()
     return BellwetherFireInput(bellwether::kMillBenchLampFlame,bellwether::kMillBenchLampLight,.88f);
 }
 
-inline FireEmitterState MakeBellwetherPorchLampFireEmitter()
+inline FireEmitterState MakeBellwetherOilLamp(std::uint32_t id,std::uint32_t seed)
 {
     auto emitter=MakeBellwetherRiverForkLampFireEmitter();
-    emitter.stableId=kBellwetherPorchLampEmitterId;
-    emitter.seed=0x504f5243u;
+    emitter.stableId=id;
+    emitter.seed=seed;
     emitter.radius=.065f;
     emitter.height=.17f;
+    return emitter;
+}
+
+inline FireEmitterState MakeBellwetherPorchLampFireEmitter()
+{
+    auto emitter=MakeBellwetherOilLamp(kBellwetherPorchLampEmitterId,0x504f5243u);
+    emitter.authoredStrengthScale=2.45f;
     return emitter;
 }
 
@@ -198,10 +207,7 @@ inline FireEmitterState MakeGardenHouseWindowEmitter()
 
 inline FireEmitterState MakeSquareWaymarkerLampEmitter()
 {
-    auto emitter=MakeBellwetherPorchLampFireEmitter();
-    emitter.stableId=kSquareWaymarkerLampEmitterId;
-    emitter.seed=0x5741594du;
-    return emitter;
+    return MakeBellwetherOilLamp(kSquareWaymarkerLampEmitterId,0x5741594du);
 }
 
 inline FireEmitterFixedStepInput GardenHouseWindowFireInput()
@@ -211,9 +217,7 @@ inline FireEmitterFixedStepInput GardenHouseWindowFireInput()
 
 inline FireEmitterState MakeHouseBLampEmitter()
 {
-    auto emitter=MakeBellwetherPorchLampFireEmitter();
-    emitter.stableId=kHouseBLampEmitterId;
-    emitter.seed=0x53544f52u;
+    auto emitter=MakeBellwetherOilLamp(kHouseBLampEmitterId,0x53544f52u);
     emitter.colourTemperatureKelvin=2110.f;
     emitter.authoredStrengthScale=1.6f;
     return emitter;
@@ -226,9 +230,7 @@ inline FireEmitterFixedStepInput HouseBLampFireInput()
 
 inline FireEmitterState MakeChurchRecordLampEmitter()
 {
-    auto emitter=MakeBellwetherPorchLampFireEmitter();
-    emitter.stableId=kChurchRecordLampEmitterId;
-    emitter.seed=0x44415942u;
+    auto emitter=MakeBellwetherOilLamp(kChurchRecordLampEmitterId,0x44415942u);
     emitter.colourTemperatureKelvin=2230.f;
     return emitter;
 }
@@ -240,12 +242,10 @@ inline FireEmitterFixedStepInput ChurchRecordLampFireInput()
 
 inline FireEmitterState MakeWorkingSquareLampEmitter()
 {
-    auto emitter=MakeBellwetherPorchLampFireEmitter();
-    emitter.stableId=kWorkingSquareLampEmitterId;
-    emitter.seed=0x4d41524bu;
+    auto emitter=MakeBellwetherOilLamp(kWorkingSquareLampEmitterId,0x4d41524bu);
     emitter.colourTemperatureKelvin=2225.f;
     emitter.height=.21f;
-    emitter.authoredStrengthScale=2.2f;
+    emitter.authoredStrengthScale=3.6f;
     return emitter;
 }
 
@@ -272,9 +272,7 @@ inline FireEmitterFixedStepInput WorkingSquareStoreLampFireInput()
 
 inline FireEmitterState MakeFootwayLampEmitter()
 {
-    auto emitter=MakeBellwetherPorchLampFireEmitter();
-    emitter.stableId=kFootwayLampEmitterId;
-    emitter.seed=0x464f4f54u;
+    auto emitter=MakeBellwetherOilLamp(kFootwayLampEmitterId,0x464f4f54u);
     emitter.colourTemperatureKelvin=2150.f;
     emitter.authoredStrengthScale=2.35f;
     return emitter;
@@ -287,9 +285,7 @@ inline FireEmitterFixedStepInput FootwayLampFireInput()
 
 inline FireEmitterState MakeGardenWashLampEmitter()
 {
-    auto emitter=MakeBellwetherPorchLampFireEmitter();
-    emitter.stableId=kGardenWashLampEmitterId;
-    emitter.seed=0x57415348u;
+    auto emitter=MakeBellwetherOilLamp(kGardenWashLampEmitterId,0x57415348u);
     emitter.colourTemperatureKelvin=2080.f;
     emitter.radius=.045f;
     emitter.coreRadius=.019f;
@@ -315,7 +311,7 @@ inline constexpr std::size_t SelectBellwetherExteriorLamp(float x, float z) noex
         LampZone{bellwether::kBellwetherSmithLampLight,12.f,4},
         LampZone{bellwether::kBellwetherGrateLampLight,8.f,5},
         LampZone{bellwether::kMillBenchLampLight,6.25f,6},
-        LampZone{bellwether::kSquarePorchLampLight,12.5f,7},
+        LampZone{bellwether::kSquarePorchLampLight,12.5f,kBellwetherPorchLampRosterIndex},
         LampZone{bellwether::kHouseBLampLight,14.f,kHouseBLampRosterIndex},
         LampZone{bellwether::kChurchRecordStationLight,13.f,kChurchRecordLampRosterIndex},
         LampZone{bellwether::kWorkingSquareLampLight,9.f,kWorkingSquareLampRosterIndex},

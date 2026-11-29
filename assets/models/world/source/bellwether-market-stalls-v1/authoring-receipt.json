@@ -1,0 +1,53 @@
+{
+  "feature": "Two Bellwether market-stall fabric awnings and vegetable balance scale",
+  "originalTownSha256": "45059b475fc36ca7ecb92dbe3170beec1dc4d4a68ab5607eaed639e1744c90dd",
+  "originalManifestSha256": "727f44a521dbb02e845d6d3b1b46d5dbcabe669b09716643b7031852e0ebe6b6",
+  "recipeSha256": "7ec866f01775998e59fbdb0c428aebc7667275fcdefd4810f2c29435f329737a",
+  "blender": "5.2.0 LTS",
+  "addedSolidTriangles": 1288,
+  "removedOriginalSolidTriangles": 24,
+  "netSolidTriangles": 1264,
+  "townVertices": 117059,
+  "townTriangles": 54626,
+  "removedRoofSolids": {
+    "vegetable": {
+      "removedTriangles": 12,
+      "bounds": [
+        69.404,
+        72.596,
+        -10.229,
+        -9.807,
+        135.609,
+        137.511
+      ]
+    },
+    "travelling-supply": {
+      "removedTriangles": 12,
+      "bounds": [
+        74.757,
+        77.543,
+        -10.321,
+        -9.898,
+        136.009,
+        137.911
+      ]
+    }
+  },
+  "counterProbeXZ": [
+    71.0,
+    136.55
+  ],
+  "counterFloorWorldY": -12.14801025390625,
+  "counterTopWorldY": -11.27301025390625,
+  "minimumPublicHemClearanceAboveSampledTerrain": 1.864445686340332,
+  "materialHandling": "Uses the five admitted town materials plus the already-admitted opaque HordePrivyLinen row for the awning bodies; HordeTownRoofClay supplies russet sewn bands, while iron/timber/clay/stone serve the closed ropes and produce scale.",
+  "closedVolumeWinding": "Every canopy, stripe and scallop sheet is checked for opposing directed edges and reoriented to positive centered double-precision signed volume before export.",
+  "collisionNote": "Awnings and scale are closed opaque solids for the existing RT/collision intake; no walkable geometry or route faces are added.",
+  "files": {
+    "market-stalls.blend": "2c6cea609c331e40bd7cf266a30cb654b052f3244438f6d3623103b6ad76ef78",
+    "bellwether-tavern-v1.glb": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+    "asset.manifest.json": "0c910341a47b804d28761f4014bd46d10d858b571a4552dacdfe12e66e808673",
+    "geometry.generated.h": "da6c0f30a0a2ed13180abf2189e85cdb858f8a39b734f05f25a76cda2822c5aa",
+    "layout.json": "8ee62517da17783dea51a7aafaf22cc6e9b273b9fa0a2f354c33b3c262b1f898"
+  }
+}

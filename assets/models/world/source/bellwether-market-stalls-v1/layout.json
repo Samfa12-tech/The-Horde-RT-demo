@@ -1,0 +1,72 @@
+{
+  "coordinateSystem": "Horde world metres; X east, Y up, Z south (survey north is decreasing Z)",
+  "parentTown": "bellwether-tavern-v1",
+  "stalls": [
+    {
+      "id": "vegetable",
+      "centre": [
+        71.0,
+        136.55
+      ],
+      "width": 2.75,
+      "frontWest": 135.48,
+      "frontEast": 135.85,
+      "rear": 137.51,
+      "depth": 1.96,
+      "heights": [
+        2.12,
+        2.34,
+        2.62,
+        2.85
+      ],
+      "xShift": 0.0,
+      "stripeCenters": [
+        0.42,
+        1.14,
+        1.86,
+        2.58
+      ],
+      "stripeWidth": 0.3,
+      "awningMaterial": "HordePrivyLinen",
+      "trimMaterial": "HordeTownRoofClay",
+      "silhouette": "scalloped-three-seam"
+    },
+    {
+      "id": "travelling-supply",
+      "centre": [
+        76.15,
+        136.95
+      ],
+      "width": 2.4,
+      "frontWest": 135.85,
+      "frontEast": 136.22,
+      "rear": 137.91,
+      "depth": 1.68,
+      "heights": [
+        2.16,
+        2.38,
+        2.62,
+        2.85
+      ],
+      "xShift": 0.14,
+      "broadBandCenter": 0.48,
+      "broadBandWidth": 0.36,
+      "awningMaterial": "HordePrivyLinen",
+      "trimMaterial": "HordeTownRoofClay",
+      "silhouette": "short-tied-broad-trim"
+    }
+  ],
+  "fixture": {
+    "id": "vegetable-balance-scale",
+    "counterProbe": [
+      71.0,
+      136.55
+    ],
+    "pivot": [
+      70.84,
+      136.25
+    ],
+    "panOffset": 0.3,
+    "description": "single oak pivot post, free beam, iron suspension chains, clay pans, weighed roots and a small counterweight"
+  }
+}

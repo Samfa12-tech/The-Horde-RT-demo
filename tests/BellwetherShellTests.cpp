@@ -272,9 +272,14 @@ int main(int argc,char** argv) {
               kSquareWaymarkerSignTriangles==752u && kSquareWaymarkerCaskTriangles==1100u &&
               kSquareWaymarkerLampTriangles==120u,
             "the south square fingerpost and paired cask keep their authored solid triangle budgets");
-        check(world.materials.size()==before.materials.size()+1 &&
-              world.materials.back().name=="HordeVillageRoofTiles" && world.materials.back().deferTextureAllocation,
-              "the eight village roofs share a dedicated tile finish");
+        const auto tile=std::find_if(world.materials.begin(),world.materials.end(),
+            [](const auto& material){return material.name=="HordeVillageRoofTiles";});
+        const auto linen=std::find_if(world.materials.begin(),world.materials.end(),
+            [](const auto& material){return material.name=="HordePrivyLinen";});
+        check(world.materials.size()==before.materials.size()+2 &&
+              tile!=world.materials.end() && tile->deferTextureAllocation &&
+              linen!=world.materials.end() && linen->textureGroup<0 && !linen->deferTextureAllocation,
+              "village roofs share one tile family and market canopies use opaque untextured linen");
         check(support->NonWalkableTriangleCount()==kBellwetherSolidTriangles+kBellwetherGlazingTriangles &&
               support->TriangleCount()==originalTerrain->TriangleCount()+kBellwetherGroundTriangles,
             "render contact preserves the authored distinction between solids and walkable surfaces");
@@ -1076,8 +1081,8 @@ int main(int argc,char** argv) {
         }
         check(tiledTriangles==32 && masonryAndClayVolume>.005,
               "only the eight pitched main roofs use tiles and the combined masonry and clay encloses positive volume");
-        check(assets::ConsolidateWorldBakedMaterialFamilies(world,error) && world.primitives.size()==4,
-            "the three original opaque families and the roof tile family consolidate separately");
+        check(assets::ConsolidateWorldBakedMaterialFamilies(world,error) && world.primitives.size()==5,
+            "the original finishes, roof tiles and market linen consolidate by material");
         const auto withoutCrops=world.indices.size();
         check(!AppendBellwetherGardenCrops(root,world,error) && world.indices.size()==withoutCrops,
               "garden foliage cannot allocate a replacement for a missing alder family");
@@ -1094,7 +1099,7 @@ int main(int argc,char** argv) {
               world.triangleRegions.back()==assets::StaticTriangleRegion::Shared,
               "garden crop geometry joins the existing atlas family as shared world detail without contact");
         check(!AppendBellwetherGardenCrops(root,world,error) && world.indices.size()==withCrops &&
-              assets::ConsolidateWorldBakedMaterialFamilies(world,error) && world.primitives.size()==4,
+              assets::ConsolidateWorldBakedMaterialFamilies(world,error) && world.primitives.size()==5,
               "garden foliage rejects duplicate admission and shares an existing consolidated primitive");
     }
     auto missing=before;missing.materials[1].name="Missing";
