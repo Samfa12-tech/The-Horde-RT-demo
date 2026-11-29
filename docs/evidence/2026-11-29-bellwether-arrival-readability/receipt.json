@@ -4,7 +4,7 @@
   "configuration": "Debug",
   "source": "RT storage-image captures in the development checkpoints",
   "baseMain": "5002943599a561ad45eefe10a051425d85342b7f",
-  "revisedTownSha256": "cd5fa3027703d046c49a855c80bab63bb01f4ebf24226d54855ff47dfa3a6633",
+  "revisedTownSha256": "a5470625ba8a0e393800e7b039b6fb8cc8105f992259b3a1a84ce91093da25be",
   "lightingCommit": "7b9f8114",
   "metric": "Mean 8-bit display luma across each full image. The two exterior pairs include the new geometry and lighting together.",
   "views": [
@@ -27,8 +27,8 @@
       },
       "revised": {
         "camera": {
-          "x": 22.296247,
-          "z": 50.194168,
+          "x": 22.304159,
+          "z": 50.20647,
           "yaw": 2.57,
           "pitch": -0.1
         },
@@ -36,10 +36,11 @@
           960,
           540
         ],
-        "simulationTick": 3102,
-        "luma8Mean": 20.97,
-        "pngSha256": "eb4a05b2ae6c77a84aa2cda894df2c6ec1a8c8a5c00cb244ac5f73357b635335"
-      }
+        "simulationTick": 3087,
+        "luma8Mean": 20.98,
+        "pngSha256": "f238b02a7c3e51623a855df9f3f338daa6b9825872b8c27f925da4a9d0ce9c0d"
+      },
+      "horizontalCameraOffsetMetres": 0.014627
     },
     {
       "checkpoint": "bellwether-square-frontage",
@@ -60,7 +61,7 @@
       },
       "revised": {
         "camera": {
-          "x": 82.307007,
+          "x": 82.306534,
           "z": 131.699905,
           "yaw": -0.35,
           "pitch": 0.02
@@ -69,10 +70,11 @@
           960,
           540
         ],
-        "simulationTick": 5269,
-        "luma8Mean": 15.68,
-        "pngSha256": "c76543cef731a65e84e648b63cbd0311c0a9f13353daa4d4dd5c408028f27f60"
-      }
+        "simulationTick": 5295,
+        "luma8Mean": 15.74,
+        "pngSha256": "3f0117f2666868674aa226877ed47e346a5c285f8a804ac2de6b3309871175ef"
+      },
+      "horizontalCameraOffsetMetres": 0.000473
     },
     {
       "checkpoint": "chapter-lantern-side-wall-high",
@@ -105,7 +107,25 @@
         "simulationTick": 1,
         "luma8Mean": 15.57,
         "pngSha256": "d9ccbc4fb5432ee6976b8593844790712264b43d6a9e8b72df7899eb35b1dc4b"
-      }
+      },
+      "horizontalCameraOffsetMetres": 0.0
     }
-  ]
+  ],
+  "campaignReplay": {
+    "seed": "original schema-1 ForestEndpoint",
+    "seedSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "checksPassed": 39,
+    "checksFailed": 0,
+    "receiptSha256": "1e213c723dce1288dcd1913026d7b2c5ae74abdfcefb95c8e06dcb5bbb243c6e",
+    "coverage": "Hidden Windows Debug campaign. Load lookout, approach via south door, hearth conversation, return routes and saved trades."
+  },
+  "debugExecutable": {
+    "sha256": "fb1209ced2c789c81395fb885bad0466a409a0b2158912c9b80aecfdf019c08b",
+    "stamp": "g:b67cf6f2885f14de8e20241f76533419928b56bd;i:a4e58fa9d6f3c7dad91a058df85ea32ba901deb80b0ec977e20292b03a1fd981;c:D;s:D"
+  },
+  "releaseExecutable": {
+    "sha256": "d6365ae24e7fa4d6690fe701f91896d9aad4d20067621c43b5f41cef8ac52f4f",
+    "stamp": "g:dd9cd130ae97a48ccf4f93a38ed6b3c4fcb6245d;i:0645ad5a759e33126967bba0b8b53e3257856a32d4ec01476fdaae19448c3895;c:R;s:C"
+  },
+  "evidenceScope": "The Debug iteration produced the captures and replay. The final Release source also includes the vertical-overlap refinement covered by the input-driven seated-Kit host regression. This session had no connected Android device."
 }

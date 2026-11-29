@@ -25,6 +25,8 @@ Inspection of the packaged Kit turn model and all five resident GLBs found 24 jo
 
 ### Arrival staging
 
+Kit's grounded body now takes part in the player movement sweep. A fixed-step test restored the seated tavern checkpoint, walked straight into Kit, stopped at contact and started his conversation. On Windows the original 1.7 lookout autosave loaded onto its original dirt surface. The scripted RT replay reached the staffed hearth through the south door and passed all 39 checks, including return visits and saved trades. Physical Android replay and owner review of these changes remain open.
+
 The first follow-up extends the continuous stone surface through the lookout gate, rounds the village lanes and opens both courses of the low wall at the market. The exterior moon now gains strength as the player emerges from the shaft, and the reward lantern emits more light as the hand rises. Three matched Windows RT views show the forest gate, square and raised lantern. The gate approach is visible, while several frontages still read as dark blank walls. The next frontage pass should use these views and a walk from the stalls to the tavern. [Player views](../../evidence/2026-11-29-bellwether-arrival-readability/player-views.jpg) · [Capture receipt](../../evidence/2026-11-29-bellwether-arrival-readability/receipt.json)
 
 - Keep the same night, road, skyline and unwalled Bellwether visible from 1.7. Arrive southeast from the lookout without crossing the river. The silent player retains the camera; no forced cinematic shots.
