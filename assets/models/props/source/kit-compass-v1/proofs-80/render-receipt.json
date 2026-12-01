@@ -1,0 +1,54 @@
+{
+  "sourceBlend": "C:\\Dev\\playtests\\horde-bellwether-current\\compass-authoring\\portable-spherical-compass-v1.blend",
+  "sourceBlendSha256": "ae2f413f990579818c55b1f5917f473fb5a9ad3b775af873feecc19ed4684d2b",
+  "fixedCamera": {
+    "position": [
+      0.012000000104308128,
+      0.019999999552965164,
+      -0.1599999964237213
+    ],
+    "target": [
+      0.0,
+      0.0010000000474974513,
+      0.0
+    ],
+    "orthographicScale": 0.12399999797344208
+  },
+  "stationaryObjects": [
+    "PortableSphericalCompass",
+    "CompassCage"
+  ],
+  "rotatedObject": "CompassBall_Rotatable",
+  "rotationAxis": "+Y",
+  "worldNorthAndForwardIndex": "-Z",
+  "frameCount": 4,
+  "resolution": 80,
+  "transparent": true,
+  "renderer": "Blender Cycles CPU headless fixed-camera proof",
+  "files": [
+    {
+      "name": "compass-north-80.png",
+      "headingDegrees": 0.0,
+      "sha256": "e30d4fd9f2ed09cf6f2de913be08a8121702963960030da987ea1b363fc61d2c",
+      "bytes": 11828
+    },
+    {
+      "name": "compass-east-80.png",
+      "headingDegrees": 90.0,
+      "sha256": "3aebac3ff60e2a2cd2b35f4fc462084ae0686ca7b8ce80b5c57308179fad3bc0",
+      "bytes": 11810
+    },
+    {
+      "name": "compass-south-80.png",
+      "headingDegrees": 180.0,
+      "sha256": "8e19548a7080682b867d3c51533dfbf6c2db6970c802441f93180f1e817e027e",
+      "bytes": 11811
+    },
+    {
+      "name": "compass-west-80.png",
+      "headingDegrees": 270.0,
+      "sha256": "fbdd987f5c9c5aa3d6efc4feca77412626272f4fab609926dfea42cbae10f992",
+      "bytes": 11936
+    }
+  ]
+}

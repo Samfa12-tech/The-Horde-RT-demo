@@ -1,0 +1,51 @@
+{
+  "asset": "portable-spherical-compass-v1",
+  "status": "source/model/preview authoring only; not admitted to a runtime",
+  "authoring": "Original offline Blender geometry; no provider, external asset, texture, or paid generation",
+  "blender": "5.2.0 LTS",
+  "recipeSha256": "db1ce4990b27db33fc919431338f504962525dedb8b1af1cde5e0dd08343fdf9",
+  "blendSha256": "ae2f413f990579818c55b1f5917f473fb5a9ad3b775af873feecc19ed4684d2b",
+  "glbSha256": "349e96ef678da291354f35525c3fda8375fa70ce9c2a308d694eb6a54c712644",
+  "manifestSha256": "5b011f2a8d285ac8d2e686769b510a337ef32da2b5178b92ce5905c2faecda8b",
+  "triangles": {
+    "CompassCage": 2622,
+    "CompassBall_Rotatable": 2472
+  },
+  "vertices": {
+    "CompassCage": 1331,
+    "CompassBall_Rotatable": 1284
+  },
+  "boundsMetres": [
+    [
+      -0.04739999771118164,
+      -0.0551999993622303,
+      -0.04690000042319298
+    ],
+    [
+      0.04739999771118164,
+      0.0628499984741211,
+      0.04186519607901573
+    ]
+  ],
+  "ballEnvelopeRadiusMetres": 0.039534920451742304,
+  "cageInnerRadiusMetres": 0.041499999999999995,
+  "rotationalClearanceMetres": 0.0019650795482576908,
+  "coordinateContract": {
+    "up": "+Y",
+    "worldNorth": "-Z",
+    "playerFacingAtRest": "-Z",
+    "ballRotationAxis": "+Y",
+    "headingQuarterTurns": {
+      "N": 0,
+      "E": 1,
+      "S": 2,
+      "W": 3
+    }
+  },
+  "materials": [
+    "CompassAgedBrass",
+    "CompassBluedSteel",
+    "CompassNorthVermilion",
+    "CompassIvoryMark"
+  ]
+}

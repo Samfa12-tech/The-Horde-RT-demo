@@ -1,0 +1,83 @@
+{
+  "valid": true,
+  "glbSha256": "349e96ef678da291354f35525c3fda8375fa70ce9c2a308d694eb6a54c712644",
+  "nodes": [
+    "PortableSphericalCompass",
+    "CompassCage",
+    "CompassBall_Rotatable"
+  ],
+  "rawBounds": [
+    [
+      -0.04739999771118164,
+      -0.0551999993622303,
+      -0.04690000042319298
+    ],
+    [
+      0.04739999771118164,
+      0.0628499984741211,
+      0.04186519607901573
+    ]
+  ],
+  "rawTopLoopMaxY": 0.0628499984741211,
+  "rawMaxZ": 0.04186519607901573,
+  "vermilionNorthMinZ": -0.03500000014901161,
+  "vermilionCentroid": [
+    0.0,
+    0.008174999617040157,
+    -0.028200001223012805
+  ],
+  "triangles": 5094,
+  "uploadedVertices": 6428,
+  "materials": [
+    "CompassBluedSteel",
+    "CompassAgedBrass",
+    "CompassNorthVermilion",
+    "CompassIvoryMark"
+  ],
+  "proofs": {
+    "56": [
+      {
+        "heading": "north",
+        "sha256": "00124dc6ff2ed832716663f25f6d335c825f1fa6978e55dbe3e01daa7692358c",
+        "bytes": 6719
+      },
+      {
+        "heading": "east",
+        "sha256": "3e447ba3eeecda2cb60d2d86352f1cd33f58ef5c86d8ab1357478adcd5ac73cb",
+        "bytes": 6720
+      },
+      {
+        "heading": "south",
+        "sha256": "8bb47d6bb8edd964299a513f06ea6b6f89f5176b2c90f85b3ce66107d0084d71",
+        "bytes": 6680
+      },
+      {
+        "heading": "west",
+        "sha256": "d85cb6932c3673b19b613b972409a06f132b5d23065af4174a4f54a780399cbc",
+        "bytes": 6721
+      }
+    ],
+    "80": [
+      {
+        "heading": "north",
+        "sha256": "e30d4fd9f2ed09cf6f2de913be08a8121702963960030da987ea1b363fc61d2c",
+        "bytes": 11828
+      },
+      {
+        "heading": "east",
+        "sha256": "3aebac3ff60e2a2cd2b35f4fc462084ae0686ca7b8ce80b5c57308179fad3bc0",
+        "bytes": 11810
+      },
+      {
+        "heading": "south",
+        "sha256": "8e19548a7080682b867d3c51533dfbf6c2db6970c802441f93180f1e817e027e",
+        "bytes": 11811
+      },
+      {
+        "heading": "west",
+        "sha256": "fbdd987f5c9c5aa3d6efc4feca77412626272f4fab609926dfea42cbae10f992",
+        "bytes": 11936
+      }
+    ]
+  }
+}

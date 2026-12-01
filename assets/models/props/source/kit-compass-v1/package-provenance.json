@@ -1,0 +1,51 @@
+{
+  "asset": "portable-spherical-compass-v1",
+  "status": "validated static source and fixed-camera preview package; not runtime-admitted",
+  "licence": "Original Horde-owned offline Blender geometry; no external asset, texture, provider, or paid generation",
+  "coordinateContract": {
+    "up": "+Y",
+    "worldNorth": "-Z",
+    "playerFacingAndForwardIndexAtRest": "-Z",
+    "ballRotationAxis": "+Y",
+    "headingQuarterTurns": {
+      "N": 0,
+      "E": 1,
+      "S": 2,
+      "W": 3
+    }
+  },
+  "model": {
+    "blendSha256": "ae2f413f990579818c55b1f5917f473fb5a9ad3b775af873feecc19ed4684d2b",
+    "glbSha256": "349e96ef678da291354f35525c3fda8375fa70ce9c2a308d694eb6a54c712644",
+    "manifestSha256": "5b011f2a8d285ac8d2e686769b510a337ef32da2b5178b92ce5905c2faecda8b",
+    "authoringReceiptSha256": "c715ba955a0a78747c22f1771cbb690a281d7028f045827c03df820a54b47adf",
+    "readmeSha256": "2fb70a5633412a796ecad989e57095791efea066f88f16a9335cf73b11a4b333"
+  },
+  "recipes": {
+    "author_portable_compass.py": "db1ce4990b27db33fc919431338f504962525dedb8b1af1cde5e0dd08343fdf9",
+    "render_compass_atlas.py": "025faa1db04c1a3b9b28e34ba0f006319810ccb4c9fedb144671d889278e6a31",
+    "validate_compass_package.py": "576511f96650b06d8f1c11e0baf0ccb7ec4fb6db645a0fa92cbaf97811421623",
+    "compose_proof_sheets.py": "a18ff6e9995e55b2056838ed2c7515ca75f5447375e7454df23846431a5444dc"
+  },
+  "validation": {
+    "gltfTransformAndGltfpack": true,
+    "coordinateAndNodeValidation": true,
+    "rawTopLoopMaxY": 0.0628499984741211,
+    "rawMaxZ": 0.04186519607901573,
+    "vermilionNorthMinZ": -0.03500000014901161,
+    "coordinateValidationSha256": "21af02673e7937de3de205ec90477bddf490e0cde03217d001f27ff6b12d67aa",
+    "gltfTransformReportSha256": "97f47123694746813bda73082038c5d50cb37fb1c3c07109226753d959121b4c",
+    "gltfpackReportSha256": "3fb8a954faf960d745135be635607dad9d703e617594717e963f93708c39cf8a",
+    "gltfTransformRawReportSha256": "79a0abe1d11948bd64be00b8129d1616bcd04afce058dcc3dda03ad63f1136d8"
+  },
+  "proofs": {
+    "fixedCameraAndStationaryCage": true,
+    "cyclesCpuThreads": 2,
+    "transparent": true,
+    "renderReceipt56Sha256": "a44341bf6283940757adf17fac0a00827d165c25b347ab6af6586f766a85d8f6",
+    "renderReceipt80Sha256": "74c3ce875483327f5bc6e43f89cbbc6548e5de16f1e8f3c76699b9fd3e206f08",
+    "darkContact56Sha256": "0633996999e7bcfdf535dd250bf7ef08db15dc80dbb6287a8505ea7a0a791844",
+    "darkContact80Sha256": "21b16a34accb70261395c61f237bdb7aa0e5d17198bea4ddc3255aaa964cb857"
+  },
+  "evidenceBoundary": "Static GLB inspection, coordinate validation, gltfpack parse, and CPU preview readability only. No engine import, GPU presentation, collision, animation integration, or runtime acceptance claimed."
+}
