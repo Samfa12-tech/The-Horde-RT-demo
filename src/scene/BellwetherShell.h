@@ -34,6 +34,7 @@
 #include "../../assets/models/world/source/bellwether-route-joins-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-house-frontages-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-market-stalls-v1/geometry.generated.h"
+#include "../../assets/models/world/source/bellwether-tavern-frontage-v1/geometry.generated.h"
 #include <filesystem>
 
 namespace horde::scene {
@@ -53,7 +54,8 @@ inline constexpr std::size_t kBellwetherSolidTriangles=
     gameplay::bellwether::kChurchRecordStationTriangles+gameplay::bellwether::kHouseBLedgerSolidTriangles+
     gameplay::bellwether::kWorkingSquareSolidTriangles+gameplay::bellwether::kFootwayJunctionSolidTriangles+
     gameplay::bellwether::kFootwayLampSolidTriangles-gameplay::bellwether::kRouteJoinsSolidRemoved+
-    gameplay::bellwether::kHouseFrontageSolidTriangles+gameplay::bellwether::kMarketStallsSolidTriangles;
+    gameplay::bellwether::kHouseFrontageSolidTriangles+gameplay::bellwether::kMarketStallsSolidTriangles+
+    gameplay::bellwether::kTavernFrontageSolidTriangles;
 inline constexpr std::size_t kWaysideCoverTriangles=24;
 inline constexpr std::size_t kWaysideRegisterTriangles=48;
 inline constexpr std::size_t kBellwetherGroundTriangles=

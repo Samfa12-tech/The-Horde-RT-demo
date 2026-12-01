@@ -425,6 +425,14 @@ int main(int argc,char** argv) {
             const auto clearFrontage=[&](BellwetherStation from, BellwetherStation to, float y) {
                 return support->NonWalkableVolumeClear(from.x,from.z,to.x,to.z,y-.02f,y+.02f,.025f);
             };
+            // Look across the yard from inside B01, then back through the far
+            // end of the open bay. The wall still carries its head and sill.
+            check(clearFrontage({90.93f,117.95f},{90.93f,119.72f},-6.60f) &&
+                  clearFrontage({93.58f,119.72f},{93.58f,117.95f},-6.60f) &&
+                  !clearFrontage({90.04f,118.30f},{90.04f,119.72f},-6.60f) &&
+                  !clearFrontage({92.30f,118.35f},{92.30f,119.72f},-7.98f) &&
+                  !clearFrontage({92.30f,118.35f},{92.30f,119.72f},-5.58f),
+                  "the taproom bay opens through both masonry faces above its table and below its lintel");
             check(clearFrontage({35.55f,89.8f},{35.55f,91.f},-4.56f) &&
                   !clearFrontage({33.75f,89.8f},{33.75f,91.f},-4.56f),
                   "the B04 north window opens through both stone faces with a solid adjacent wall");

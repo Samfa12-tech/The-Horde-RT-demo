@@ -98,7 +98,7 @@ inline constexpr bool DevelopmentCheckpointRequiresAuthoredChapter(
         checkpoint.bellwetherStations!=0 || checkpoint.bellwetherStaffedView!=BellwetherStaffedView::None;
 }
 
-inline constexpr std::array<DevelopmentCheckpoint, 154u> kDevelopmentCheckpoints{{
+inline constexpr std::array<DevelopmentCheckpoint, 155u> kDevelopmentCheckpoints{{
     {.id=234,.name="attack-ring-yellow-windup",.baseShowcaseCheckpointId=12,
      .cameraX=-3.4f,.cameraZ=-15.2f,.yaw=-1.57079632679f,.pitch=-.05f,.combatFeedbackCapture=1u},
     {.id=235,.name="attack-ring-yellow-contact",.baseShowcaseCheckpointId=12,
@@ -278,6 +278,11 @@ inline constexpr std::array<DevelopmentCheckpoint, 154u> kDevelopmentCheckpoints
      .cameraZ=traversal::kBellwetherTavernRoute[traversal::kBellwetherSouthDoorStation+1].z,
      .yaw=2.43f,.pitch=.08f,.stagesRescueExterior=true,.exteriorRouteStation=7u,
      .keeperDeathFixedTicks=240u,.bellwetherStations=traversal::kBellwetherSouthDoorStation+2},
+    // Walking-height B01 taproom view aimed between the adjacent south windows.
+    {.id=359,.name="bellwether-tavern-south-windows",.baseShowcaseCheckpointId=11,
+     .cameraX=84.95f,.cameraZ=115.80f,.yaw=2.13f,.pitch=.08f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherTavernRoute.size()},
     {.id=339,.name="bellwether-south-door-closed",.baseShowcaseCheckpointId=11,
      .cameraX=82.3f,.cameraZ=120.93f,.yaw=0.f,.pitch=.05f,.stagesRescueExterior=true,.exteriorRouteStation=7u,
      .keeperDeathFixedTicks=240u,.bellwetherStations=traversal::kBellwetherTavernRoute.size(),.bellwetherSitTicks=120u,

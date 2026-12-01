@@ -16,6 +16,7 @@
 #include "../../../assets/models/world/source/bellwether-working-square-v1/geometry.generated.h"
 #include "../../../assets/models/world/source/bellwether-footway-lamp-v1/geometry.generated.h"
 #include "../../../assets/models/world/source/bellwether-house-frontages-v1/geometry.generated.h"
+#include "../../../assets/models/world/source/bellwether-tavern-frontage-v1/geometry.generated.h"
 
 namespace horde::gameplay::effects
 {
@@ -43,6 +44,8 @@ inline constexpr std::uint32_t kFootwayLampEmitterId=0x4246574cu;
 inline constexpr std::size_t kFootwayLampRosterIndex=14;
 inline constexpr std::uint32_t kGardenWashLampEmitterId=0x4230334cu;
 inline constexpr std::size_t kGardenWashLampRosterIndex=15;
+inline constexpr std::uint32_t kTavernWindowLampEmitterId=0x4230574cu;
+inline constexpr std::size_t kTavernWindowLampRosterIndex=16;
 // The B01 west-wall recess spans x=79.72 to 80.85 and opens east.
 // Both anchors sit inside the masonry mouth, over the imported tavern floor.
 inline constexpr std::array<float,3> kBellwetherHearthFlame{{80.62f,-8.53f,109.90f}};
@@ -297,6 +300,22 @@ inline FireEmitterState MakeGardenWashLampEmitter()
 inline FireEmitterFixedStepInput GardenWashLampFireInput()
 {
     return BellwetherFireInput(bellwether::kGardenWashLampFlame,bellwether::kGardenWashLampLight,1.f);
+}
+
+inline FireEmitterState MakeTavernWindowLampEmitter()
+{
+    auto emitter=MakeBellwetherOilLamp(kTavernWindowLampEmitterId,0x53494c4cu);
+    emitter.colourTemperatureKelvin=2075.f;
+    emitter.radius=.041f;
+    emitter.coreRadius=.017f;
+    emitter.height=.14f;
+    emitter.authoredStrengthScale=1.8f;
+    return emitter;
+}
+
+inline FireEmitterFixedStepInput TavernWindowLampFireInput()
+{
+    return BellwetherFireInput(bellwether::kTavernWindowLampFlame,bellwether::kTavernWindowLampLight,1.f);
 }
 
 inline constexpr std::size_t SelectBellwetherExteriorLamp(float x, float z) noexcept

@@ -1,0 +1,214 @@
+{
+  "feature": "B01 paired casement and open east taproom work window",
+  "originalTownSha256": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+  "parentCommit": "854f405e",
+  "generatedIntermediate": {
+    "bellwether-tavern-frontage-v1.glb": "ade6797979e556358e224a15dd27381021a9171322777a0c813e6e1bda5e9df1",
+    "bellwether-tavern-frontage-v1.objects.audit.glb": "6ab42fe13de475bd92ac8e7fbfa23e0679a5514328241e926e97b7d7738942b2"
+  },
+  "tavernSurveySha256": "ea61d89fcf753652b4e7ea4d7833988a5895eca9c1d6e21ed7fb3d91c2ee1585",
+  "shellSurveySha256": "a93c72970511f41a783c12fcce986b78d9ddf4fc8f38d1a036edf767cad07b85",
+  "runtimeTownSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+  "removedSolidTriangles": 12,
+  "addedSolidTriangles": 2252,
+  "netSolidTriangles": 2240,
+  "townVertices": 121983,
+  "townTriangles": 56866,
+  "townPrimitives": 7,
+  "throughSight": [
+    {
+      "point": [
+        86.64,
+        -6.55955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        87.9,
+        -6.55955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        91.0,
+        -6.80955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        92.25,
+        -6.80955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        93.5,
+        -6.80955078125
+      ],
+      "clear": true
+    }
+  ],
+  "solidRayWitnesses": [
+    {
+      "point": [
+        92.25,
+        -5.61955078125
+      ],
+      "solid": true
+    },
+    {
+      "point": [
+        92.25,
+        -7.95955078125
+      ],
+      "solid": true
+    }
+  ],
+  "doorClearRays": [
+    {
+      "point": [
+        81.34,
+        -8.38955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        82.3,
+        -8.38955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        83.26,
+        -8.38955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        81.34,
+        -8.02955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        82.3,
+        -8.02955078125
+      ],
+      "clear": true
+    },
+    {
+      "point": [
+        83.26,
+        -8.02955078125
+      ],
+      "clear": true
+    }
+  ],
+  "replacementWallAudit": {
+    "triangles": 64,
+    "uniqueEdges": 96,
+    "opposingDirectedEdges": true,
+    "signedVolumeCubicMetres": 50.96578626285074,
+    "outwardPlaneTriangles": {
+      "inside -Z": 16,
+      "outside +Z": 16,
+      "bottom -Y": 6,
+      "top +Y": 6,
+      "west -X": 6,
+      "east +X": 6,
+      "opening sill +Y": 2,
+      "opening head -Y": 2,
+      "opening west +X": 2,
+      "opening east -X": 2
+    }
+  },
+  "exportedComponentAudit": {
+    "objectsChecked": 74,
+    "allClosedOutward": true,
+    "triangles": 2252,
+    "minimumObjectVolume": 2.529326479372993e-05,
+    "materialSummary": {
+      "HordeTownStone": {
+        "objects": 2,
+        "triangles": 92,
+        "signedVolumeCubicMetres": 51.13539863602641
+      },
+      "HordeTavernTimber": {
+        "objects": 51,
+        "triangles": 1316,
+        "signedVolumeCubicMetres": 3.9361744592711685
+      },
+      "HordeHearthChar": {
+        "objects": 7,
+        "triangles": 188,
+        "signedVolumeCubicMetres": 0.0037070559436674978
+      },
+      "HordePrivyLinen": {
+        "objects": 11,
+        "triangles": 308,
+        "signedVolumeCubicMetres": 3.6066314980825402
+      },
+      "HordeTownRoofClay": {
+        "objects": 3,
+        "triangles": 348,
+        "signedVolumeCubicMetres": 0.017395578199219722
+      }
+    }
+  },
+  "materialSignedVolumeChange": {
+    "HordeHearthChar": {
+      "beforeCubicMetres": 1.9545905832981403,
+      "afterCubicMetres": 1.9582976386036357,
+      "deltaCubicMetres": 0.0037070553054954214
+    },
+    "HordePrivyLinen": {
+      "beforeCubicMetres": 0.2897868361646232,
+      "afterCubicMetres": 3.896418334247123,
+      "deltaCubicMetres": 3.6066314980825
+    },
+    "HordeTavernTimber": {
+      "beforeCubicMetres": 95.19884528970567,
+      "afterCubicMetres": 99.13501974897515,
+      "deltaCubicMetres": 3.9361744592694805
+    },
+    "HordeTownRoofClay": {
+      "beforeCubicMetres": 2769.200221210593,
+      "afterCubicMetres": 2769.217616703847,
+      "deltaCubicMetres": 0.017395493253843597
+    },
+    "HordeTownStone": {
+      "beforeCubicMetres": 17618.36303844735,
+      "afterCubicMetres": 17615.890864813213,
+      "deltaCubicMetres": -2.4721736341380165
+    },
+    "HordeVillageRoofTiles": {
+      "beforeCubicMetres": 198.0695297617855,
+      "afterCubicMetres": 198.0695297617855,
+      "deltaCubicMetres": 0.0
+    }
+  },
+  "combinedMeshAudit": {
+    "triangles": 56866,
+    "degenerateTriangles": 0,
+    "signedVolumeCubicMetres": 20688.16774700067
+  },
+  "normals": "Recalculated manifold wall normals plus Blender 5.2 export normals and tangents",
+  "recipeSha256": "0f651554e6dfcda3b1ea5d4e3a6b461ee4f32c0773f6acc2a16b6c79bd7b580b",
+  "blender": "5.2.0 LTS",
+  "files": {
+    "bellwether-tavern-frontage-v1.blend": "4de6d60a7daed86b08a66f8b37578c4133c1c788ce5577eead16d6079594df6a",
+    "bellwether-tavern-v1.glb": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+    "asset.manifest.json": "a85291b50ccc841000d44f62fe586b12ee0d4db001fbc99076ee83f01a3efe44",
+    "layout.json": "57933c32b8c96b223fc5b18c675aa83e0b0ba325f57f89037d17611c68f2717e",
+    "geometry.generated.h": "5d7727a611df3eea797915f31d9f9413e4db0f33a112d67f0d199623a6304516",
+    "README.md": "f8fe95664d5fda94c1a0d640448255a5164ebe8e5af917f08a3140c9be0de0c4"
+  }
+}
