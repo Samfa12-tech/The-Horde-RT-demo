@@ -36,3 +36,5 @@ Reuse the configured build directory for each active profile and read runtime as
 ## Skills and delegation
 
 Keep guidance model-neutral: the caller chooses model and reasoning effort. Use skills only when their stated task matches. Delegate independent, bounded work when useful and available, with clear ownership and an integration check; no fixed agent roster or mandatory multi-agent ceremony. Add a repository skill only for a demonstrated recurring workflow, with a short, specific trigger and on-demand references rather than another copy of these instructions.
+
+For Luna or Sol subagents, use the latest generation of the selected family. As of 1 December 2026 these are `gpt-6-luna` and `gpt-6.2-sol`. Keep the caller’s chosen reasoning effort.
