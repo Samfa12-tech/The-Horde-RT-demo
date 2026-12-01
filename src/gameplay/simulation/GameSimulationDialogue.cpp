@@ -853,6 +853,27 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
             std::hypot(playerX_-basin.x,playerZ_-basin.z)<=3.f;
     };
     bindCompanion();
+    const auto tryKitCompassHandoff=[&](const dialogue::Context& context,
+                                        const dialogue::CompanionSnapshot& companion) {
+        if(kitCompassOwned_ || !terrain || !context.companionSource || !companion.grounded ||
+           input.paused || !context.alive || context.traversing || context.combat ||
+           chapterDialogue_.State().line!=Line::None ||
+           chapterDialogue_.ExportProgress().continuationCount!=0)return;
+        const bool atHearth=context.tavernInReach && context.kitSeated;
+        const bool onRoad=!atHearth && context.roadInReach &&
+            companion.bellwetherArrival>=BellwetherArrivalStage::ProtectiveApproach;
+        const bool immediateRoad=onRoad &&
+            companion.bellwetherStation<=traversal::kBellwetherAnkleStation+2;
+        const std::array<float,3> kitVoice{context.companionSource->x,context.companionSource->y,
+                                           context.companionSource->z};
+        const float handoffReach=atHearth?2.65f:1.75f;
+        if((atHearth || immediateRoad) &&
+           ChapterTargetInReach(context,kitVoice,handoffReach,-1.f)) {
+            kitCompassOwned_=true;
+            kitCompassHandoffNoticeSeconds_=3.0f;
+        }
+    };
+    tryKitCompassHandoff(c,chapterCompanion_.State());
     chapterDialogue_.Step(seconds,c);
     const bool guidePending=config_.healingFlask1_7 && chapterDialogue_.BasinGuidePending();
     const bool readyToLead=chapterDialogue_.State().line!=Line::ReunionProof &&
@@ -881,18 +902,7 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
     }
     chapterDialogue_.RefreshCompanionSpatial(ChapterInteractionContext(input.paused));
     const auto& speech=chapterDialogue_.State();
-    if(!kitCompassOwned_ && terrain && c.companionSource && kit.grounded &&
-       !input.paused && c.alive && !c.traversing && !c.combat &&
-       speech.line==Line::None && chapterDialogue_.ExportProgress().continuationCount==0) {
-        const bool atHearth=c.tavernInReach && c.kitSeated;
-        const bool onRoad=!atHearth && c.roadInReach &&
-            kit.bellwetherArrival>=BellwetherArrivalStage::ProtectiveApproach;
-        const std::array<float,3> kitVoice{c.companionSource->x,c.companionSource->y,c.companionSource->z};
-        if((atHearth || onRoad) && ChapterTargetInReach(c,kitVoice,2.65f,.65f)) {
-            kitCompassOwned_=true;
-            kitCompassHandoffNoticeSeconds_=3.0f;
-        }
-    }
+    tryKitCompassHandoff(c,kit);
     const auto lanternPosition=speech.line==Line::TavernIntroduce || IsTavernLanternLine(speech.line)?
         HeldRewardLanternSource():std::nullopt;
     const bool seated=kit.motion.mode==CompanionMotionMode::Sitting ||

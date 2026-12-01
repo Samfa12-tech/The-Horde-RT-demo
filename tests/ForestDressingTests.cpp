@@ -1542,13 +1542,31 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     };
     const auto walkTo=[&](gameplay::traversal::BellwetherStation station) {
         const auto [x,z]=station;
+        const auto [ankleX,ankleZ]=route[gameplay::traversal::kBellwetherAnkleStation];
+        const bool ankleApproach=stayAtIncident && x==ankleX && z==ankleZ;
         for(unsigned tick=0;tick<1200;++tick) {
             const auto& current=game.Snapshot();
             const float dx=x-current.playerX,dz=z-current.playerZ;
             if(std::hypot(dx,dz)<.15f)return true;
-            input.yawRadians=std::atan2(dx,-dz);
+            const bool assessmentHold=ankleApproach &&
+                ((current.chapterCompanion.bellwetherArrival==Stage::OnRoad &&
+                  std::hypot(current.playerX-current.chapterCompanion.x,
+                             current.playerZ-current.chapterCompanion.z)<1.8f) ||
+                 current.chapterCompanion.bellwetherArrival==Stage::AnkleAssessment ||
+                 (current.chapterCompanion.bellwetherArrival==Stage::ProtectiveApproach &&
+                  current.chapterCompanion.bellwetherStation==gameplay::traversal::kBellwetherAnkleStation+1));
+            if(assessmentHold) {
+                input.moveForward=0;input.runHeld=false;
+                input.yawRadians=std::atan2(current.chapterCompanion.x-current.playerX,
+                    current.playerZ-current.chapterCompanion.z);
+            } else input.yawRadians=std::atan2(dx,-dz);
             step();
             const auto& next=game.Snapshot();
+            if(ankleApproach && (assessmentHold ||
+                next.chapterCompanion.bellwetherArrival==Stage::AnkleAssessment)) {
+                input.moveForward=0;input.runHeld=false;
+                return true;
+            }
             if(next.worldRoute.blocked || !next.playerGrounded)break;
         }
         std::cerr<<"Bellwether approach stopped at "<<game.Snapshot().playerX<<','<<game.Snapshot().playerZ
@@ -1572,7 +1590,12 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
         }
         if(stayAtIncident && i==gameplay::traversal::kBellwetherAnkleStation) {
             input.moveForward=0;
-            for(unsigned tick=0;tick<3600 && roadSpoken.size()<kRoadLines.size();++tick)step();
+            for(unsigned tick=0;tick<3600 && roadSpoken.size()<kRoadLines.size();++tick) {
+                const auto& current=game.Snapshot();
+                input.yawRadians=std::atan2(current.chapterCompanion.x-current.playerX,
+                    current.playerZ-current.chapterCompanion.z);
+                step();
+            }
             input.moveForward=1;
         }
         if(i==gameplay::traversal::kBellwetherSouthDoorStation) {
@@ -1665,8 +1688,16 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     for(const auto& mark:{kChairTurn,kChairApproach,kConversation}) {
         if(!walkTo({mark[0],mark[2]})) {Check(false,"the normal player motor reaches the staged seat and conversation");return;}
     }
-    input.moveForward=0;input.runHeld=false;input.yawRadians=1.2f;
-    for(unsigned tick=0;tick<5400 && game.Snapshot().chapterCompanion.bellwetherArrival!=Stage::Seated;++tick)step();
+    if(!walkTo({cp::kBellwetherCheckpointPosition.x,cp::kBellwetherCheckpointPosition.z})) {
+        Check(false,"the player explicitly approaches Kit's authored hearth handoff mark");return;
+    }
+    input.moveForward=0;input.runHeld=false;
+    for(unsigned tick=0;tick<5400 && game.Snapshot().chapterCompanion.bellwetherArrival!=Stage::Seated;++tick) {
+        const auto& current=game.Snapshot();
+        input.yawRadians=std::atan2(current.chapterCompanion.x-current.playerX,
+            current.playerZ-current.chapterCompanion.z);
+        step();
+    }
     const auto seated=game.Snapshot().chapterCompanion;
     if(seated.bellwetherArrival!=Stage::Seated)
         std::cerr<<"Kit arrival stopped at "<<seated.x<<','<<seated.y<<','<<seated.z<<" waypoint="<<seated.bellwetherStation
@@ -1680,6 +1711,12 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     Check(roadSpoken==expectedRoad && roadCaptionsMatchMotion,
           stayAtIncident ? "all three roadside captions follow contact, hold and departure on the actual Bellwether road"
                          : "overtaking the injury beat leaves the road quiet and Kit continues independently");
+    if(!(compassGrants==1 && compassNoticeSeen && compassGrantQuietAndNear && compassNoticePauseFrozen &&
+          (stayAtIncident ? compassGrantAtRoad && !compassGrantAtHearth : !compassGrantAtRoad && compassGrantAtHearth)))
+        std::cerr<<"COMPASS_SUMMARY stay="<<stayAtIncident<<" grants="<<compassGrants
+                 <<" road="<<compassGrantAtRoad<<" hearth="<<compassGrantAtHearth
+                 <<" quiet="<<compassGrantQuietAndNear<<" notice="<<compassNoticeSeen
+                 <<" paused="<<compassNoticePauseFrozen<<'\n';
     Check(compassGrants==1 && compassNoticeSeen && compassGrantQuietAndNear && compassNoticePauseFrozen &&
           (stayAtIncident ? compassGrantAtRoad && !compassGrantAtHearth : !compassGrantAtRoad && compassGrantAtHearth),
           stayAtIncident ? "Kit hands over the compass once in a quiet close roadside gap and freezes its notice while paused"
@@ -1703,6 +1740,17 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
           game.LatestCampaignBoundary() && game.LatestCampaignBoundary()->dialogue.hearthLinesResolved==3,
           "the real route delivers all three hearth captions in order and records the completed sequence");
     for(unsigned tick=0;tick<120 && game.Snapshot().chapterDialogue.line!=Line::None;++tick)step();
+    if(!game.Snapshot().kitCompassOwned) {
+        const auto& final=game.Snapshot();
+        const auto& finalKit=final.chapterCompanion;
+        const float dx=finalKit.x-final.playerX,dz=finalKit.z-final.playerZ;
+        const float distance=std::hypot(dx,dz);
+        const float facing=std::sin(input.yawRadians)*dx-std::cos(input.yawRadians)*dz;
+        std::cerr<<"COMPASS_FINAL owner="<<final.kitCompassOwned<<" stage="<<unsigned(finalKit.bellwetherArrival)
+                 <<" line="<<unsigned(final.chapterDialogue.line)<<" player="<<final.playerX<<','<<final.playerSupportWorldY<<','<<final.playerZ
+                 <<" kit="<<finalKit.x<<','<<finalKit.y<<','<<finalKit.z<<" dist="<<distance
+                 <<" yaw="<<input.yawRadians<<" facing="<<facing<<" threshold="<<.65f*distance<<'\n';
+    }
     const auto compassSave=game.LatestCampaignBoundary();
     Check(compassSave && compassSave->kitCompassOwned && compassSave->schema>=cp::kKitCompassSchema,
           "a received compass is included in the next authored tavern save");
@@ -1713,17 +1761,53 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
         Check(loadToken && restoredGame.CommitCampaignRestore(*loadToken,
             {loadToken->worldGeneration,compassSave->zone},terrain,input),
             "a compass-owned tavern checkpoint reloads through the normal campaign transaction");
+        // A campaign restore consumes the current publication and holds the
+        // first non-neutral tick. Resume at the saved view before turning to
+        // Kit, matching the platform load handshake.
+        input.paused=false;
+        input.moveForward=input.moveStrafe=0.f;input.runHeld=false;input.crouchHeld=false;
+        input.yawRadians=compassSave->yaw;input.pitchRadians=compassSave->pitch;
+        restoredGame.StepFixed(input);
+        input.yawRadians=std::atan2(restoredGame.Snapshot().chapterCompanion.x-restoredGame.Snapshot().playerX,
+            restoredGame.Snapshot().playerZ-restoredGame.Snapshot().chapterCompanion.z);
         restoredGame.StepFixed(input);
         Check(restoredGame.Snapshot().kitCompassOwned && !restoredGame.Snapshot().kitCompassHandoffNotice,
               "loading owned compass progress retains ownership without replaying the handoff notice");
 
         auto oldSettled=*compassSave;
-        oldSettled.schema=cp::kMillTallySchema;oldSettled.kitCompassOwned=false;
+        // Mirror the real archived schema-7 hearth save: the complete hearth
+        // exchange is settled and no speech is queued on load.
+        oldSettled.schema=cp::kTavernConversationSchema;
+        oldSettled.dialogue.tavernConversationLinesResolved=kTavernConversation.size();
+        oldSettled.kitCompassOwned=false;
+        input.yawRadians=oldSettled.yaw;input.pitchRadians=oldSettled.pitch;
         const auto oldToken=restoredGame.BeginCampaignRestore(oldSettled);
         Check(oldToken && restoredGame.CommitCampaignRestore(*oldToken,
             {oldToken->worldGeneration,oldSettled.zone},terrain,input),
             "an old settled tavern record remains loadable before compass migration");
         restoredGame.StepFixed(input);
+        input.yawRadians=std::atan2(restoredGame.Snapshot().chapterCompanion.x-restoredGame.Snapshot().playerX,
+            restoredGame.Snapshot().playerZ-restoredGame.Snapshot().chapterCompanion.z);
+        restoredGame.StepFixed(input);
+        if(!restoredGame.Snapshot().kitCompassOwned)
+            std::cerr<<"COMPASS_OLD_FAIL stage="<<unsigned(restoredGame.Snapshot().chapterCompanion.bellwetherArrival)
+                     <<" line="<<unsigned(restoredGame.Snapshot().chapterDialogue.line)
+                     <<" player="<<restoredGame.Snapshot().playerX<<','<<restoredGame.Snapshot().playerZ
+                     <<" sy="<<restoredGame.Snapshot().playerSupportWorldY
+                     <<" kit="<<restoredGame.Snapshot().chapterCompanion.x<<','<<restoredGame.Snapshot().chapterCompanion.z
+                     <<" yaw="<<input.yawRadians
+                     <<" clear="<<terrain->NonWalkableVolumeClear(
+                         restoredGame.Snapshot().playerX,restoredGame.Snapshot().playerZ,
+                         restoredGame.Snapshot().chapterCompanion.x,restoredGame.Snapshot().chapterCompanion.z,
+                         restoredGame.Snapshot().chapterCompanion.y+.4f,
+                         restoredGame.Snapshot().chapterCompanion.y+1.5f,.025f)
+                     <<" dirs="<<restoredGame.Snapshot().tavernDirectionsAvailable
+                     <<" exterior="<<restoredGame.Snapshot().rescue.exteriorSide
+                     <<" grounded="<<restoredGame.Snapshot().playerGrounded
+                     <<" hearth="<<restoredGame.Snapshot().chapterDialogue.hearthLinesResolved
+                     <<" conv="<<restoredGame.Snapshot().chapterDialogue.tavernConversationLinesResolved
+                     <<" mode="<<unsigned(restoredGame.Snapshot().chapterCompanion.motion.mode)
+                     <<'\n';
         Check(restoredGame.Snapshot().kitCompassOwned && restoredGame.Snapshot().kitCompassHandoffNotice,
               "an old settled hearth save grants the compass once on close approach");
 
