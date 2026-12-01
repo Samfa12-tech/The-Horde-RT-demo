@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kit_compass_handoff">Kit gives you his compass.</string>
     <string name="raise_lantern_touch_prompt">Tap the lantern icon to raise your lantern for Kit.</string>
     <string name="raise_lantern_keyboard_prompt">Select the lantern icon to raise your lantern for Kit.</string>
     <string name="raise_lantern_controller_prompt">Y: Raise your lantern for Kit.</string>

@@ -97,6 +97,8 @@ public final class ProbeBridge {
     public static native int getPlayerVitality();
     // Low 32 bits: current vitality; high 32 bits: maximum, from one simulation snapshot.
     public static native long getPlayerVitalityState();
+    /** One coherent publication: owned bit 0, handoff bit 1, sheet frame bits 2..7. */
+    public static native int getKitCompassState();
     public static native int getPlayerLifePhase();
     public static native int getFinaleEndingPhase();
     public static native float getKeeperRevealTitleOpacity();

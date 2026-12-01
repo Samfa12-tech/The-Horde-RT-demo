@@ -463,6 +463,8 @@ private:
     horde::gameplay::dialogue::CompanionRouteFixture chapterCompanion_{};
     std::uint64_t chapterSkipFloor_=0,chapterVisibleRaise_=0;
     bool chapterFirstExterior_=false;
+    bool kitCompassOwned_=false;
+    float kitCompassHandoffNoticeSeconds_=0.0f;
     bellwether::LocalReading openLocalReading_=bellwether::LocalReading::None;
     InputSnapshot lastInput_{};
 

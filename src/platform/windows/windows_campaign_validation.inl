@@ -2460,7 +2460,7 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                         campaign::storage::StoredCheckpoint saved;
                         if(!until([&] {
                             return campaign::storage::Read(gCampaignValidationDirectory,"slot-1-auto.hrd",saved).status==
-                                campaign::storage::Status::Read && saved.checkpoint.schema==campaign::kMillTallySchema &&
+                                campaign::storage::Status::Read && saved.checkpoint.schema>=campaign::kMillTallySchema &&
                                 saved.checkpoint.treasurePurse.millTally==progress &&
                                 saved.checkpoint.treasurePurse.coins==expectedCoins &&
                                 ctx.campaign->State().outcome==campaign::PlayOutcome::Succeeded;

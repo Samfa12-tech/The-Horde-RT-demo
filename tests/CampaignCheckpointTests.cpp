@@ -3,6 +3,7 @@
 #include "gameplay/DevelopmentCheckpointSimulation.h"
 #include "gameplay/traversal/ChapterTerrainMovement.h"
 #include "gameplay/SpatialAudio.h"
+#include "gameplay/items/KitCompass.h"
 #include "scene/ChapterTerrainSurface.h"
 #include "scene/assets/AssetManifest.h"
 #include <cmath>
@@ -62,7 +63,8 @@ bool SameRecord(const cp::Checkpoint& a,const cp::Checkpoint& b) {
         a.firstAscentCompleted==b.firstAscentCompleted && a.swordStowed==b.swordStowed &&
         a.lanternHigh==b.lanternHigh && a.torchDropX==b.torchDropX &&
         a.torchDropZ==b.torchDropZ && a.torchDropYaw==b.torchDropYaw &&
-        a.torchDropPitch==b.torchDropPitch && a.guards==b.guards && a.guardHealth==b.guardHealth && SameProgress(a.dialogue,b.dialogue);
+        a.torchDropPitch==b.torchDropPitch && a.guards==b.guards && a.guardHealth==b.guardHealth &&
+        a.kitCompassOwned==b.kitCompassOwned && SameProgress(a.dialogue,b.dialogue);
 }
 bool SameSession(const SimulationSnapshot& a,const SimulationSnapshot& b) {
     return a.tickIndex==b.tickIndex && a.worldRoute.generation==b.worldRoute.generation &&
@@ -72,6 +74,7 @@ bool SameSession(const SimulationSnapshot& a,const SimulationSnapshot& b) {
         a.playerAlive==b.playerAlive && a.rescue.generation==b.rescue.generation &&
         a.rescue.phase==b.rescue.phase && a.chapterDialogue.generation==b.chapterDialogue.generation &&
         a.chapterDialogue.line==b.chapterDialogue.line && a.chapterCompanion.generation==b.chapterCompanion.generation &&
+        a.kitCompassOwned==b.kitCompassOwned && a.kitCompassHandoffNotice==b.kitCompassHandoffNotice &&
         a.queuedEventCount==b.queuedEventCount && a.lastConsumedAttackSequence==b.lastConsumedAttackSequence &&
         a.lastConsumedToggleHeldLightPoseSequence==b.lastConsumedToggleHeldLightPoseSequence;
 }
@@ -388,6 +391,21 @@ namespace {
 // constructs full simulations; only the requested suite needs that stack.
 int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terrain) {
     std::string error;
+    constexpr float pi=3.14159265358979323846f;
+    Check(KitCompassFrame(0.0f)==0 && KitCompassFrame(2.0f*pi)==0,
+        "compass zero and one full turn keep the north tile");
+    Check(KitCompassFrame(pi*.5f)==16 && KitCompassFrame(pi)==32 &&
+          KitCompassFrame(-pi*.5f)==48,
+        "compass cardinal quarter turns use the surveyed clockwise tile order");
+    Check(KitCompassFrame(-.01f)==0 && KitCompassFrame(2.0f*pi-.01f)==0 &&
+          KitCompassFrame(.01f)==0 && KitCompassFrame(2.0f*pi+.01f)==0,
+        "compass remains continuous on both sides of the north wrap");
+    for(int tile=0;tile<64;++tile) {
+        const float centre=2.0f*pi*(static_cast<float>(tile)+.5f)/64.0f;
+        const int before=KitCompassFrame(centre-.01f), after=KitCompassFrame(centre+.01f);
+        const int delta=(after-before+64)%64;
+        Check(delta<=1 || delta>=63,"compass neighbouring angles do not jump across unrelated tiles");
+    }
     // Logical restoration and subsequent ordinary ticks, not a claim of a
     // naturally earned phone victory. A bypass never invents defeated guards.
     for(int a:{0,1,2})for(int b:{0,1,2}) {
@@ -641,7 +659,7 @@ int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terr
         auto dated=good;dated.schema=4;dated.savedAtUnixSeconds=1767225600;
         GameSimulation datedGame(ProductionGameSimulationConfig());
         Check(cp::Validate(dated) && Restore(datedGame,dated,terrain),"ordinary dated save restores without gated flask ownership");
-        auto bad=good;bad.schema=cp::kMillTallySchema+1;reject(bad);bad=good;bad.contentRevision=2;reject(bad);
+        auto bad=good;bad.schema=cp::kKitCompassSchema+1;reject(bad);bad=good;bad.contentRevision=2;reject(bad);
         bad=good;bad.id=static_cast<cp::CheckpointId>(9);reject(bad);
         bad=good;bad.zone=WorldZoneId::ForestApproach;reject(bad);
         for(int vitality:{0,4,-1}) {bad=good;bad.vitality=vitality;reject(bad);}
@@ -891,6 +909,17 @@ int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terr
             after.chapterDialogue.forestClueConsumed && after.chapterDialogue.forestVillageConsumed &&
             after.chapterCompanion.waypoint==kWorldRoutePoints.size() && !after.chapterCompanion.walking,
             "loaded endpoint neither replays completed speech nor sends Kit walking from the reunion");
+    }
+    {
+        auto legacy=Record();
+        Check(cp::Validate(legacy) && !legacy.kitCompassOwned,
+            "pre-compass checkpoints remain valid with ownership absent");
+        auto compass=Endpoint(*terrain);
+        compass.schema=cp::kKitCompassSchema;compass.kitCompassOwned=true;
+        compass.bellwetherAnkleAssessed=true;
+        Check(cp::Validate(compass),"schema22 compass ownership is valid after the completed ankle assessment");
+        auto invalid=compass;invalid.contentRevision=1;
+        Check(!cp::Validate(invalid),"compass ownership cannot appear before the Bellwether campaign facts");
     }
     for(bool upper:{false,true}) {
         auto c=Endpoint(*terrain);c.id=upper?cp::CheckpointId::SafeExit:cp::CheckpointId::LowerClaimed;

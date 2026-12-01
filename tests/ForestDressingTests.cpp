@@ -1380,6 +1380,9 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     bool ankleCuesMatchContact=true, anklePausedBeforeCue=false;
     unsigned hearthCues=0;
     bool hearthSourceCorrect=true, hearthStoppedForTalk=false;
+    unsigned compassGrants=0;
+    bool compassGrantAtRoad=false,compassGrantAtHearth=false;
+    bool compassGrantQuietAndNear=true,compassNoticeSeen=false,compassNoticePauseFrozen=false;
     unsigned riverWetFootsteps=0;
     bool riverSourcesOnSurface=true;
     bool stoneMovesOnlyAfterContact=true;
@@ -1397,9 +1400,29 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     const auto step=[&] {
         using horde::gameplay::dialogue::BellwetherRoadStoneWorldFromModel;
         const auto before=game.Snapshot().chapterCompanion;
+        const bool beforeCompassOwned=game.Snapshot().kitCompassOwned;
         const auto beforeKeeper = game.Snapshot().tavernKeeper;
         game.StepFixed(input);
         const auto& after=game.Snapshot();const auto& kit=after.chapterCompanion;
+        if(after.kitCompassHandoffNotice)compassNoticeSeen=true;
+        if(after.kitCompassOwned && !beforeCompassOwned) {
+            ++compassGrants;
+            const float kitDistance=std::hypot(after.playerX-kit.x,after.playerZ-kit.z);
+            compassGrantQuietAndNear &= after.chapterDialogue.line==Line::None && kitDistance<=2.70f;
+            if(kit.bellwetherArrival==Stage::ProtectiveApproach)compassGrantAtRoad=true;
+            if(kit.bellwetherArrival==Stage::Seated &&
+               std::hypot(after.playerX-cp::kBellwetherCheckpointPosition.x,
+                          after.playerZ-cp::kBellwetherCheckpointPosition.z)<=1.75f)
+                compassGrantAtHearth=true;
+            if(!compassNoticePauseFrozen) {
+                auto paused=input;paused.paused=true;
+                const bool noticeBefore=after.kitCompassHandoffNotice;
+                game.StepFixed(paused);
+                compassNoticePauseFrozen=noticeBefore &&
+                    game.Snapshot().kitCompassHandoffNotice && game.Snapshot().kitCompassOwned;
+                game.ClearEvents();
+            }
+        }
         if(const auto& keeper=after.tavernKeeper) {
             keeperAtDoor|=keeper->stage==TavernKeeperStage::AtDoor;
             if (keeper->stage == TavernKeeperStage::AtDoor && beforeKeeper &&
@@ -1657,6 +1680,10 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     Check(roadSpoken==expectedRoad && roadCaptionsMatchMotion,
           stayAtIncident ? "all three roadside captions follow contact, hold and departure on the actual Bellwether road"
                          : "overtaking the injury beat leaves the road quiet and Kit continues independently");
+    Check(compassGrants==1 && compassNoticeSeen && compassGrantQuietAndNear && compassNoticePauseFrozen &&
+          (stayAtIncident ? compassGrantAtRoad && !compassGrantAtHearth : !compassGrantAtRoad && compassGrantAtHearth),
+          stayAtIncident ? "Kit hands over the compass once in a quiet close roadside gap and freezes its notice while paused"
+                         : "overtaking postpones the compass until one quiet close hearth handoff");
     Check(ankleCuesMatchContact && anklePausedBeforeCue && ankleCues==std::vector{
         horde::audio::KitAnkleCue::BootAndGravel,horde::audio::KitAnkleCue::SteadyBreath},
         "the real ankle take emits the two local audio beats in order and waits through pause");
@@ -1675,6 +1702,45 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     Check(firstCaptionAtChair && hearthSpoken==std::vector{Line::TavernSit,Line::TavernLimit,Line::TavernWork} &&
           game.LatestCampaignBoundary() && game.LatestCampaignBoundary()->dialogue.hearthLinesResolved==3,
           "the real route delivers all three hearth captions in order and records the completed sequence");
+    for(unsigned tick=0;tick<120 && game.Snapshot().chapterDialogue.line!=Line::None;++tick)step();
+    const auto compassSave=game.CaptureAuthoredCampaignBoundary(cp::CheckpointId::BellwetherTavern);
+    Check(compassSave && compassSave->kitCompassOwned && compassSave->schema>=cp::kKitCompassSchema,
+          "a received compass is included in the next authored tavern save");
+    if(compassSave) {
+        sim::GameSimulation loaded(config);
+        const auto loadToken=loaded.BeginCampaignRestore(*compassSave);
+        Check(loadToken && loaded.CommitCampaignRestore(*loadToken,
+            {loadToken->worldGeneration,compassSave->zone},terrain,input),
+            "a compass-owned tavern checkpoint reloads through the normal campaign transaction");
+        loaded.StepFixed(input);
+        Check(loaded.Snapshot().kitCompassOwned && !loaded.Snapshot().kitCompassHandoffNotice,
+              "loading owned compass progress retains ownership without replaying the handoff notice");
+
+        auto oldSettled=*compassSave;
+        oldSettled.schema=cp::kMillTallySchema;oldSettled.kitCompassOwned=false;
+        sim::GameSimulation legacy(config);
+        const auto oldToken=legacy.BeginCampaignRestore(oldSettled);
+        Check(oldToken && legacy.CommitCampaignRestore(*oldToken,
+            {oldToken->worldGeneration,oldSettled.zone},terrain,input),
+            "an old settled tavern record remains loadable before compass migration");
+        legacy.StepFixed(input);
+        Check(legacy.Snapshot().kitCompassOwned && legacy.Snapshot().kitCompassHandoffNotice,
+              "an old settled hearth save grants the compass once on close approach");
+
+        auto oldAway=oldSettled;
+        oldAway.id=cp::CheckpointId::ForestEndpoint;oldAway.zone=sim::WorldZoneId::Lookout;
+        const auto endpoint=sim::kWorldRoutePoints.back();
+        const auto endpointGround=terrain->Query(endpoint.x,endpoint.z);
+        oldAway.position={endpoint.x,endpointGround.worldY,endpoint.z};oldAway.yaw=2.51f;oldAway.pitch=-.15f;
+        sim::GameSimulation away(config);
+        const auto awayToken=away.BeginCampaignRestore(oldAway);
+        Check(awayToken && away.CommitCampaignRestore(*awayToken,
+            {awayToken->worldGeneration,oldAway.zone},terrain,input),
+            "an old settled save away from Kit remains loadable without inventing a new item location");
+        away.StepFixed(input);
+        Check(!away.Snapshot().kitCompassOwned && !away.Snapshot().kitCompassHandoffNotice,
+              "old settled progress does not auto-grant the compass while the player is away from Kit");
+    }
     // Kit can finish speaking while the keeper is still crossing the room.
     // Wait for the same interaction the player sees before sending Talk.
     if(stayAtIncident) {

@@ -28,6 +28,7 @@ enum class Error {
 // Schema11 appends a canonical register-interpreted bool.
 // Schema20 appends a canonical completed roadside assessment bool.
 // Schema21 appends the mill tally stamp ownership enum as one byte.
+// Schema22 appends a canonical Kit compass ownership bool.
 // Older records receive default values for absent fields.
 // Schema and payload length must agree. The payload encodes logical values;
 // integers are LE32, floats IEEE754 binary32, bools a single 0/1 byte.

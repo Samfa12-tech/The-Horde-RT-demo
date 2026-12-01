@@ -700,6 +700,8 @@ dialogue::Context GameSimulation::ChapterInteractionContext(bool paused,std::opt
 void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seconds) {
     // Historical replay/capture fixtures keep their old timing and semantics.
     if(!config_.combatFoundation1_7 || legacyCombatCheckpoint_) return;
+    if(!input.paused && std::isfinite(seconds) && seconds>0.0f)
+        kitCompassHandoffNoticeSeconds_=std::max(0.0f,kitCompassHandoffNoticeSeconds_-seconds);
     using namespace horde::gameplay::dialogue;
     const auto* terrain=chapterTerrainGeneration_==worldRoute_.generation?chapterTerrain_.get():nullptr;
     const auto arrival=chapterCompanion_.State().bellwetherArrival;
@@ -879,6 +881,18 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
     }
     chapterDialogue_.RefreshCompanionSpatial(ChapterInteractionContext(input.paused));
     const auto& speech=chapterDialogue_.State();
+    if(!kitCompassOwned_ && terrain && c.companionSource && kit.grounded &&
+       !input.paused && c.alive && !c.traversing && !c.combat &&
+       speech.line==Line::None && chapterDialogue_.ExportProgress().continuationCount==0) {
+        const bool atHearth=c.tavernInReach && c.kitSeated;
+        const bool onRoad=!atHearth && c.roadInReach &&
+            kit.bellwetherArrival>=BellwetherArrivalStage::ProtectiveApproach;
+        const std::array<float,3> kitVoice{c.companionSource->x,c.companionSource->y,c.companionSource->z};
+        if((atHearth || onRoad) && ChapterTargetInReach(c,kitVoice,2.65f,.65f)) {
+            kitCompassOwned_=true;
+            kitCompassHandoffNoticeSeconds_=3.0f;
+        }
+    }
     const auto lanternPosition=speech.line==Line::TavernIntroduce || IsTavernLanternLine(speech.line)?
         HeldRewardLanternSource():std::nullopt;
     const bool seated=kit.motion.mode==CompanionMotionMode::Sitting ||

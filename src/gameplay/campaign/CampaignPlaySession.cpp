@@ -71,6 +71,7 @@ bool PlaySession::ObserveSafeBoundary() {
     }
     const bool bellwetherProgressAdvanced=latest_ && (
         (captured->bellwetherAnkleAssessed && !latest_->bellwetherAnkleAssessed) ||
+        (captured->kitCompassOwned && !latest_->kitCompassOwned) ||
         captured->dialogue.hearthLinesResolved>latest_->dialogue.hearthLinesResolved ||
         captured->dialogue.tavernConversationLinesResolved>latest_->dialogue.tavernConversationLinesResolved ||
         captured->dialogue.tavernLanternLinesStarted>latest_->dialogue.tavernLanternLinesStarted ||
