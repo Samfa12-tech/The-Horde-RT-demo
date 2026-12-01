@@ -6,7 +6,9 @@ namespace horde::platform::windows {
 // the source rectangle; decoding and scaling happen when the HUD size changes.
 class WindowsCompassHud {
 public:
-    WindowsCompassHud() = default;
+    using AtlasDecoder = HRESULT (*)(BYTE* pixels, UINT edge);
+    WindowsCompassHud();
+    explicit WindowsCompassHud(AtlasDecoder decoder) : decoder_(decoder) {}
     ~WindowsCompassHud();
     WindowsCompassHud(const WindowsCompassHud&) = delete;
     WindowsCompassHud& operator=(const WindowsCompassHud&) = delete;
@@ -14,7 +16,10 @@ public:
 
 private:
     void Reset();
-    bool LoadAtlas(int tileSize);
+    HRESULT LoadAtlas(int tileSize);
+    AtlasDecoder decoder_;
+    ULONGLONG retryAfter_{};
+    bool invalidAtlas_{};
     HDC dc_{};
     HBITMAP bitmap_{};
     HGDIOBJ previous_{};

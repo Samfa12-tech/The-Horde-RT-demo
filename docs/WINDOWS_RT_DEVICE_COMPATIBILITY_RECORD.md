@@ -1,6 +1,6 @@
 # Windows RT Device Compatibility Record
 
-Last updated: 2026-08-31
+Last updated: 2026-12-01
 
 This is the living compatibility record for the Horde Lantern RT Windows build. A GPU is marked as working only when the project selects `RayTracingPipeline`, creates the required Vulkan RT path, and presents RT-produced frames through the swapchain. DirectX feature level, vendor marketing, or merely launching the executable are not sufficient on their own.
 
@@ -19,6 +19,7 @@ The Android record remains in [`ANDROID_RT_DEVICE_COMPATIBILITY_RECORD.md`](ANDR
 | Device / GPU | Status | Build and render tier | Key result |
 |---|---|---|---|
 | NVIDIA GeForce RTX 5050 Laptop GPU | Works - locally tested | `1.6.0`, 100%, `1232x803` | Exact published ZIP; `RayTracingPipeline`; honest swapchain presentation |
+| NVIDIA GeForce RTX 5050 Laptop GPU, 610.47 | Foreground Query stability open | Public 1.7 and private 1.8, RayQueryCompute | Both exited during title-screen idle with the same fault offset in `nvgpucomp64.dll`. The private Pipeline control ran for 40 seconds and closed normally. Root cause is open. [Builds and crash/control evidence](evidence/2026-11-28-windows-rayquery-entry/receipt.json) |
 | HP EliteBook 845 14-inch G11 / AMD Radeon 780M integrated graphics | Works - locally tested | `0.1.3-alpha.1`, 100%, `1484x991` | `RayTracingPipeline`; 1,838 measured frames; 10.222 ms median / 97.828 FPS; 59.650 FPS 1% low |
 
 ## Confirmed evidence

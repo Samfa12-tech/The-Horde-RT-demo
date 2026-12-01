@@ -1,6 +1,12 @@
 # Performance experiment ledger
 
-**Reconciled 30 October 2026 against main `f0cea47b1194786e091a0c8eea169fae92779cc2`.** This is the current decision/navigation layer over retained reports, not a new benchmark or a replacement roadmap. PR27 is merged; public 1.6.2 remains frozen and 1.7 is unfinished. The [26 October owner policy](../PROJECT_DECISIONS.md#phone-performance-and-17-scope---2026-10-26) makes sustained phone optimisation ongoing, not a fixed-FPS release veto or permission to cut approved scope.
+**Current status, 1 December 2026.** Public 1.7.0 shipped on 3 November. The rows below distinguish the evidence available for private 1.8. The October experiment decisions still govern new trials. [Public release receipt](SHOWCASE_ALPHA_1_7_0_RELEASE_VALIDATION_2026-11-03.md) · [Owner performance policy](../PROJECT_DECISIONS.md#phone-performance-and-17-scope---2026-10-26)
+
+| Feature and identity | Platform and route | Remaining question |
+| --- | --- | --- |
+| South tavern frontage, `751ef9bb` | Windows Pipeline and Query matched player views, plus ordinary Pipeline hearth load. [Receipt](evidence/2026-12-01-bellwether-taproom-windows/receipt.json) | Uninterrupted return from a service under the normal time budget. |
+| Compass, APK `86a2e891` | Galaxy S26 Ultra, Pipeline Diagnostic/Mobile, fixed hearth checkpoint. [Receipt](evidence/2026-12-01-kit-compass/receipt.json) | Ordinary Shipping turn response and displayed frame intervals over a moving route. |
+| Windows Query, public 1.7 and private 1.8 | RTX 5050 Laptop, driver 610.47, ordinary foreground menu. [Receipt](evidence/2026-11-28-windows-rayquery-entry/receipt.json) | What reproduces across driver versions or adapters. |
 
 **Read this before selecting another experiment:** keep the measured exact-zero cleared-mist exit; reject unchanged selective-opacity and player-lookup repeats; close inverse-transform without adoption; defer Lower indirect and mirror-to-stone (retain the mirror); defer production FSR and complete texture LOD. The later actor-worker phone observation establishes no causal gain and normal worker remains OFF.
 

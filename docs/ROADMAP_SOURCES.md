@@ -1,6 +1,8 @@
 # Roadmap source inventory and reconciliation
 
-**Current navigation, 30 October 2026:** [PR27](https://github.com/Samfa12-tech/The-Horde-RT-demo/pull/27) merged at `f0cea47b`; 1.7 remains unfinished and unreleased. Use the [current 1.7 index](design/HORDE_1_7_CURRENT_DESIGN_INDEX.md) and [experiment decision ledger](PERFORMANCE_EXPERIMENT_LEDGER.md). The pinned inventories below remain historical evidence, not live branch status.
+[1 December game and engine audit](reviews/2026-12-01-project-audit.md) and [follow-up checkpoints](ROADMAP.md#december-audit-and-acceptance-order).
+
+The [1.7 release receipt](SHOWCASE_ALPHA_1_7_0_RELEASE_VALIDATION_2026-11-03.md) identifies the public build. The [1.7 design index](design/HORDE_1_7_CURRENT_DESIGN_INDEX.md) and [experiment ledger](PERFORMANCE_EXPERIMENT_LEDGER.md) preserve the decisions behind it. Historical PR27 links below refer to the reviewed revisions.
 
 This is a navigation and coverage record for [ROADMAP.md](ROADMAP.md), not a second scope document. Historical reconciliation reviewed 11 October 2026; current owner decisions added 12 October against main `fd1a41e80eef6f6b9e346427cd333de8baf7a14e` and read-only PR27 `d130386a19df914532f7a9f442de2103d454f9b7`. The original reviewed snapshots remain:
 
