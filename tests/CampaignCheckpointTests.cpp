@@ -222,7 +222,10 @@ void RevivalRestoreProfile(const std::shared_ptr<const TriangleSupportSurface>& 
               "independent input record values remain untouched by restore cancel and retry requests");
     std::cout<<checks<<" revival restore checks, "<<failures<<" failures\n";
 }
+
+int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terrain);
 }
+
 int main(int argc,char** argv) {
     using cp::PauseObjective;
     {
@@ -377,6 +380,14 @@ int main(int argc,char** argv) {
     if(argc==2 && std::string_view(argv[1])=="--revival-restore") {
         RevivalRestoreProfile(terrain);return failures?1:0;
     }
+    return RunCheckpointCases(terrain);
+}
+
+namespace {
+// Keep ordinary and revival fixtures in separate call frames. Each suite
+// constructs full simulations; only the requested suite needs that stack.
+int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terrain) {
+    std::string error;
     // Logical restoration and subsequent ordinary ticks, not a claim of a
     // naturally earned phone victory. A bypass never invents defeated guards.
     for(int a:{0,1,2})for(int b:{0,1,2}) {
@@ -995,4 +1006,5 @@ int main(int argc,char** argv) {
     }
     std::cout<<checks<<" campaign checkpoint checks, "<<failures<<" failures\n";
     return failures?1:0;
+}
 }
