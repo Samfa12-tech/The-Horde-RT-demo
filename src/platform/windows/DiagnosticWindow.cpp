@@ -890,7 +890,7 @@ struct VulkanSurfaceContext
     int flaskHudWidth=0,flaskHudDpi=0;
     int flaskPreviousCharges=-1;
     ULONGLONG flaskEmptyHintUntil=0,flaskAttemptHintUntil=0;
-    horde::platform::windows::WindowsCompassHud compassHud;
+    std::unique_ptr<horde::platform::windows::WindowsCompassHud> compassHud;
     std::string flaskGaugeHint;
     bool mouseCursorHidden = false;
     bool environmentSurveyActive=false,environmentSurveyWaterDisabled=false,environmentSurveyDebrisDisabled=false;
@@ -3602,9 +3602,12 @@ void UpdateItemHud(VulkanSurfaceContext& context)
             const int size = std::clamp(ScaleForDpi(context.windowHandle, 64), 1, 256);
             const int inset = ScaleForDpi(context.windowHandle, 14);
             const int top = ScaleForDpi(context.windowHandle, context.benchmark.ShowsLiveFps() ? 100 : 50);
-            if (client.right >= size + inset && client.bottom >= top + size)
-                compassVisible = context.compassHud.Present(compass, client.right - inset - size, top, size,
+            if (client.right >= size + inset && client.bottom >= top + size) {
+                if (!context.compassHud)
+                    context.compassHud = std::make_unique<horde::platform::windows::WindowsCompassHud>();
+                compassVisible = context.compassHud->Present(compass, client.right - inset - size, top, size,
                     horde::gameplay::KitCompassFrame(s.playerYawRadians));
+            }
         }
     }
     SetControlVisible(context.windowHandle, kKitCompassHudId, compassVisible);

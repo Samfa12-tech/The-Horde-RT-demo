@@ -2106,7 +2106,8 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                         return until([&] {
                             campaign::storage::StoredCheckpoint updated;
                             return campaign::storage::Read(gCampaignValidationDirectory, "slot-1-auto.hrd", updated).status ==
-                                campaign::storage::Status::Read && updated.checkpoint.schema == campaign::kOrdinarySilverSchema &&
+                                campaign::storage::Status::Read && updated.checkpoint.schema >= campaign::kOrdinarySilverSchema &&
+                                updated.checkpoint.kitCompassOwned == state.kitCompassOwned &&
                                 updated.checkpoint.position.x == target.x && updated.checkpoint.position.z == target.z &&
                                 updated.checkpoint.treasurePurse.ordinarySilver == progress &&
                                 updated.checkpoint.treasurePurse.coins == coins &&
@@ -2238,7 +2239,8 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                             return campaign::storage::Read(gCampaignValidationDirectory,"slot-1-auto.hrd",stored).status ==
                                 campaign::storage::Status::Read && stored.checkpoint.privyRagDelivered == delivered &&
                                 stored.checkpoint.treasurePurse == campaign::TreasurePurse{0,false,true,OrdinarySilverProgress::Sold} &&
-                                (!delivered || stored.checkpoint.schema==campaign::kPrivyRagSchema);
+                                stored.checkpoint.kitCompassOwned == state.kitCompassOwned &&
+                                (!delivered || stored.checkpoint.schema>=campaign::kPrivyRagSchema);
                         };
                         const campaign::TreasurePurse westernPurse{0,false,true,OrdinarySilverProgress::Sold};
                         const auto initialPurse = state.treasurePurse;
@@ -2461,6 +2463,7 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                         if(!until([&] {
                             return campaign::storage::Read(gCampaignValidationDirectory,"slot-1-auto.hrd",saved).status==
                                 campaign::storage::Status::Read && saved.checkpoint.schema>=campaign::kMillTallySchema &&
+                                saved.checkpoint.kitCompassOwned == state.kitCompassOwned &&
                                 saved.checkpoint.treasurePurse.millTally==progress &&
                                 saved.checkpoint.treasurePurse.coins==expectedCoins &&
                                 ctx.campaign->State().outcome==campaign::PlayOutcome::Succeeded;

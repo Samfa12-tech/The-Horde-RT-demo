@@ -1703,28 +1703,28 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
           game.LatestCampaignBoundary() && game.LatestCampaignBoundary()->dialogue.hearthLinesResolved==3,
           "the real route delivers all three hearth captions in order and records the completed sequence");
     for(unsigned tick=0;tick<120 && game.Snapshot().chapterDialogue.line!=Line::None;++tick)step();
-    const auto compassSave=game.CaptureAuthoredCampaignBoundary(cp::CheckpointId::BellwetherTavern);
+    const auto compassSave=game.LatestCampaignBoundary();
     Check(compassSave && compassSave->kitCompassOwned && compassSave->schema>=cp::kKitCompassSchema,
           "a received compass is included in the next authored tavern save");
     if(compassSave) {
-        sim::GameSimulation loaded(config);
-        const auto loadToken=loaded.BeginCampaignRestore(*compassSave);
-        Check(loadToken && loaded.CommitCampaignRestore(*loadToken,
+        auto restoredSession=std::make_unique<sim::GameSimulation>(config);
+        auto& restoredGame=*restoredSession;
+        const auto loadToken=restoredGame.BeginCampaignRestore(*compassSave);
+        Check(loadToken && restoredGame.CommitCampaignRestore(*loadToken,
             {loadToken->worldGeneration,compassSave->zone},terrain,input),
             "a compass-owned tavern checkpoint reloads through the normal campaign transaction");
-        loaded.StepFixed(input);
-        Check(loaded.Snapshot().kitCompassOwned && !loaded.Snapshot().kitCompassHandoffNotice,
+        restoredGame.StepFixed(input);
+        Check(restoredGame.Snapshot().kitCompassOwned && !restoredGame.Snapshot().kitCompassHandoffNotice,
               "loading owned compass progress retains ownership without replaying the handoff notice");
 
         auto oldSettled=*compassSave;
         oldSettled.schema=cp::kMillTallySchema;oldSettled.kitCompassOwned=false;
-        sim::GameSimulation legacy(config);
-        const auto oldToken=legacy.BeginCampaignRestore(oldSettled);
-        Check(oldToken && legacy.CommitCampaignRestore(*oldToken,
+        const auto oldToken=restoredGame.BeginCampaignRestore(oldSettled);
+        Check(oldToken && restoredGame.CommitCampaignRestore(*oldToken,
             {oldToken->worldGeneration,oldSettled.zone},terrain,input),
             "an old settled tavern record remains loadable before compass migration");
-        legacy.StepFixed(input);
-        Check(legacy.Snapshot().kitCompassOwned && legacy.Snapshot().kitCompassHandoffNotice,
+        restoredGame.StepFixed(input);
+        Check(restoredGame.Snapshot().kitCompassOwned && restoredGame.Snapshot().kitCompassHandoffNotice,
               "an old settled hearth save grants the compass once on close approach");
 
         auto oldAway=oldSettled;
@@ -1732,13 +1732,12 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
         const auto endpoint=sim::kWorldRoutePoints.back();
         const auto endpointGround=terrain->Query(endpoint.x,endpoint.z);
         oldAway.position={endpoint.x,endpointGround.worldY,endpoint.z};oldAway.yaw=2.51f;oldAway.pitch=-.15f;
-        sim::GameSimulation away(config);
-        const auto awayToken=away.BeginCampaignRestore(oldAway);
-        Check(awayToken && away.CommitCampaignRestore(*awayToken,
+        const auto awayToken=restoredGame.BeginCampaignRestore(oldAway);
+        Check(awayToken && restoredGame.CommitCampaignRestore(*awayToken,
             {awayToken->worldGeneration,oldAway.zone},terrain,input),
             "an old settled save away from Kit remains loadable without inventing a new item location");
-        away.StepFixed(input);
-        Check(!away.Snapshot().kitCompassOwned && !away.Snapshot().kitCompassHandoffNotice,
+        restoredGame.StepFixed(input);
+        Check(!restoredGame.Snapshot().kitCompassOwned && !restoredGame.Snapshot().kitCompassHandoffNotice,
               "old settled progress does not auto-grant the compass while the player is away from Kit");
     }
     // Kit can finish speaking while the keeper is still crossing the room.
