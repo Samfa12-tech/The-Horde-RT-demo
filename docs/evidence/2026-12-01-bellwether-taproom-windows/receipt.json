@@ -1,0 +1,425 @@
+{
+  "scope": "Windows hardware RT, matched walking-height Debug frames and an ordinary Release hearth reload with all private residents and voices. Physical Android review remains open.",
+  "baselineGit": "854f405e",
+  "releaseImplementationGit": "751ef9bba61c492d826d4232f88caa0e6be86c27",
+  "townSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+  "netSolidTriangles": 2240,
+  "townTriangles": 56866,
+  "townPrimitiveCount": 7,
+  "views": [
+    {
+      "before": {
+        "checkpoint": "bellwether-market-tavern-return",
+        "backend": "RayTracingPipeline",
+        "exeSha256": "220b9e242c8b493564bfb2e3e1aba83bdd087893e2903718328a4caceae86032",
+        "townSha256": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+        "pngSha256": "463643a84aeea5181b83fd71b8c7693bc9915865b92813e90512e4f173975e66",
+        "manifestSha256": "640124d2ad95470796c404c70183f0f9d69ab69a160df2fdbe9b105df23d0d88",
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 0.535,
+          "pitch": -0.03
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "footPosition": [
+          73.4978,
+          -11.7599,
+          131.5
+        ],
+        "tick": 5469,
+        "shadows": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightIds": [
+          "0x42303150",
+          "0x424d4b4c",
+          "0x4253514c",
+          "0x4c414e54"
+        ],
+        "geometry": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86473376,
+          "deviceLocalBytes": 453752960
+        }
+      },
+      "after": {
+        "checkpoint": "bellwether-market-tavern-return",
+        "backend": "RayTracingPipeline",
+        "exeSha256": "c66e1d64e222449f3ce8936affdbf5088869cbbd6594f30b39bbd9e29b380a1d",
+        "townSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+        "pngSha256": "ec709be1b6d324a772a59c90f9b65d8af5cfc18e97ac353456419b198cc25a19",
+        "manifestSha256": "11429b5fad88cc4083d678d9cc77d61c7f7d604080092ffd8c5fea6b3032db7d",
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 0.535,
+          "pitch": -0.03
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "footPosition": [
+          73.4978,
+          -11.7599,
+          131.5
+        ],
+        "tick": 5469,
+        "shadows": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightIds": [
+          "0x42303150",
+          "0x424d4b4c",
+          "0x4253514c",
+          "0x4c414e54"
+        ],
+        "geometry": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86815392,
+          "deviceLocalBytes": 454231936
+        }
+      }
+    },
+    {
+      "before": {
+        "checkpoint": "bellwether-square-frontage",
+        "backend": "RayTracingPipeline",
+        "exeSha256": "220b9e242c8b493564bfb2e3e1aba83bdd087893e2903718328a4caceae86032",
+        "townSha256": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+        "pngSha256": "51974b30fdfa21d3f038c6d8c8be2000eff0d042c496c2bd9a7f93c937cd26e2",
+        "manifestSha256": "cec26edcef09dbe9c3ab80e88e5e52a8ca503acaceed36183f2093cc502dfab8",
+        "camera": {
+          "x": 82.306534,
+          "z": 131.699905,
+          "yaw": -0.35,
+          "pitch": 0.02
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "footPosition": [
+          82.3065,
+          -11.8317,
+          131.7
+        ],
+        "tick": 5295,
+        "shadows": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightIds": [
+          "0x42303150",
+          "0x424d4b4c",
+          "0x4253514c",
+          "0x4c414e54"
+        ],
+        "geometry": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86473376,
+          "deviceLocalBytes": 453752960
+        }
+      },
+      "after": {
+        "checkpoint": "bellwether-square-frontage",
+        "backend": "RayTracingPipeline",
+        "exeSha256": "c66e1d64e222449f3ce8936affdbf5088869cbbd6594f30b39bbd9e29b380a1d",
+        "townSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+        "pngSha256": "2a46b31b1d1a36cd149a6f94decf8702e526cc67e2f0f20d16c3053f232f6357",
+        "manifestSha256": "33d4671b50d5fa7ef379e13852e12509d4cedaf54bda69ee66d1d15cf35afcd0",
+        "camera": {
+          "x": 82.306534,
+          "z": 131.699905,
+          "yaw": -0.35,
+          "pitch": 0.02
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "footPosition": [
+          82.3065,
+          -11.8317,
+          131.7
+        ],
+        "tick": 5295,
+        "shadows": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightIds": [
+          "0x42303150",
+          "0x424d4b4c",
+          "0x4253514c",
+          "0x4c414e54"
+        ],
+        "geometry": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86815392,
+          "deviceLocalBytes": 454231936
+        }
+      }
+    },
+    {
+      "before": {
+        "checkpoint": "bellwether-tavern-window",
+        "backend": "RayTracingPipeline",
+        "exeSha256": "220b9e242c8b493564bfb2e3e1aba83bdd087893e2903718328a4caceae86032",
+        "townSha256": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+        "pngSha256": "1126f2d0c8e3997f887f88ecedfddac85930faa247052b857fb8c265e5351ac3",
+        "manifestSha256": "7922bcf97d0b18c61bd764629981fd8389d7d18aac9784dbbb2bc21192cb70ef",
+        "camera": {
+          "x": 82.300003,
+          "z": 113.206429,
+          "yaw": 2.43,
+          "pitch": 0.08
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "footPosition": [
+          82.3,
+          -8.70955,
+          113.206
+        ],
+        "tick": 5685,
+        "shadows": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightIds": [
+          "0x42303143",
+          "0x42303148",
+          "0x42303150",
+          "0x4c414e54"
+        ],
+        "geometry": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86473376,
+          "deviceLocalBytes": 453752960
+        }
+      },
+      "after": {
+        "checkpoint": "bellwether-tavern-window",
+        "backend": "RayTracingPipeline",
+        "exeSha256": "c66e1d64e222449f3ce8936affdbf5088869cbbd6594f30b39bbd9e29b380a1d",
+        "townSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+        "pngSha256": "2bedc4e7de909916b03d24b67208ebaf3189102368eaa17a1942c41ae8130a00",
+        "manifestSha256": "8f47ff9a95d295e6622e494f21c40acd782e009acee038d0c4d8ebd9dfc48c35",
+        "camera": {
+          "x": 82.300003,
+          "z": 113.206429,
+          "yaw": 2.43,
+          "pitch": 0.08
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "footPosition": [
+          82.3,
+          -8.70955,
+          113.206
+        ],
+        "tick": 5685,
+        "shadows": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightIds": [
+          "0x42303143",
+          "0x42303148",
+          "0x42303150",
+          "0x4c414e54"
+        ],
+        "geometry": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86815392,
+          "deviceLocalBytes": 454231936
+        }
+      }
+    },
+    {
+      "before": {
+        "checkpoint": "bellwether-tavern-south-windows",
+        "backend": "RayTracingPipeline",
+        "exeSha256": "d2e37925af7850f8cb5f382e49b629b3bd23202ee2d0c9800e27d5da1e92735c",
+        "townSha256": "256d5370fd95505177b7e78aa5107c04b5dac27cb52fe85578d8edc66fe73399",
+        "pngSha256": "77780a59896ca0df7a0fee86952f868e67202a335c52821768923fb4b8a7d0d4",
+        "manifestSha256": "c0f1d08f866f181e2e354e0677a2e4a1b11771832955b73cfb64b347d34bfe4c",
+        "camera": {
+          "x": 84.950981,
+          "z": 115.806221,
+          "yaw": 2.13,
+          "pitch": 0.08
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "footPosition": [
+          84.951,
+          -8.70955,
+          115.806
+        ],
+        "tick": 5831,
+        "shadows": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightIds": [
+          "0x42303143",
+          "0x42303148",
+          "0x42303150",
+          "0x4c414e54"
+        ],
+        "geometry": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86473376,
+          "deviceLocalBytes": 453752960
+        }
+      },
+      "after": {
+        "checkpoint": "bellwether-tavern-south-windows",
+        "backend": "RayTracingPipeline",
+        "exeSha256": "c66e1d64e222449f3ce8936affdbf5088869cbbd6594f30b39bbd9e29b380a1d",
+        "townSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+        "pngSha256": "ac7718e6fb1f52f222fbf52c8234a541062f24370b5a0eb09a4dfcb98e67919d",
+        "manifestSha256": "1c4b4fd4f272a98e02f458fd426cf43a84a293a812c83179ac69292cd0d82c5f",
+        "camera": {
+          "x": 84.950981,
+          "z": 115.806221,
+          "yaw": 2.13,
+          "pitch": 0.08
+        },
+        "dimensions": [
+          960,
+          540
+        ],
+        "footPosition": [
+          84.951,
+          -8.70955,
+          115.806
+        ],
+        "tick": 5831,
+        "shadows": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightIds": [
+          "0x42303148",
+          "0x42303150",
+          "0x4230574c",
+          "0x4c414e54"
+        ],
+        "geometry": {
+          "bottomLevelAccelerationStructureCount": 33,
+          "topLevelAccelerationStructureCount": 1,
+          "tlasInstanceCount": 43,
+          "hostVisibleBytes": 86815392,
+          "deviceLocalBytes": 454231936
+        }
+      }
+    }
+  ],
+  "extraBackendView": {
+    "checkpoint": "bellwether-market-tavern-return",
+    "backend": "RayQueryCompute",
+    "exeSha256": "c66e1d64e222449f3ce8936affdbf5088869cbbd6594f30b39bbd9e29b380a1d",
+    "townSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+    "pngSha256": "5a47ad78c0d2c247f7e5b8e7456f465598acd9b4ecbf2de1bf3146f20f575a4e",
+    "manifestSha256": "092ab48837c94daf67ff4503f39687a9f69276bee8fa821a6b1d43348a883795",
+    "camera": {
+      "x": 73.497833,
+      "z": 131.499954,
+      "yaw": 0.535,
+      "pitch": -0.03
+    },
+    "dimensions": [
+      960,
+      540
+    ],
+    "footPosition": [
+      73.4978,
+      -11.7599,
+      131.5
+    ],
+    "tick": 5469,
+    "shadows": {
+      "mode": "higher",
+      "localPrimarySamples": 4,
+      "skyPrimarySamples": 2,
+      "reserved": 0
+    },
+    "lightIds": [
+      "0x42303150",
+      "0x424d4b4c",
+      "0x4253514c",
+      "0x4c414e54"
+    ],
+    "geometry": {
+      "bottomLevelAccelerationStructureCount": 33,
+      "topLevelAccelerationStructureCount": 1,
+      "tlasInstanceCount": 43,
+      "hostVisibleBytes": 86814880,
+      "deviceLocalBytes": 454231936
+    }
+  },
+  "reviewJpegSha256": "f091f5c4b546ff0994a4c73af559aa04152dfe7af955b269014dc4b0ed9e7588",
+  "ordinaryRelease": {
+    "sourceCommit": "751ef9bba61c492d826d4232f88caa0e6be86c27",
+    "exeSha256": "f41d0ee7dd9b653b4040e2a8df052dceeded2b6294921d0f2fda91149afd2ccd",
+    "residentCount": 5,
+    "voiceCount": 26,
+    "menuHearthPrompt": "LEFT-CLICK / A TO TALK TO KIT",
+    "backend": "RayTracingPipeline",
+    "gameExitCode": 0,
+    "originalProfileFilesUnchanged": true
+  },
+  "hostTestsPassed": 10,
+  "hostValidation": {
+    "initialPassed": 9,
+    "initialFailed": "horde_rt_forest_surroundings_native_tests measured from the former flush jamb",
+    "correctedMotorProbe": "The visible oak upright projects 0.135 m. The player stops one capsule radius from it within a walking step, clears the east lane in both directions and can re-enter through the middle.",
+    "rerun": "horde_rt_forest_dressing_tests --surroundings480 passed",
+    "sourceSha256": "21ff86662b90158200d49d0b25a55eb294fb6d429852a3d5781c052edd5e3d66"
+  }
+}

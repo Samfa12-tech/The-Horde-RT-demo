@@ -3123,9 +3123,16 @@ void TestBellwetherRepeatVisitCheckpoint(
     input.yawRadians=0.f;
     input.moveForward=1.f;
     step(100);
-    Check(state.playerGrounded && state.playerZ>=sill.z && state.playerZ<sill.z+.28f &&
-              state.tavernDoor.opening==1.f,
-          "walking into the east jamb still meets solid contact while the leaf stays parked");
+    // The oak upright on the east jamb stands 135 mm proud of the masonry.
+    // This lane grazes its bevel. The motor should stop one capsule radius
+    // from the timber, within a single walking step.
+    const float jambGap=state.playerZ-(sill.z+.135f);
+    const bool stoppedAtJamb=state.playerGrounded && state.tavernDoor.opening==1.f &&
+        std::abs(state.playerX-jambApproach.x)<.015f &&
+        std::abs(jambGap-gameplay::kPlayerCollisionRadius)<.055f;
+    if(!stoppedAtJamb)
+        std::cerr<<"East jamb gap="<<jambGap<<" at "<<state.playerX<<','<<state.playerZ<<'\n';
+    Check(stoppedAtJamb,"the player's shoulder meets the timber east jamb while the leaf stays parked");
 
     const bool recentered=walkTo(jambApproach) && walkTo({sill.x,landingZ});
     Check(recentered && walkTo({sill.x,sill.z-1.5f}) && state.playerGrounded && state.tavernDoor.opening==1.f,
