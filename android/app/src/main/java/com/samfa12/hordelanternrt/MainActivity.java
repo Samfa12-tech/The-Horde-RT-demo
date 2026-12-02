@@ -7667,6 +7667,7 @@ public class MainActivity extends Activity {
             case "bellwether-wayside-archive-open": return 332;
             case "bellwether-wayside-register-recovered": return 333;
             case "bellwether-church-approach": return 334;
+            case "bellwether-church-sign-from-square": return 362;
             case "bellwether-mill-yard": return 341;
             case "bellwether-river-landing": return 342;
             case "bellwether-rig-leak-trial": return 343;

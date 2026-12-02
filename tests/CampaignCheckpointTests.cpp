@@ -260,6 +260,15 @@ int main(int argc,char** argv) {
         state.chapterDialogue.tavernConversationLinesResolved=dlg::kTavernConversation.size();
         Check(cp::CurrentPauseObjective(state,boundary)==PauseObjective::BellwetherShrine,
               "finishing Talk advances the page to the shrine");
+        const auto firstVisit=cp::PauseObjectiveText(cp::CurrentPauseObjective(state,boundary),
+            cp::CurrentBellwetherDirections(state));
+        const auto churchTurn=firstVisit.find("CHURCH sign");
+        const auto bellTurn=firstVisit.find("bell sign");
+        const auto destination=firstVisit.find("south door");
+        Check(churchTurn<bellTurn && bellTurn<destination && destination!=firstVisit.npos &&
+              firstVisit.find("Show him the road mark")!=firstVisit.npos &&
+              firstVisit.find("tankard ramp")!=firstVisit.npos,
+              "first-visit directions give the two turns, the keeper's door and the way back before any shrine progress");
         state.waysideArchive.stage=ArchiveStage::Inspected;
         Check(cp::CurrentPauseObjective(state,boundary)==PauseObjective::BellwetherLowerStone,
               "the inspected shrine still calls for opening the lower stone");
@@ -315,7 +324,7 @@ int main(int argc,char** argv) {
         Check(local==PauseObjective::BellwetherSquare && atPost.atSquare &&
               sign.find("Tankard")!=sign.npos && sign.find("Scales")!=sign.npos &&
               sign.find("Wheel")!=sign.npos && sign.find("Anvil")!=sign.npos && sign.find("CHURCH")!=sign.npos &&
-              sign.find("short stone fork at the bend below the sign to visit the stock room")!=sign.npos,
+              sign.find("short stone fork below the CHURCH sign to visit the stock room")!=sign.npos,
               "the square offers the physical routes, church turn and stock-room fork before any service is earned");
         const auto arrival=cp::PauseObjectiveText(PauseObjective::BellwetherArrival,atPost);
         Check(arrival.starts_with("Take the ramp") && arrival.ends_with(sign) &&

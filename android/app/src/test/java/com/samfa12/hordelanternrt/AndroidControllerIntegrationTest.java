@@ -116,7 +116,7 @@ public class AndroidControllerIntegrationTest {
         set("appRoot",a.findViewById(R.id.root));call("createChapterDialogueOverlay",new Class<?>[]{});
         a.getSharedPreferences("controller-integration",Context.MODE_PRIVATE).edit().putBoolean("chapter_subtitles_enabled",false).apply();
         Bridge.chapterState=new long[]{0,4,0,0,0,0,1};
-        Bridge.chapterText="Tankard - Up the tavern ramp\nScales - Dealer & gardens, west\nWheel - Mill & river fork, east\nAnvil - Smith yard, southeast";
+        Bridge.chapterText="Tankard - Up the tavern ramp\nBell - Church road, northwest\nScales - Dealer & gardens, west\nWheel - Mill & river fork, east\nAnvil - Smith yard, southeast";
         call("updateChapterDialoguePresentation",new Class<?>[]{int.class},1);
         final TextView caption=(TextView)field("chapterSubtitleText").get(a);
         final View panel=(View)field("chapterSubtitlePanel").get(a);

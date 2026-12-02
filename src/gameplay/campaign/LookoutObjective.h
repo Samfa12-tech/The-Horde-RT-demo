@@ -142,11 +142,11 @@ inline constexpr char kLookoutObjectiveText[] =
 inline constexpr char kSquareFingerpostDirections[] =
     "The fingerpost by the covered well\r\n"
     "Tankard - up the oak-railed ramp to the tavern.\r\n"
+    "Bell - northwest along the forest road to the CHURCH sign.\r\n"
     "Scales - west to the dealer, then on to the kitchen gardens.\r\n"
     "Wheel - east to the mill and the river fork.\r\n"
     "Anvil - southeast to the smith yard.\r\n\r\n"
-    "For the church, retrace the arrival road to the CHURCH sign. "
-    "Take the short stone fork at the bend below the sign to visit the stock room.";
+    "Take the short stone fork below the CHURCH sign to visit the stock room.";
 
 inline constexpr char kStockRoomDirections[] =
     "The oak-railed ramp links the church road to the open stock room. "
@@ -157,6 +157,7 @@ inline constexpr char kStockRoomDirections[] =
 // fingerpost. Keep the richer pause directions above stable and separate.
 inline constexpr char kSquareFingerpostInscription[] =
     "Tankard - Up the tavern ramp\r\n"
+    "Bell - Church road, northwest\r\n"
     "Scales - Dealer & gardens, west\r\n"
     "Wheel - Mill & river fork, east\r\n"
     "Anvil - Smith yard, southeast";
@@ -187,8 +188,12 @@ inline const char* PauseObjectiveText(PauseObjective objective)
     case PauseObjective::BellwetherHearth:
         return "Meet Kit by the tavern hearth. Choose Talk when the keeper joins him and the prompt appears.";
     case PauseObjective::BellwetherShrine:
-        return "Ask the record keeper by the northern church about the wayside shrine. "
-            "The shrine is on a short spur off the northern path.";
+        return "Ask the record keeper about the wayside shrine.\r\n\r\n"
+            "At the covered well, follow the bell arrow northwest toward the forest. Turn uphill at the CHURCH sign. "
+            "At the next fork, turn south along the west side of the church. At the bell sign, follow the rail around the corner. "
+            "The record keeper works at the writing ledge under the lamp outside the south door. If you reach the graves first, take the gate path back to that door. "
+            "Show him the road mark.\r\n\r\n"
+            "The wayside shrine is on a spur off the northern path. To get back to the tavern, retrace the road to the well and take the tankard ramp.";
     case PauseObjective::BellwetherArchive:
         return "Recover the road register from the opened wayside archive.";
     case PauseObjective::BellwetherLowerStone:

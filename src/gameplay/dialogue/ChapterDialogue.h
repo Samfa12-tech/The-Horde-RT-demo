@@ -58,7 +58,7 @@ inline constexpr std::array<LineSpec,61> kLines{{
     {Line::TavernHordeArmy,"hub.horde_army","Tavern keeper","My grandfather called the Horde an army. You treasure hunters always hear the other word.","",133904.f/24000.f,1},
     {Line::TavernHoardAnswer,"hub.hoard_answer","Kit","Armies need paying. I'm hoping we're both right.","",3.939333f,1},
     {Line::TavernWelcome,"hub.arrival_chair","Tavern keeper","Easy. There's a chair just inside.","",88784.f/24000.f,1},
-    {Line::TavernDirections,"hub.record_keeper_lead","","Ask the record keeper by the northern church about the wayside shrine.","",7.0f,1},
+    {Line::TavernDirections,"hub.record_keeper_lead","","Follow the bell arrow from the well. Turn uphill at the CHURCH sign. Follow the rail to the lamp at the south door. Ask the record keeper there about the shrine.","",10.0f,1},
     {Line::LanternFirstHelp,"lantern.first_help","Lantern voice","The lower stone. Its hinge is hidden under the roots.","",4.6f,2},
     {Line::LanternFirstIdentity,"lantern.first_identity","Lantern voice","I was king here. My keepers sealed me away.","",4.5f,2},
     {Line::LanternKingName,"lantern.king_name","Lantern voice","Veyr. If the name still means anything.","",3.8f,2},

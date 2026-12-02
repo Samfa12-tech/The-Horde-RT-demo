@@ -21,6 +21,8 @@ crossing = runpy.run_path(str(HERE / "author-bellwether-mill-crossing.py"))
 mesh = crossing["mesh"]
 export = runpy.run_path(str(HERE / "author-bellwether-working-square.py"))["export"]
 SOURCE = Path("assets/models/world/source/bellwether-village-life-v1")
+SQUARE_LAYOUT = Path("assets/models/world/source/bellwether-square-waymarker-v1/layout.json")
+FORK_SOURCE = Path("assets/models/world/source/bellwether-church-waymarker-v1")
 GARDEN_HASH = "f55c859abd1d8a7c86028ae98f8534873d371ebc011a679bae963b8244beeae3"
 
 
@@ -104,6 +106,65 @@ def household(layout, ground, floor):
     top=[(x-1.00+i*.48,y+2.05-.07*math.sin(i*math.pi/3),z+.52) for i in range(4)]
     bottom=[(px+.025*i,py-(1.22-.46*(i==3)),pz+.07+.055*(i%2)) for i,(px,py,pz) in enumerate(top)]
     parts.append(drape("Supply stall flax windbreak",top,bottom,linen))
+    return parts
+
+
+def church_road_signs(root, ground):
+    square = runpy.run_path(str(HERE/"author-bellwether-square-waymarker.py"))
+    x, z = json.loads((root/SQUARE_LAYOUT).read_bytes())["postXZ"]
+    fork = json.loads((root/FORK_SOURCE/"authoring-receipt.json").read_bytes())
+    fx, fz = fork["pivotXZ"]
+    oak = finish("HordeTavernTimber", (.27, .16, .085))
+    pale = finish("HordePrivyLinen", (.70, .64, .47))
+    iron = finish("HordeHearthChar", (.068, .054, .043))
+    parts = []
+
+    def bell(parts, centre, along, side, paint):
+        for label, outline in (("bell", [(-.19,-.085),(.19,-.085),(.13,-.025),(.10,.095),
+                                         (.05,.14),(-.05,.14),(-.10,.095),(-.13,-.025)]),
+                               ("clapper", [(-.038,-.077),(.038,-.077),(.026,-.13),(0,-.15),(-.026,-.13)])):
+            points = [tuple(centre + u*along + Vector((0,v,0))) for u,v in outline]
+            square["prism"](parts, "Square church "+label, points, .038, paint)
+
+    square["arrow_board"](parts, "Square church road fingerboard", (x,ground(x,z),z),
+                          (fx-x,fz-z), 1.48, 1.34, oak, pale, bell, iron)
+
+    # Copy the actual rotated arrow and its hand-cut type. Extend the timber
+    # to cover the back of the post. Turning the type 180 degrees about its
+    # centre preserves the word's handedness for the reverse approach.
+    master = root/FORK_SOURCE/"church-waymarker.blend"
+    if town["sha"](master) != fork["editableSha256"]:
+        raise ValueError("Church fork sign master differs from its authoring receipt")
+    with bpy.data.libraries.load(str(master), link=False) as (_, target):
+        target.objects = ["B02_church_arrow_board", "B02_church_arrow_letters", "B02_waymarker_post"]
+    board, letters, post = target.objects
+    yaw = math.radians(fork["yawDegrees"])
+    outward = Vector((math.cos(yaw),0,-math.sin(yaw)))
+    along = Vector((math.sin(yaw),0,math.cos(yaw)))
+    origin = Vector((fx,0,fz))
+
+    def coordinates(obj):
+        result = []
+        for vertex in obj.data.vertices:
+            bx, by, height = obj.matrix_world @ vertex.co
+            offset = Vector((bx,height,-by)) - origin
+            result.append((offset.dot(along),height,offset.dot(outward)))
+        return result
+
+    panel, glyphs = coordinates(board), coordinates(letters)
+    front = min(n for _,_,n in panel)
+    rear = max(n for _,_,n in panel)
+    outer = max(n for _,_,n in coordinates(post)) + .035
+    text_edges = min(u for u,_,_ in glyphs) + max(u for u,_,_ in glyphs)
+    def add_face(label, obj, coords, material):
+        verts = [tuple(origin + along*u + Vector((0,h,0)) + outward*n) for u,h,n in coords]
+        parts.append(mesh(label, verts, [tuple(p.vertices) for p in obj.data.polygons], material))
+    add_face("Church fork square-facing board", board,
+             [(u,h,rear-.002+(n-front)/(rear-front)*(outer-rear+.002)) for u,h,n in panel], oak)
+    add_face("Church fork square-facing CHURCH", letters,
+             [(text_edges-u,h,outer+front-n) for u,h,n in glyphs], pale)
+    for source in (board,letters,post):
+        bpy.data.objects.remove(source, do_unlink=True)
     return parts
 
 
@@ -368,12 +429,13 @@ def main(root,baseline,graded,output):
     trees,plants=beds_and_trees(layout,ground)
     plants.append(roadside_grasses(root,ground))
     facades=runpy.run_path(str(HERE/"author-bellwether-house-wall-variation.py"))["author"](root,ground)
-    solids=goods+house+trees+facades+church
+    signs=church_road_signs(root,ground)
+    solids=goods+house+trees+facades+church+signs
     normalise(solids)
     def faces(parts):
         return sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in parts)
     groups={n:faces(v) for n,v in (("marketAndDelivery",goods),("houses",house),("wallPanels",facades),
-                                  ("treeWood",trees),("churchReturnRail",church),("softPlanting",plants))}
+                                  ("treeWood",trees),("churchReturnRail",church),("churchRoadSigns",signs),("softPlanting",plants))}
     output.mkdir(parents=True)
     master=output/"village-life.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(master),compress=True)
@@ -384,7 +446,7 @@ def main(root,baseline,graded,output):
     added,_,_=town["join_town"](graded/geometry.name,hard,geometry)
     garden=output/"garden-crops.glb"
     foliage,_,_=town["join_town"](baseline/garden.name,soft,garden,node_name="BellwetherGardenCrops")
-    if added!=sum(groups[k] for k in ("marketAndDelivery","houses","wallPanels","treeWood","churchReturnRail")) or foliage!=groups["softPlanting"]:
+    if added!=sum(groups[k] for k in ("marketAndDelivery","houses","wallPanels","treeWood","churchReturnRail","churchRoadSigns")) or foliage!=groups["softPlanting"]:
         raise ValueError("Exported face count differs from the editable components")
     solid_spec=manifest(graded/"asset.manifest.json",output/"asset.manifest.json",geometry)
     plant_spec=manifest(baseline/"garden-crops.manifest.json",output/"garden-crops.manifest.json",garden)
@@ -397,7 +459,9 @@ def main(root,baseline,graded,output):
                   root/"assets/models/world/source/bellwether-market-work-v1/layout.json",
                   HERE/"author-bellwether-house-wall-variation.py",
                   root/"assets/models/world/source/bellwether-house-wall-variation-v1/layout.json",
-                  root/"assets/models/world/source/bellwether-route-joins-v1/layout.json"]
+                  root/"assets/models/world/source/bellwether-route-joins-v1/layout.json",
+                  HERE/"author-bellwether-square-waymarker.py",root/SQUARE_LAYOUT,
+                  root/FORK_SOURCE/"church-waymarker.blend",root/FORK_SOURCE/"authoring-receipt.json"]
     town["save_json"](output/"authoring-receipt.json",dict(blender=bpy.app.version_string,
            terrainSha256=town["sha"](terrain),gradedTownSha256=town["sha"](graded/geometry.name),
            gardenParentSha256=GARDEN_HASH,components=groups,town=solid_spec,garden=plant_spec,

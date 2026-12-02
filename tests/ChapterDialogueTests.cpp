@@ -102,10 +102,11 @@ int main() {
           "the sign is not readable when the view is vertically separated from its boards");
     const auto& inscription=horde::gameplay::campaign::kSquareFingerpostInscription;
     Check(std::string_view(inscription).find("Tankard - Up the tavern ramp")!=std::string_view::npos &&
+          std::string_view(inscription).find("Bell - Church road, northwest")!=std::string_view::npos &&
           std::string_view(inscription).find("Scales - Dealer & gardens, west")!=std::string_view::npos &&
           std::string_view(inscription).find("Wheel - Mill & river fork, east")!=std::string_view::npos &&
           std::string_view(inscription).find("Anvil - Smith yard, southeast")!=std::string_view::npos,
-          "the local inscription names the four physical symbols and their authored destinations");
+          "the local inscription names the five physical symbols and their authored destinations");
     constexpr auto sign = LocalReading::SquareFingerpost, ledger = LocalReading::HouseBStockLedger, none = LocalReading::None;
     Check(StepLocalReading(sign, none, true)==sign && StepLocalReading(sign, sign, false)==sign &&
           StepLocalReading(sign, sign, true)==none && StepLocalReading(none, sign, false)==none &&

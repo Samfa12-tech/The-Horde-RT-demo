@@ -6,6 +6,8 @@ Three separately shaped trees mark the kitchen croft, common and mill bank. Twen
 
 At the church’s southwest return, a pegged oak rail and chamfered limestone end piers follow the outside of the bend. A peaked oak waymarker carries a dark bell on pale flax on both faces, angled toward the west-flank approach and the writing ledge. The posts are seated into the lower ground, and their tops follow the grade of the upper footway. The rail uses the existing town stone, oak, flax and dark iron finishes.
 
+The square fingerpost carries the same bell on a fifth board pointing northwest toward the church road. At the fork, the timber backing extends past the post on the square-facing side. A second copy of the original carved CHURCH lettering faces travelers approaching from the well. The two additions use the existing solid mesh and materials and add 468 triangles.
+
 ## Visual references
 
 The topographic survey sets the ground, buildings, access and drainage. The owner's *Moonlit Village Hub Map* supplies the visual direction for a road framed by households, a working square around the well and a recognisable tavern. [Terrain](../../../../../docs/references/horde-1.7/d37f1638/docs/design/world/connected/02a-bellwether-terrain-1-8.webp) · [Land use and sightlines](../../../../../docs/references/horde-1.7/d37f1638/docs/design/world/connected/02b-bellwether-use-1-8.webp)

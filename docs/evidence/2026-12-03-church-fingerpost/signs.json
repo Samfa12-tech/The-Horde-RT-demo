@@ -1,0 +1,97 @@
+{
+  "before": {
+    "method": "Independent visual agent in the ordinary Release game. Started from a copy of the earned tavern save. No coordinates, hints, save reloads, or debugging tools to navigate.",
+    "save": "edca7773f97115250102b7ed44165ab9ec8c6a7a750682a2af6c29ac51983868",
+    "exe": "a24ed250c7eae5c346a75207c7600435edf0f8c01adafeb7b13370ebe4aecdee",
+    "town": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+    "readable": {
+      "square": "The four-board inscription did not name the church.",
+      "fork": "The market-facing side of the arrow appeared blank.",
+      "consequence": "The tester circled a building and got lost near rocks and the forest; no resident contact or return."
+    },
+    "lastUsefulCapture": "view-045958-4a9c.jpg",
+    "lastUsefulCaptureSha256": "c3b1bf8712fb251b14bab9f4d2f8d92cb5d924285aabcb92352be95f1776b2bd",
+    "form": "This intermediate executable already identified the south door in the tavern directions; it still used the original street signs."
+  },
+  "changes": [
+    "The square now points northwest with a two-sided bell board. The fork keeps its original forest-side carving and has a separate square-facing board with pale CHURCH lettering. The south-door rail and lamp already existed.",
+    "The unvoiced hearth directions and the local reading now name the bell. The shared Directions page gives the two turns, where to show the road mark, and how to recover from the graveyard or return to the tavern."
+  ],
+  "geometry": {
+    "oldTownSha256": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+    "newTownSha256": "6ba8b6930ad64ec4be2fe090746d8140337f9a08f336afb57e1246cc3a22b96b",
+    "manifestSha256": "43a1a3be6b3aaa49dcd9311bdca51e2ee763d3822396427ac4f2a3924b420095",
+    "blender": "5.2.0 LTS",
+    "squareAddedTriangles": 116,
+    "forkAddedTriangles": 352,
+    "town": {
+      "vertices": 127524,
+      "triangles": 59258,
+      "primitives": 8,
+      "materials": 7
+    },
+    "solidsAfter": 147089,
+    "capacity": 147805,
+    "reservedForBasins": 216,
+    "remainingAfterReserve": 500,
+    "verification": "All original nodes and materials matched; a multiset comparison retained every original triangle with its complete vertex attributes. Additions are confined to the two sign footprints and are entirely non-walkable. The town, garden, both manifests and generated count header reproduced byte for byte from the authored recipe."
+  },
+  "fixedViews": {
+    "platform": "Private Windows Debug host, Shipping/High native RT, RTX 5050 Laptop GPU 621.47, full daylight, 960x540.",
+    "controlExeSha256": "a412454b0fd967fdd4854e18f4bac0b04d4fc01f9390872a59ce62ac98e35eb0",
+    "candidateExeSha256": "4516b1bebf354c55d6c9f8b52fe12cbe599629fdebfa1bd585604f01d861b313",
+    "checkpoints": {
+      "bellwether-square-waymarker": {
+        "camera": {
+          "x": 75.299446,
+          "z": 131.794693,
+          "yaw": 1.08,
+          "pitch": 0.08
+        },
+        "shaderSha256": "fbc8a46c38a88ddcd483a96e49944113ea62460b8c6f3fb861cffe6f504e209f",
+        "beforePng": "e246c0df838ac2a06ec192bf233c15a6da1b35ab0fd105beaf42904014750a26",
+        "afterPng": "56c080a463faf85066c01cc77f6ec90dc4cb0c0a23c9d9693068d5779e3adb10",
+        "beforeManifest": "35185c2c10c3f458c30e8b94c129085459a8ba92f5c309ec8d7ff8ec0c106d6f",
+        "afterManifest": "1f28a18d3ebfd5d970f7b56cebc2cac3a605edfbafba3ad7f8dcbaad0a040037"
+      },
+      "bellwether-church-sign-from-square": {
+        "camera": {
+          "x": 37.404194,
+          "z": 85.752441,
+          "yaw": -0.646,
+          "pitch": -0.06
+        },
+        "shaderSha256": "fbc8a46c38a88ddcd483a96e49944113ea62460b8c6f3fb861cffe6f504e209f",
+        "beforePng": "a7d33c7bae57618935e32211f710f2c18a762cf8e84b213be52775be69d9c47a",
+        "afterPng": "37d366895238d4179fafb3926e095eaaf192e148d4b13a149a98d90bf4b493af",
+        "beforeManifest": "be63beafc20e18bf61d85cfa26fa08459283eea11b1c2bd343308715a8ad78fa",
+        "afterManifest": "17f8e029a75ec64248106e925ccc43990049eea901ad74fd2b8a25dfb0e0ac6c"
+      },
+      "bellwether-church-waymarker": {
+        "camera": {
+          "x": 31.29735,
+          "z": 82.196899,
+          "yaw": 1.54,
+          "pitch": -0.08
+        },
+        "shaderSha256": "fbc8a46c38a88ddcd483a96e49944113ea62460b8c6f3fb861cffe6f504e209f",
+        "beforePng": "90b9ce1be808270a92f0d80d80fef880531425202bbfda6e92a60c52e7eda6b9",
+        "afterPng": "415f9564638bac4ec25bfdd40d4b75289416343a8493165481fe2dc2c6b1b366",
+        "beforeManifest": "793f790535aa224d61b5a7db47a875271287d2f8971c49f445e1c6160b7ddbbe",
+        "afterManifest": "49cfcb09ecc99486f1a699dfec7b39d22b72123135c0e9f2a8622c9d08f6ff26"
+      }
+    }
+  },
+  "staged": {
+    "windowsReleaseSha256": "64741bc179cfb2b0c47e7dd00c14fb2df9e0df75bb3204acbd7249c746f34faf",
+    "androidApkSha256": "e25326b7b7268c085a201ea948fa92b82c48211e0852babe53e97e3bd6864b01",
+    "androidNativeSha256": "7298eb7ce546707e51f0e163d605f74c4948c5762085cdf33ac3ae90b81a2377",
+    "androidProfile": "ARM64 Shipping/Mobile and portable temporal upscaling",
+    "handsetRun": false
+  },
+  "checks": [
+    "Windows dialogue, checkpoint, Directions panel, development checkpoint registry, Bellwether shell terrain/collision and resource inventory all passed.",
+    "Android host checks passed for the five-line fingerpost and the Directions menu (15 checks).",
+    "The private APK contains the same town and manifest as Windows. Its five resident and voice payloads and both hardware RT shader identities match the prior package."
+  ]
+}
