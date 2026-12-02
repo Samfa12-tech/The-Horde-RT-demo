@@ -1,5 +1,7 @@
 #include "platform/windows/WindowsStartupGate.h"
 #include "platform/windows/WindowsFlaskGauge.h"
+#include "platform/windows/WindowsCompassHud.h"
+#include "gameplay/items/KitCompass.h"
 #include "gameplay/simulation/PrivateRevivalApplication.h"
 #include "audio/ChapterDialogueSpatial.h"
 #include "audio/BellwetherVoiceFixture.h"
@@ -324,6 +326,7 @@ constexpr int kBenchmarkReviewStatsButtonId = 205;
 constexpr int kBenchmarkPrivateStatsButtonId = 222;
 constexpr int kVitalityHudControlId = 124;
 constexpr int kFlaskHudControlId = 7000;
+constexpr int kKitCompassHudId = 7001;
 constexpr int kEndingBodyId = 125;
 constexpr int kWaterQualityButtonId = 126;
 constexpr int kGraphicsOpenButtonId = 190;
@@ -887,6 +890,7 @@ struct VulkanSurfaceContext
     int flaskHudWidth=0,flaskHudDpi=0;
     int flaskPreviousCharges=-1;
     ULONGLONG flaskEmptyHintUntil=0,flaskAttemptHintUntil=0;
+    std::unique_ptr<horde::platform::windows::WindowsCompassHud> compassHud;
     std::string flaskGaugeHint;
     bool mouseCursorHidden = false;
     bool environmentSurveyActive=false,environmentSurveyWaterDisabled=false,environmentSurveyDebrisDisabled=false;
@@ -2764,7 +2768,9 @@ void RefreshChapterSubtitle(VulkanSurfaceContext& context)
     const bool requiresCaption = !voicePlaying && horde::gameplay::dialogue::RequiresChapterCaption(dialogue.line);
     const bool showDialogue = dialogue.line != horde::gameplay::dialogue::Line::None &&
         (context.subtitlesEnabled || requiresCaption);
-    if ((!readingLocally && !showDialogue) || dialogue.paused ||
+    const bool showCompassNotice = snapshot.kitCompassHandoffNotice && snapshot.playerAlive &&
+        dialogue.line == horde::gameplay::dialogue::Line::None && !readingLocally;
+    if ((!readingLocally && !showDialogue && !showCompassNotice) || dialogue.paused ||
         !context.controlsEnabled || MeasurementPausedByUi(context))
     {
         SetControlVisible(context.windowHandle, kChapterSubtitleId, false);
@@ -2798,6 +2804,8 @@ void RefreshChapterSubtitle(VulkanSurfaceContext& context)
     std::string text;
     if (readingLocally) {
         text = horde::gameplay::campaign::LocalReadingText(snapshot.openLocalReading);
+    } else if (showCompassNotice) {
+        text = "Kit gives you his compass.";
     } else {
         const auto& spec = horde::gameplay::dialogue::Spec(dialogue.line);
         text = horde::platform::windows::WindowsSubtitleCaption(spec.speaker, spec.text);
@@ -2844,7 +2852,7 @@ void RefreshChapterSubtitle(VulkanSurfaceContext& context)
             const RECT subtitleRect{candidate.x, candidate.y,
                 candidate.x + candidate.width, candidate.y + candidate.height};
             int collisions = 0;
-            for (const int controlId : {kHudControlId, kVitalityHudControlId, kFlaskHudControlId,
+            for (const int controlId : {kHudControlId, kVitalityHudControlId, kFlaskHudControlId, kKitCompassHudId,
                                         kCombatTeachingPromptId, kChestPromptControlId})
             {
                 HWND control = GetDlgItem(context.windowHandle, controlId);
@@ -3578,15 +3586,33 @@ void LayoutVitalityHud(HWND window, int clientWidth, int maximum)
     }
 }
 
-void UpdateFlaskHud(VulkanSurfaceContext& context)
+void UpdateItemHud(VulkanSurfaceContext& context)
 {
     const auto& s=context.simulation.Snapshot();
-    HWND hud=GetDlgItem(context.windowHandle,kFlaskHudControlId);if(!hud)return;
-    const bool visible=s.healingFlaskEnabled && s.playerAlive && !context.entryMenuVisible &&
+    const bool gameplayVisible=s.playerAlive && !context.entryMenuVisible &&
         !context.simulationPaused && !context.pauseMenuVisible && !context.settingsVisible &&
         !context.diagnosticsVisible && !context.benchmarkReportVisible && !context.rtLabVisible &&
         !context.deathOverlayVisible && !context.endingOverlayVisible && !context.benchmark.IsRunning() &&
         GetPropA(context.windowHandle,kCaptureModeProperty)==nullptr;
+    bool compassVisible = false;
+    if (gameplayVisible && s.kitCompassOwned && context.controlsEnabled) {
+        if (HWND compass = GetDlgItem(context.windowHandle, kKitCompassHudId)) {
+            RECT client{};
+            GetClientRect(context.windowHandle, &client);
+            const int size = std::clamp(ScaleForDpi(context.windowHandle, 64), 1, 256);
+            const int inset = ScaleForDpi(context.windowHandle, 14);
+            const int top = ScaleForDpi(context.windowHandle, context.benchmark.ShowsLiveFps() ? 100 : 50);
+            if (client.right >= size + inset && client.bottom >= top + size) {
+                if (!context.compassHud)
+                    context.compassHud = std::make_unique<horde::platform::windows::WindowsCompassHud>();
+                compassVisible = context.compassHud->Present(compass, client.right - inset - size, top, size,
+                    horde::gameplay::KitCompassFrame(s.playerYawRadians));
+            }
+        }
+    }
+    SetControlVisible(context.windowHandle, kKitCompassHudId, compassVisible);
+    HWND hud=GetDlgItem(context.windowHandle,kFlaskHudControlId);if(!hud)return;
+    const bool visible=s.healingFlaskEnabled && gameplayVisible;
     SetControlVisible(context.windowHandle,kFlaskHudControlId,visible);
     if(!visible)return;
     const auto& flask=s.healingFlask;const bool controller=context.teachingControllerGlyphs;
@@ -3641,7 +3667,7 @@ void UpdateFlaskHud(VulkanSurfaceContext& context)
 
 void UpdateVitalityHud(VulkanSurfaceContext& context)
 {
-    UpdateFlaskHud(context);
+    UpdateItemHud(context);
     const horde::gameplay::PlayerVitalsSnapshot& vitals = context.simulation.Snapshot().playerVitals;
     // Native accessible name is retained; the owner-drawn HUD only paints hearts.
     const std::string current = vitals.halfHeart
@@ -4217,7 +4243,7 @@ void ApplyOverlayState(VulkanSurfaceContext& context)
         ClearDesktopInput(context);
         DiscardDesktopPendingCommands(context);
     }
-    UpdateFlaskHud(context); // Synchronous UI suspension cannot leave a stale gameplay plate.
+    UpdateItemHud(context); // Synchronous UI suspension cannot leave a stale gameplay plate.
     // Overlay transitions are synchronous. Re-evaluate here so a chest prompt
     // cannot survive for one rendered frame beneath pause, death, finale, lab,
     // diagnostics, benchmark, settings, or capture UI.
@@ -5880,7 +5906,7 @@ void PublishDesktopHealingFlaskAction(VulkanSurfaceContext& context,bool rest)
        state.healingFlask.action!=horde::gameplay::healing::FlaskAction::Idle)return;
     if(!(rest?state.flaskRestAnchor!=0:state.flaskDrinkEligible)) {
         context.flaskAttemptHintUntil=GetTickCount64()+2500;
-        UpdateFlaskHud(context);return;
+        UpdateItemHud(context);return;
     }
     auto& sequence=rest?context.restSequence:context.drinkFlaskSequence;
     if(sequence!=UINT64_MAX)++sequence; // Named command; simulation owns time and eligibility.
@@ -6431,7 +6457,7 @@ void UpdateDesktopSceneControls(
     // snapshot back here would erase right-stick and mouse look accumulated
     // between ticks. Reset/checkpoint paths still request a full view mirror.
     MirrorSimulationSnapshot(context, false);
-    UpdateFlaskHud(context); // Charges, action and input-source cues can change without a health change.
+    UpdateItemHud(context); // Charges, action and input-source cues can change without a health change.
     if (context.simulation.Snapshot().playerVitals.vitality != previousVitality ||
         context.simulation.Snapshot().playerVitals.halfHeart != previousHalfHeart ||
         context.simulation.Snapshot().playerVitals.phase != previousLifePhase)
@@ -14389,6 +14415,8 @@ int CreateAndShowWindow(const std::string& diagnosticText,
 
     createStatic(kHudControlId, kHudStartingText, SS_LEFT | SS_CENTERIMAGE | SS_NOTIFY);
     createStatic(kVitalityHudControlId, "Vitality 3 of 3", SS_OWNERDRAW);
+    CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT, L"STATIC", L"Kit's compass", WS_CHILD,
+        0, 0, 0, 0, hWnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kKitCompassHudId)), instance, nullptr);
     if(HWND flask=createStatic(kFlaskHudControlId,"",SS_OWNERDRAW)) {
         SetWindowLongPtrA(flask,GWL_EXSTYLE,GetWindowLongPtrA(flask,GWL_EXSTYLE)|WS_EX_LAYERED);
         SetLayeredWindowAttributes(flask,horde::platform::windows::kFlaskGaugeTransparent,255,LWA_COLORKEY);

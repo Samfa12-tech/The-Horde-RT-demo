@@ -63,7 +63,7 @@ void Reject(std::span<const std::byte> bytes,codec::Error expected) {
     Check(Encode(output)==original,"decode failure preserves every destination field");
 }
 void RoundTrip(const cp::Checkpoint& c) {
-    constexpr std::array<std::size_t,cp::kMillTallySchema+1> lengths{0,162,163,168,177,185,186,187,188,189,190,191,192,197,198,199,200,201,202,203,204,205};
+    constexpr std::array<std::size_t,cp::kKitCompassSchema+1> lengths{0,162,163,168,177,185,186,187,188,189,190,191,192,197,198,199,200,201,202,203,204,205,206};
     const auto bytes=Encode(c);Check(bytes.size()==lengths[c.schema] && bytes.size()<=codec::kMaxFileBytes,
         "canonical format has a fixed bounded length");
     Check(bytes==Encode(c),"repeated encoding is deterministic");
@@ -107,6 +107,19 @@ int main() {
     tavern.zone=cp::Destination(tavern.id);
     tavern.position=cp::kBellwetherCheckpointPosition;tavern.yaw=-1.40f;tavern.pitch=-.22f;
     RoundTrip(tavern);
+    auto compass=tavern;compass.schema=cp::kKitCompassSchema;compass.kitCompassOwned=true;
+    RoundTrip(compass);
+    auto droppedCompass=compass;droppedCompass.schema=cp::kMillTallySchema;
+    std::vector<std::byte> droppedBytes;codec::Error droppedError=codec::Error::None;
+    Check(!codec::Encode(droppedCompass,droppedBytes,droppedError) &&
+          droppedError==codec::Error::InvalidCheckpoint,
+          "compass ownership cannot be encoded through a pre-compass schema");
+    auto legacyTavern=tavern;legacyTavern.schema=cp::kMillTallySchema;
+    const auto legacyTavernBytes=Encode(legacyTavern);cp::Checkpoint migratedTavern;
+    codec::Error migratedError=codec::Error::Corrupt;
+    Check(codec::Decode(legacyTavernBytes,migratedTavern,migratedError) &&
+        !migratedTavern.kitCompassOwned && Encode(migratedTavern)==legacyTavernBytes,
+        "pre-compass tavern records decode without inventing ownership or rewriting bytes");
     auto deliveredPrivy=tavern;
     deliveredPrivy.schema=cp::kPrivyRagSchema;
     deliveredPrivy.dialogue.hearthLinesResolved=dlg::kHearthLines.size();
@@ -366,7 +379,7 @@ int main() {
         for(std::uint32_t schema:{1u,2u}) {
             auto bad=bytes;Put(bad,20,schema);Rechecksum(bad);Reject(bad,codec::Error::Malformed);
         }
-        auto future=bytes;Put(future,20,cp::kMillTallySchema+1);Rechecksum(future);Reject(future,codec::Error::UnsupportedSchema);
+        auto future=bytes;Put(future,20,cp::kKitCompassSchema+1);Rechecksum(future);Reject(future,codec::Error::UnsupportedSchema);
         for(std::uint32_t shortLength:{142u,143u,147u}) {
             auto bad=bytes;bad.resize(20+shortLength);Put(bad,12,shortLength);Rechecksum(bad);
             Reject(bad,codec::Error::Malformed);
@@ -487,7 +500,7 @@ int main() {
     }
     // Corruption with a recomputed checksum still must pass the typed schema,
     // closed enum set, finite floats, strict bools and story invariants.
-    for(std::uint32_t version:{0u,cp::kMillTallySchema+1,0xffffffffu}) {
+    for(std::uint32_t version:{0u,cp::kKitCompassSchema+1,0xffffffffu}) {
         auto bad=baseline;Put(bad,20,version);Rechecksum(bad);Reject(bad,codec::Error::UnsupportedSchema);
     }
     for(std::uint32_t version:{0u,4u,0xffffffffu}) {
@@ -532,7 +545,7 @@ int main() {
         Check(!codec::Encode(c,output,error) && error==expected && output==original,
             "invalid encode leaves the caller's complete byte output untouched");
     };
-    auto invalid=cp::Checkpoint{};invalid.schema=cp::kMillTallySchema+1;invalidEncode(invalid,codec::Error::UnsupportedSchema);
+    auto invalid=cp::Checkpoint{};invalid.schema=cp::kKitCompassSchema+1;invalidEncode(invalid,codec::Error::UnsupportedSchema);
     {
         auto archive=Endpoint();
         archive.schema=cp::kWaysideArchiveSchema;

@@ -1160,6 +1160,22 @@ gameplay::campaign::Checkpoint LookoutCheckpoint(
     return record;
 }
 
+gameplay::campaign::Checkpoint SettledTavernCheckpoint(
+    const gameplay::simulation::TriangleSupportSurface& terrain) {
+    namespace cp=gameplay::campaign;
+    using namespace gameplay::dialogue;
+    auto record=LookoutCheckpoint(terrain);
+    record.id=cp::CheckpointId::BellwetherTavern;
+    record.zone=cp::Destination(record.id);
+    record.position=cp::kBellwetherCheckpointPosition;
+    record.yaw=-1.40f;record.pitch=-.22f;
+    record.schema=cp::kTavernConversationSchema;
+    record.contentRevision=cp::kBellwetherContentRevision;
+    record.dialogue.hearthLinesResolved=kHearthLines.size();
+    record.dialogue.tavernConversationLinesResolved=kTavernConversation.size();
+    return record;
+}
+
 void TestBellwetherWelcomeClearance(const gameplay::simulation::TriangleSupportSurface& terrain) {
     using namespace gameplay::dialogue;
     using namespace gameplay::traversal;
@@ -1203,15 +1219,7 @@ void TestBellwetherHearthRest() {
     {
         auto contactConfig=sim::ProductionGameSimulationConfig();
         sim::GameSimulation contactGame(contactConfig);
-        auto seated=LookoutCheckpoint(*terrain);
-        seated.id=cp::CheckpointId::BellwetherTavern;
-        seated.zone=cp::Destination(seated.id);
-        seated.position=cp::kBellwetherCheckpointPosition;
-        seated.yaw=-1.40f;seated.pitch=-.22f;
-        seated.schema=cp::kTavernConversationSchema;
-        seated.contentRevision=cp::kBellwetherContentRevision;
-        seated.dialogue.hearthLinesResolved=kHearthLines.size();
-        seated.dialogue.tavernConversationLinesResolved=kTavernConversation.size();
+        const auto seated=SettledTavernCheckpoint(*terrain);
         sim::InputSnapshot contactInput;
         contactInput.damageEnabled=false;
         contactInput.yawRadians=seated.yaw;contactInput.pitchRadians=seated.pitch;
@@ -1306,6 +1314,7 @@ void TestBellwetherHearthRest() {
     const auto rested=game.LatestCampaignBoundary();
     Check(state.completedRestGeneration==generation+1 && state.playerVitals.vitality==3 && !state.playerVitals.halfHeart &&
           state.healingFlask.resources==FlaskResources{false,2} && rested && rested->flaskRecorded &&
+          rested->schema==cp::kKitCompassSchema && rested->kitCompassOwned &&
           rested->vitality==3 && !rested->halfHeart && rested->flask==state.healingFlask.resources &&
           rested->position.x==record.position.x && rested->position.z==record.position.z &&
           rested->dialogue.tavernConversationLinesResolved==kTavernConversation.size(),
@@ -1380,6 +1389,9 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     bool ankleCuesMatchContact=true, anklePausedBeforeCue=false;
     unsigned hearthCues=0;
     bool hearthSourceCorrect=true, hearthStoppedForTalk=false;
+    unsigned compassGrants=0;
+    bool compassGrantAtRoad=false,compassGrantAtHearth=false;
+    bool compassGrantQuietAndNear=true,compassNoticeSeen=false,compassNoticePauseFrozen=false;
     unsigned riverWetFootsteps=0;
     bool riverSourcesOnSurface=true;
     bool stoneMovesOnlyAfterContact=true;
@@ -1397,9 +1409,26 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     const auto step=[&] {
         using horde::gameplay::dialogue::BellwetherRoadStoneWorldFromModel;
         const auto before=game.Snapshot().chapterCompanion;
+        const bool beforeCompassOwned=game.Snapshot().kitCompassOwned;
         const auto beforeKeeper = game.Snapshot().tavernKeeper;
         game.StepFixed(input);
         const auto& after=game.Snapshot();const auto& kit=after.chapterCompanion;
+        if(after.kitCompassHandoffNotice)compassNoticeSeen=true;
+        if(after.kitCompassOwned && !beforeCompassOwned) {
+            ++compassGrants;
+            const float kitDistance=std::hypot(after.playerX-kit.x,after.playerZ-kit.z);
+            compassGrantQuietAndNear &= after.chapterDialogue.line==Line::None && kitDistance<=2.70f;
+            if(kit.bellwetherArrival==Stage::ProtectiveApproach)compassGrantAtRoad=true;
+            if(kit.bellwetherArrival==Stage::Seated)compassGrantAtHearth=true;
+            if(!compassNoticePauseFrozen) {
+                auto paused=input;paused.paused=true;
+                const bool noticeBefore=after.kitCompassHandoffNotice;
+                game.StepFixed(paused);
+                compassNoticePauseFrozen=noticeBefore &&
+                    game.Snapshot().kitCompassHandoffNotice && game.Snapshot().kitCompassOwned;
+                game.ClearEvents();
+            }
+        }
         if(const auto& keeper=after.tavernKeeper) {
             keeperAtDoor|=keeper->stage==TavernKeeperStage::AtDoor;
             if (keeper->stage == TavernKeeperStage::AtDoor && beforeKeeper &&
@@ -1519,13 +1548,31 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     };
     const auto walkTo=[&](gameplay::traversal::BellwetherStation station) {
         const auto [x,z]=station;
+        const auto [ankleX,ankleZ]=route[gameplay::traversal::kBellwetherAnkleStation];
+        const bool ankleApproach=stayAtIncident && x==ankleX && z==ankleZ;
         for(unsigned tick=0;tick<1200;++tick) {
             const auto& current=game.Snapshot();
             const float dx=x-current.playerX,dz=z-current.playerZ;
             if(std::hypot(dx,dz)<.15f)return true;
-            input.yawRadians=std::atan2(dx,-dz);
+            const bool assessmentHold=ankleApproach &&
+                ((current.chapterCompanion.bellwetherArrival==Stage::OnRoad &&
+                  std::hypot(current.playerX-current.chapterCompanion.x,
+                             current.playerZ-current.chapterCompanion.z)<1.8f) ||
+                 current.chapterCompanion.bellwetherArrival==Stage::AnkleAssessment ||
+                 (current.chapterCompanion.bellwetherArrival==Stage::ProtectiveApproach &&
+                  current.chapterCompanion.bellwetherStation==gameplay::traversal::kBellwetherAnkleStation+1));
+            if(assessmentHold) {
+                input.moveForward=0;input.runHeld=false;
+                input.yawRadians=std::atan2(current.chapterCompanion.x-current.playerX,
+                    current.playerZ-current.chapterCompanion.z);
+            } else input.yawRadians=std::atan2(dx,-dz);
             step();
             const auto& next=game.Snapshot();
+            if(ankleApproach && (assessmentHold ||
+                next.chapterCompanion.bellwetherArrival==Stage::AnkleAssessment)) {
+                input.moveForward=0;input.runHeld=false;
+                return true;
+            }
             if(next.worldRoute.blocked || !next.playerGrounded)break;
         }
         std::cerr<<"Bellwether approach stopped at "<<game.Snapshot().playerX<<','<<game.Snapshot().playerZ
@@ -1549,7 +1596,12 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
         }
         if(stayAtIncident && i==gameplay::traversal::kBellwetherAnkleStation) {
             input.moveForward=0;
-            for(unsigned tick=0;tick<3600 && roadSpoken.size()<kRoadLines.size();++tick)step();
+            for(unsigned tick=0;tick<3600 && roadSpoken.size()<kRoadLines.size();++tick) {
+                const auto& current=game.Snapshot();
+                input.yawRadians=std::atan2(current.chapterCompanion.x-current.playerX,
+                    current.playerZ-current.chapterCompanion.z);
+                step();
+            }
             input.moveForward=1;
         }
         if(i==gameplay::traversal::kBellwetherSouthDoorStation) {
@@ -1642,8 +1694,16 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     for(const auto& mark:{kChairTurn,kChairApproach,kConversation}) {
         if(!walkTo({mark[0],mark[2]})) {Check(false,"the normal player motor reaches the staged seat and conversation");return;}
     }
-    input.moveForward=0;input.runHeld=false;input.yawRadians=1.2f;
-    for(unsigned tick=0;tick<5400 && game.Snapshot().chapterCompanion.bellwetherArrival!=Stage::Seated;++tick)step();
+    if(!stayAtIncident && !walkTo({kConversation[0]+.35f,kConversation[2]})) {
+        Check(false,"the player can stand near the hearth off the checkpoint mark");return;
+    }
+    input.moveForward=0;input.runHeld=false;
+    for(unsigned tick=0;tick<5400 && game.Snapshot().chapterCompanion.bellwetherArrival!=Stage::Seated;++tick) {
+        const auto& current=game.Snapshot();
+        input.yawRadians=std::atan2(current.chapterCompanion.x-current.playerX,
+            current.playerZ-current.chapterCompanion.z);
+        step();
+    }
     const auto seated=game.Snapshot().chapterCompanion;
     if(seated.bellwetherArrival!=Stage::Seated)
         std::cerr<<"Kit arrival stopped at "<<seated.x<<','<<seated.y<<','<<seated.z<<" waypoint="<<seated.bellwetherStation
@@ -1675,6 +1735,78 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
     Check(firstCaptionAtChair && hearthSpoken==std::vector{Line::TavernSit,Line::TavernLimit,Line::TavernWork} &&
           game.LatestCampaignBoundary() && game.LatestCampaignBoundary()->dialogue.hearthLinesResolved==3,
           "the real route delivers all three hearth captions in order and records the completed sequence");
+    // The chair animation can finish during the first caption. Give the
+    // seated handoff a fixed tick after the final hearth line resolves.
+    step();
+    Check(compassGrants==1 && compassNoticeSeen && compassGrantQuietAndNear && compassNoticePauseFrozen &&
+          (stayAtIncident ? compassGrantAtRoad && !compassGrantAtHearth : !compassGrantAtRoad && compassGrantAtHearth),
+          stayAtIncident ? "Kit hands over the compass once in a quiet close roadside gap and freezes its notice while paused"
+                         : "overtaking postpones the compass until one quiet close hearth handoff");
+    const auto compassSave=game.LatestCampaignBoundary();
+    Check(compassSave && compassSave->kitCompassOwned && compassSave->schema==cp::kKitCompassSchema,
+          "a received compass is included in the next authored tavern save");
+    if(compassSave) {
+        auto restoredSession=std::make_unique<sim::GameSimulation>(config);
+        auto& restoredGame=*restoredSession;
+        const auto loadToken=restoredGame.BeginCampaignRestore(*compassSave);
+        Check(loadToken && restoredGame.CommitCampaignRestore(*loadToken,
+            {loadToken->worldGeneration,compassSave->zone},terrain,input),
+            "a compass-owned tavern checkpoint reloads through the normal campaign transaction");
+        // A campaign restore consumes the current publication and holds the
+        // first non-neutral tick. Resume at the saved view before turning to
+        // Kit, matching the platform load handshake.
+        input.paused=false;
+        input.moveForward=input.moveStrafe=0.f;input.runHeld=false;input.crouchHeld=false;
+        input.yawRadians=compassSave->yaw;input.pitchRadians=compassSave->pitch;
+        restoredGame.StepFixed(input);
+        input.yawRadians=std::atan2(restoredGame.Snapshot().chapterCompanion.x-restoredGame.Snapshot().playerX,
+            restoredGame.Snapshot().playerZ-restoredGame.Snapshot().chapterCompanion.z);
+        restoredGame.StepFixed(input);
+        Check(restoredGame.Snapshot().kitCompassOwned && !restoredGame.Snapshot().kitCompassHandoffNotice,
+              "loading owned compass progress retains ownership without replaying the handoff notice");
+
+        const auto oldSettled=SettledTavernCheckpoint(*terrain);
+        input.yawRadians=oldSettled.yaw;input.pitchRadians=oldSettled.pitch;
+        const auto oldToken=restoredGame.BeginCampaignRestore(oldSettled);
+        Check(oldToken && restoredGame.CommitCampaignRestore(*oldToken,
+            {oldToken->worldGeneration,oldSettled.zone},terrain,input),
+            "an old settled tavern record remains loadable before compass migration");
+        restoredGame.StepFixed(input);
+        input.yawRadians=std::atan2(restoredGame.Snapshot().chapterCompanion.x-restoredGame.Snapshot().playerX,
+            restoredGame.Snapshot().playerZ-restoredGame.Snapshot().chapterCompanion.z);
+        restoredGame.StepFixed(input);
+        Check(restoredGame.Snapshot().kitCompassOwned && restoredGame.Snapshot().kitCompassHandoffNotice,
+              "an old settled hearth save grants the compass once on close approach");
+
+        auto oldAway=oldSettled;
+        oldAway.id=cp::CheckpointId::ForestEndpoint;oldAway.zone=sim::WorldZoneId::Lookout;
+        const auto endpoint=sim::kWorldRoutePoints.back();
+        const auto endpointGround=terrain->Query(endpoint.x,endpoint.z);
+        oldAway.position={endpoint.x,endpointGround.worldY,endpoint.z};oldAway.yaw=2.51f;oldAway.pitch=-.15f;
+        const auto awayToken=restoredGame.BeginCampaignRestore(oldAway);
+        Check(awayToken && restoredGame.CommitCampaignRestore(*awayToken,
+            {awayToken->worldGeneration,oldAway.zone},terrain,input),
+            "an old settled save away from Kit remains loadable without inventing a new item location");
+        input.yawRadians=oldAway.yaw;input.pitchRadians=oldAway.pitch;
+        restoredGame.StepFixed(input);
+        Check(!restoredGame.Snapshot().kitCompassOwned && !restoredGame.Snapshot().kitCompassHandoffNotice,
+              "old settled progress does not auto-grant the compass while the player is away from Kit");
+
+        if(!stayAtIncident) {
+            auto oldRoadside=record;
+            oldRoadside.schema=cp::kBellwetherAnkleSchema;
+            oldRoadside.bellwetherAnkleAssessed=true;
+            input.yawRadians=oldRoadside.yaw;input.pitchRadians=oldRoadside.pitch;
+            const auto roadToken=restoredGame.BeginCampaignRestore(oldRoadside);
+            const bool roadRestored=roadToken && restoredGame.CommitCampaignRestore(*roadToken,
+                {roadToken->worldGeneration,oldRoadside.zone},terrain,input);
+            if(roadRestored)restoredGame.StepFixed(input);
+            const auto& road=restoredGame.Snapshot();
+            Check(roadRestored && road.chapterCompanion.bellwetherArrival==Stage::ProtectiveApproach &&
+                  road.worldRoute.current==oldRoadside.zone && !road.kitCompassOwned && !road.kitCompassHandoffNotice,
+                  "a pre-compass roadside assessment restores Kit ahead of the player without granting the item at a distance");
+        }
+    }
     // Kit can finish speaking while the keeper is still crossing the room.
     // Wait for the same interaction the player sees before sending Talk.
     if(stayAtIncident) {
@@ -1860,7 +1992,8 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
             Check(returned && before && after && before->position.x==after->position.x &&
                   before->position.z==after->position.z && before->dialogue.tavernConversationLinesResolved==
                   after->dialogue.tavernConversationLinesResolved &&
-                  after->schema==cp::kMillPreparationSchema && after->millPreparation==MillPreparation::FitChecked &&
+                  after->schema==cp::kKitCompassSchema && after->kitCompassOwned &&
+                  after->millPreparation==MillPreparation::FitChecked &&
                   game.Snapshot().chapterCompanion.bellwetherArrival==Stage::Seated,
                   "the fitted bearing keeps Kit seated and preserves the earned tavern return point");
             if(!returned)return;
@@ -1977,7 +2110,8 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
                 Check(game.Snapshot().chapterDialogue.line==expected,"the reveal keeps its scripted order");
             }
             const auto opened=game.LatestCampaignBoundary();
-            Check(opened && opened->schema==cp::kMillPreparationSchema && !opened->waysideRegisterRecovered,
+            Check(opened && opened->schema==cp::kKitCompassSchema && opened->kitCompassOwned &&
+                  !opened->waysideRegisterRecovered,
                   "the open shrine is an earned autosave even before the register is taken");
             Check(game.Snapshot().waysideArchiveAction==ArchiveAction::TakeRegister,
                   "the open niche offers the register after the reveal");
@@ -1987,7 +2121,7 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
                   RequiresChapterCaption(Line::LanternRegisterReturn),
                   "the pickup independently earns the register and gives the return instruction");
             const auto boundary=game.LatestCampaignBoundary();
-            Check(boundary && boundary->schema==cp::kMillPreparationSchema &&
+            Check(boundary && boundary->schema==cp::kKitCompassSchema && boundary->kitCompassOwned &&
                   boundary->waysideArchive==cp::WaysideArchiveProgress::Open && boundary->waysideLanternRevealStarted &&
                   boundary->waysideRegisterRecovered && boundary->dialogue.activeLine==Line::None && opened &&
                   boundary->position.x==opened->position.x && boundary->position.z==opened->position.z &&
@@ -2009,7 +2143,8 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
                   "collecting the register offers a physical handoff without earning its routes");
             ++input.commands.interact;step();
             const auto read=game.LatestCampaignBoundary();
-            Check(read && read->schema==cp::kMillPreparationSchema && read->waysideRegisterInterpreted &&
+            Check(read && read->schema==cp::kKitCompassSchema && read->kitCompassOwned &&
+                  read->waysideRegisterInterpreted &&
                   read->dialogue.activeLine==Line::None && boundary && read->position.x==boundary->position.x &&
                   read->position.z==boundary->position.z && read->flask==boundary->flask,
                   "showing the register updates the earned tavern save without changing its anchor or saving active speech");
@@ -2043,7 +2178,8 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
                   state.waysideArchive.pose.worldFromModel==ArchivePose::AtOpening(0.f).worldFromModel &&
                   state.waysideArchiveAction==ArchiveAction::Recap && restored &&
                   restored->waysideArchive==cp::WaysideArchiveProgress::Restored && !restored->airWardLearned &&
-                  restored->schema==cp::kMillPreparationSchema && restored->waysideRegisterRecovered,
+                  restored->schema==cp::kKitCompassSchema && restored->kitCompassOwned &&
+                  restored->waysideRegisterRecovered,
                   "the real stone closes while preserving the collected register and the lantern recap");
             input.moveForward=1;input.runHeld=true;
             if(!(walkStations(std::next(kBellwetherWaysideApproach.rbegin()),kBellwetherWaysideApproach.rend()) &&
@@ -2066,7 +2202,8 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
             const auto rewarded=game.LatestCampaignBoundary();
             const cp::TreasurePurse earned{cp::TreasurePurse::kRegisterRewardCoins,true};
             Check(state.chapterDialogue.line==Line::RecordKeeperReward && state.treasurePurse==earned &&
-                  rewarded && read && rewarded->schema==cp::kMillPreparationSchema && rewarded->treasurePurse==earned &&
+                  rewarded && read && rewarded->schema==cp::kKitCompassSchema && rewarded->kitCompassOwned &&
+                  rewarded->treasurePurse==earned &&
                   rewarded->position.x==read->position.x && rewarded->position.z==read->position.z &&
                   rewarded->dialogue.activeLine==Line::None && rewarded->flask==read->flask,
                   "the player collects the coins once and updates the existing return point and resources atomically");
@@ -2126,7 +2263,8 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
             const auto bought=game.LatestCampaignBoundary();
             const auto revisionAfterPurchase=game.CampaignBoundaryRevision();
             Check(state.chapterDialogue.line==Line::TavernLanternFitting && state.treasurePurse==fitted &&
-                  bought && rewarded && bought->schema==cp::kMillPreparationSchema && bought->treasurePurse==fitted &&
+                  bought && rewarded && bought->schema==cp::kKitCompassSchema && bought->kitCompassOwned &&
+                  bought->treasurePurse==fitted &&
                   bought->position.x==rewarded->position.x && bought->position.z==rewarded->position.z &&
                   bought->vitality==rewarded->vitality && bought->flask==rewarded->flask,
                   "one fitting purchase saves its debit and ownership at the earned return point");
@@ -2219,7 +2357,8 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
                 ++input.commands.dialogueSkip;step();
             }
             const auto introduced=game.LatestCampaignBoundary();
-            Check(introduced && introduced->schema==cp::kMillPreparationSchema && introduced->treasurePurse==fitted && introduced->airWardLearned &&
+            Check(introduced && introduced->schema==cp::kKitCompassSchema && introduced->kitCompassOwned &&
+                  introduced->treasurePurse==fitted && introduced->airWardLearned &&
                   introduced->millPreparation==gameplay::bellwether::MillPreparation::FitChecked &&
                   introduced->dialogue.tavernLanternLinesStarted==kTavernLanternExchange.size() &&
                   introduced->waysideRegisterInterpreted && game.Snapshot().chapterDialogue.line==Line::None,
@@ -2243,7 +2382,8 @@ void TestBellwetherTavernRoute(std::shared_ptr<const gameplay::simulation::Trian
         Check(false,"the return to the tomb starts with earned Bellwether preparations");return;
     }
     const auto keepsTownProgress=[&](const cp::Checkpoint& checkpoint) {
-        return checkpoint.contentRevision==townSave->contentRevision &&
+        return checkpoint.contentRevision==townSave->contentRevision && checkpoint.kitCompassOwned &&
+            checkpoint.schema==cp::kKitCompassSchema &&
             checkpoint.treasurePurse==townSave->treasurePurse &&
             checkpoint.millPreparation==townSave->millPreparation &&
             checkpoint.airWardLearned && checkpoint.waysideArchive==townSave->waysideArchive &&
@@ -2702,7 +2842,9 @@ void TestBellwetherSalvagerPractice(
           "the player recovers completion through a deliberate report at the fork");
     ++input.commands.interact;advance();
     const auto& completed=game.LatestCampaignBoundary();
-    Check(completed && completed->salvagerShorePracticeCompleted && completed->schema==cp::kSalvagerShorePracticeSchema &&
+    Check(completed && completed->salvagerShorePracticeCompleted &&
+          completed->schema==std::max(starting.schema,cp::kSalvagerShorePracticeSchema) &&
+          completed->kitCompassOwned==starting.kitCompassOwned &&
           game.CampaignBoundaryRevision()==revision+1 && completed->id==starting.id &&
           completed->position.x==starting.position.x && completed->position.z==starting.position.z &&
           completed->treasurePurse==starting.treasurePurse && completed->millPreparation==starting.millPreparation &&
@@ -2828,9 +2970,7 @@ void TestBellwetherMillRepairAndLeakTrial(
                   restored.Snapshot().millWaterwheelAngleRadians<6.2831855f,
                   "the long-running wheel phase stays within one revolution");
 
-            auto legacy=*operating;
-            legacy.schema=gameplay::campaign::kTavernConversationSchema;
-            legacy.millPreparation=MillPreparation::Unexamined;
+            const auto legacy=SettledTavernCheckpoint(*terrain);
             sim::GameSimulation olderSave(config);
             const bool legacyRestored=restore(legacy,olderSave);
             for(unsigned tick=0;legacyRestored && tick<120;++tick)olderSave.StepFixed(running);

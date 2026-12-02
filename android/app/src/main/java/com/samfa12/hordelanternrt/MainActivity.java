@@ -309,6 +309,8 @@ public class MainActivity extends Activity {
     private long combatTeachingCardToken;
     private long respondedCombatTeachingCard;
     private FrameLayout appRoot;
+    private KitCompassView kitCompassView;
+    private TextView kitCompassNotice;
     private LinearLayout chapterSubtitlePanel;
     private ScrollView chapterSubtitleScroll;
     private TextView chapterSubtitleText;
@@ -730,6 +732,7 @@ public class MainActivity extends Activity {
         combatTeachingPrompt = findViewById(R.id.combat_teaching_prompt);
         appRoot = findViewById(R.id.root);
         createChapterDialogueOverlay();
+        createKitCompassHud();
         inputManager = (InputManager)getSystemService(Context.INPUT_SERVICE);
         if (inputManager != null) inputManager.registerInputDeviceListener(controllerDevices, handler);
         keeperRevealTitle = findViewById(R.id.keeper_reveal_title);
@@ -6038,6 +6041,69 @@ public class MainActivity extends Activity {
             vitalityStatus.setBackground(HordeUiTokens.plate(this,interfaceBacking(v,HordeUiTokens.CHARCOAL),HordeUiTokens.IRON,1));
         }
         layoutHealingFlaskHud();
+        layoutKitCompassHud();
+    }
+
+    private void createKitCompassHud() {
+        kitCompassView = new KitCompassView(this);
+        kitCompassView.setVisibility(View.GONE);
+        appRoot.addView(kitCompassView, new FrameLayout.LayoutParams(dp(64), dp(64),
+                Gravity.TOP | Gravity.END));
+        kitCompassNotice = new TextView(this);
+        kitCompassNotice.setText(R.string.kit_compass_handoff);
+        kitCompassNotice.setTextColor(0xFFF2E9D8);
+        kitCompassNotice.setTextSize(15);
+        kitCompassNotice.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        kitCompassNotice.setGravity(Gravity.CENTER);
+        kitCompassNotice.setPadding(dp(12), dp(6), dp(12), dp(6));
+        kitCompassNotice.setBackground(HordeUiTokens.plate(this, 0xD91A1713, HordeUiTokens.IRON, 1));
+        kitCompassNotice.setClickable(false);
+        kitCompassNotice.setFocusable(false);
+        kitCompassNotice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        kitCompassNotice.setVisibility(View.GONE);
+        appRoot.addView(kitCompassNotice, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        layoutKitCompassHud();
+    }
+
+    private void layoutKitCompassHud() {
+        if (kitCompassView == null || kitCompassNotice == null || appRoot == null) return;
+        final android.graphics.Rect safe = HudSafeArea.read(appRoot);
+        final FrameLayout.LayoutParams compass = (FrameLayout.LayoutParams) kitCompassView.getLayoutParams();
+        compass.topMargin = dp(124) + safe.top;
+        compass.setMarginEnd(dp(16) + safe.right);
+        kitCompassView.setLayoutParams(compass);
+        final FrameLayout.LayoutParams notice = (FrameLayout.LayoutParams) kitCompassNotice.getLayoutParams();
+        notice.bottomMargin = dp(112) + safe.bottom;
+        notice.setMarginStart(dp(16) + safe.left);
+        notice.setMarginEnd(dp(16) + safe.right);
+        kitCompassNotice.setLayoutParams(notice);
+    }
+
+    private void updateKitCompassHud(int surfaceState) {
+        if (kitCompassView == null || kitCompassNotice == null) return;
+        final KitCompassHudState state;
+        try { state = KitCompassHudState.decode(ProbeBridge.getKitCompassState()); }
+        catch (RuntimeException | LinkageError unavailable) { hideKitCompassHud(); return; }
+        final boolean blocked = !resumed || !surfaceStarted || surfaceState != 1 ||
+                menuVisible || campaignMenuVisible || diagnosticsVisible || graphicsVisible ||
+                rtLabVisible || benchmarkRunning || playtestReportVisible || deathOverlayVisible ||
+                endingOverlayVisible || debugMotionActive || debugCaptureUiSuppressed;
+        final boolean visible = KitCompassHudState.visible(state,
+                preferences.getBoolean("show_hud", true), !blocked,
+                lastPlayerLifePhase == PLAYER_ALIVE);
+        kitCompassView.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (visible) kitCompassView.setFrame(state.frame);
+        final boolean dialogueVisible = chapterSubtitlePanel != null &&
+                chapterSubtitlePanel.getVisibility() == View.VISIBLE;
+        kitCompassNotice.setVisibility(visible && state.notice && !dialogueVisible ?
+                View.VISIBLE : View.GONE);
+    }
+
+    private void hideKitCompassHud() {
+        if (kitCompassView != null) kitCompassView.setVisibility(View.GONE);
+        if (kitCompassNotice != null) kitCompassNotice.setVisibility(View.GONE);
     }
 
     private void layoutHealingFlaskHud() {
@@ -6335,6 +6401,7 @@ public class MainActivity extends Activity {
         if (paused) {stopChapterAmbience();stopPrivateLichRevivalAudio();}
         if(!paused && (campaignMenuVisible || (campaignState!=null && campaignState.loadBarrier()))) paused=true;
         if (paused) {
+            hideKitCompassHud();
             stopKitAnkleFoley();
             clearRunIntent();
             clearCrouchIntent();
@@ -7184,6 +7251,7 @@ public class MainActivity extends Activity {
                     rtStatus.setText(R.string.rt_starting);
                 }
 
+                updateKitCompassHud(state);
                 if (benchmarkAutomationId != null && !benchmarkAutomationFinishing) {
                     if (state == 2 || state == 3) {
                         finishBenchmarkAutomation(3);
@@ -9774,6 +9842,7 @@ public class MainActivity extends Activity {
             super.onPause();
             return;
         }
+        hideKitCompassHud();
         if(openingBenchmarkRecoveryRejected){resumed=false;super.onPause();return;}
         cancelOpeningBenchmarkRequest();
         handler.removeCallbacks(refreshOpeningBenchmark);

@@ -1,0 +1,32 @@
+{
+  "scope": "Development checkpoint. Windows acquisition used the normal Load menu and a prior schema-7 hearth save. Cardinal tests loaded isolated copies of the earned save with four camera yaws. Physical Android used the repeat-visit checkpoint.",
+  "windows": {
+    "sourceCommit": "ffee0c9a51f3d9c5bff91219d626b73bf985e07a",
+    "exeSha256": "e74cb840d5fe5491ac9d893db6e310b6979d5e39c0160bb2dc15d4546b9d9c7f",
+    "fixtureSha256": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+    "backend": "RayTracingPipeline",
+    "seedSchema": 7,
+    "savedSchema": 22,
+    "compassWindowVisible": true,
+    "ownedSaveSha256": "8e5d1f6eed66691cd8b0473015b2d624acc3518b0b02bde89a0903b79f0c823b",
+    "residentCount": 5,
+    "voiceCount": 26,
+    "originalProfileFilesUnchanged": true
+  },
+  "windowsHeadingFrames": {
+    "north": 0,
+    "east": 16,
+    "south": 32,
+    "west": 48
+  },
+  "android": {
+    "apkSha256": "86a2e89108dd8885259a0aece456527fb02211501f814ba76d52b9363835c79c",
+    "installedApkSha256": "86a2e89108dd8885259a0aece456527fb02211501f814ba76d52b9363835c79c",
+    "thermalStatus": 0,
+    "gpuAverageMs": 77.115051,
+    "gpuSamples": 1829
+  },
+  "androidMeasurement": "SM-S948B, RT pipeline, Diagnostic/Mobile, 475 x 980 to 1440 x 2971. One warm scene. Android turn response and Shipping performance remain open.",
+  "atlasSha256": "7e3fe465cf83275f6352a114712d3f436aaeee48fa0535d167a89839e961b023",
+  "artSourceSha256": "ae2f413f990579818c55b1f5917f473fb5a9ad3b775af873feecc19ed4684d2b"
+}

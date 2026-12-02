@@ -573,6 +573,7 @@ if(HORDE_RT_BUILD_VULKAN_TARGETS AND HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW AN
     add_executable(horde_rt_diagnostic_window WIN32
         src/platform/windows/DiagnosticWindowMain.cpp
         src/platform/windows/DiagnosticWindow.cpp
+        src/platform/windows/WindowsCompassHud.cpp
         src/platform/windows/WindowsAcceptanceProfile.cpp
         src/platform/windows/WindowsGitHubReleaseUpdate.cpp
         src/platform/windows/WindowsPlaytestReport.cpp
@@ -1439,6 +1440,11 @@ if(BUILD_TESTING)
     add_test(NAME horde_rt_tomb_terrain_exclusion_tests COMMAND horde_rt_tomb_terrain_exclusion_tests)
 
     if(WIN32)
+        add_executable(horde_rt_windows_compass_hud_tests
+            tests/WindowsCompassHudTests.cpp src/platform/windows/WindowsCompassHud.cpp)
+        target_include_directories(horde_rt_windows_compass_hud_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        target_link_libraries(horde_rt_windows_compass_hud_tests PRIVATE windowscodecs ole32 user32 gdi32)
+        add_test(NAME horde_rt_windows_compass_hud_tests COMMAND horde_rt_windows_compass_hud_tests)
         add_executable(horde_rt_windows_subtitle_bitmap_tests tests/WindowsSubtitleBitmapTests.cpp)
         add_executable(horde_rt_windows_compatibility_report_tests tests/WindowsCompatibilityReportTests.cpp
             src/platform/windows/WindowsCompatibilityReport.cpp src/platform/windows/WindowsPlaytestReport.cpp)

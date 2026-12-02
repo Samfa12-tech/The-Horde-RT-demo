@@ -84,6 +84,10 @@ struct SimulationSnapshot
     bool tavernConversationAvailable=false;
     bool kitTreasureTalkAvailable=false;
     bool tavernDirectionsAvailable=false;
+    // Kit's compass is persistent campaign ownership; the notice is a short
+    // simulation-owned presentation pulse after an actual handoff.
+    bool kitCompassOwned=false;
+    bool kitCompassHandoffNotice=false;
     bellwether::LocalReading localReadingTarget=bellwether::LocalReading::None;
     bellwether::LocalReading openLocalReading=bellwether::LocalReading::None;
     bool tavernLanternFittingAvailable=false;

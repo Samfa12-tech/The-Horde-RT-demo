@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "asset": "portable-spherical-compass-v1",
+  "distribution": "source-review",
+  "metresPerUnit": 1.0,
+  "coordinateSystem": {
+    "up": "+Y",
+    "worldNorth": "-Z",
+    "playerFacingAtRest": "-Z"
+  },
+  "parts": {
+    "stationary": "CompassCage",
+    "rotatable": "CompassBall_Rotatable",
+    "axis": "+Y"
+  },
+  "headingQuarterTurns": {
+    "N": 0,
+    "E": 1,
+    "S": 2,
+    "W": 3
+  },
+  "budgets": {
+    "maxTriangles": 5094,
+    "maxVertices": 7000,
+    "maxMaterials": 4,
+    "maxPrimitives": 8
+  },
+  "sourceCounts": {
+    "meshVertices": 2615,
+    "triangles": 5094
+  },
+  "boundsMetres": [
+    [
+      -0.04739999771118164,
+      -0.0551999993622303,
+      -0.04690000042319298
+    ],
+    [
+      0.04739999771118164,
+      0.0628499984741211,
+      0.04186519607901573
+    ]
+  ],
+  "licenceStatus": "Original Horde-owned geometry; no external source or paid generation."
+}

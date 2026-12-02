@@ -58,6 +58,9 @@ function Find-LatestVersionedTool {
 }
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
+$compassVerifier = Join-Path $PSScriptRoot "verify-kit-compass-package.py"
+& python $compassVerifier --source
+if ($LASTEXITCODE -ne 0) { throw "Pinned Kit compass source verification failed." }
 . (Join-Path $PSScriptRoot "music-asset-policy.ps1")
 . (Join-Path $PSScriptRoot "third-party-notice-policy.ps1")
 . (Join-Path $PSScriptRoot "horde-1.6.2-asset-policy.ps1")
@@ -129,6 +132,8 @@ $ctest = Join-Path (Split-Path -Parent $cmake) "ctest.exe"
 if ($LASTEXITCODE -ne 0) { throw "Windows CTest suite failed." }
 
 $windowsExe = Join-Path $repoRoot "build\$WindowsConfiguration\HordeLanternRT.exe"
+& python $compassVerifier --exe $windowsExe
+if ($LASTEXITCODE -ne 0) { throw "Assembled Windows compass resource verification failed." }
 $windowsSdkBin = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\bin"
 $mt = Find-LatestVersionedTool -Root $windowsSdkBin -RelativeToolPath "x64\mt.exe"
 $manifestAudit = Join-Path $outputFull "HordeLanternRT.embedded.manifest"
@@ -272,6 +277,8 @@ $debugApk = & $resolveApk -AndroidRoot $androidRoot -Variant debug
 $debugCandidate = Join-Path $outputFull "$baseName-Android-preview-debug-signed.apk"
 Copy-Item -LiteralPath $debugApk -Destination $debugCandidate -Force
 $null = Assert-HordeMusicPackage -RepositoryRoot $repoRoot -ArchivePath $debugCandidate
+& python $compassVerifier --apk $debugCandidate
+if ($LASTEXITCODE -ne 0) { throw "Debug Android compass payload verification failed." }
 Assert-HordeThirdPartyNoticesPackage -RepositoryRoot $repoRoot -ArchivePath $debugCandidate -Platform Android
 Assert-Horde162Package -RepositoryRoot $repoRoot -ArchivePath $debugCandidate -Platform Android
 
@@ -291,6 +298,8 @@ if ($releaseSigningConfigured -and $releaseApkName -eq 'app-release.apk') {
     throw "No unsigned Android release APK was produced."
 }
 $null = Assert-HordeMusicPackage -RepositoryRoot $repoRoot -ArchivePath $androidCandidate
+& python $compassVerifier --apk $androidCandidate
+if ($LASTEXITCODE -ne 0) { throw "Assembled Android compass payload verification failed." }
 Assert-HordeThirdPartyNoticesPackage -RepositoryRoot $repoRoot -ArchivePath $androidCandidate -Platform Android
 Assert-Horde162Package -RepositoryRoot $repoRoot -ArchivePath $androidCandidate -Platform Android
 if ($includeFoundation) { Assert-Horde17ReleasePackage -ArchivePath $androidCandidate -Platform Android }

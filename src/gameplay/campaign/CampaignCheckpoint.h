@@ -29,6 +29,7 @@ inline constexpr std::uint32_t kOrdinarySilverSchema=18;
 inline constexpr std::uint32_t kPrivyRagSchema=19;
 inline constexpr std::uint32_t kBellwetherAnkleSchema=20;
 inline constexpr std::uint32_t kMillTallySchema=21;
+inline constexpr std::uint32_t kKitCompassSchema=22;
 enum class WaysideArchiveProgress : std::uint8_t { Closed, Inspected, Open, Restored };
 // The first safe standing mark beside the chair is part of revision 3's save
 // contract. A later furniture or conversation edit must not move old saves.
@@ -74,6 +75,10 @@ struct Checkpoint {
     bellwether::MillPreparation millPreparation{};
     bool salvagerShorePracticeCompleted=false;
     bool privyRagDelivered=false;
+    // Schema 22: Kit's pocket compass has been handed over. Older records
+    // derive eligibility from their existing ankle/settled campaign facts and
+    // receive the ownership bit on their next normal save.
+    bool kitCompassOwned=false;
     // Revision 2 can remember the completed roadside beat before Kit's seat
     // is earned. Revision 3 already restores Kit settled in the tavern.
     bool bellwetherAnkleAssessed=false;
@@ -99,7 +104,10 @@ inline bool Validate(const Checkpoint& c) {
     // Revision 3 retains Kit's earned seated state even when the player
     // later saves at another safe boundary. The byte layout is unchanged.
     const bool completedForest = c.contentRevision>=kForestContentRevision;
-    if (c.schema < 1 || c.schema > kMillTallySchema ||
+    if (c.schema < 1 || c.schema > kKitCompassSchema ||
+        (c.kitCompassOwned && c.schema<kKitCompassSchema) ||
+        (c.kitCompassOwned && !c.bellwetherAnkleAssessed &&
+            c.contentRevision<kBellwetherContentRevision) ||
         (c.bellwetherAnkleAssessed &&
             (c.schema<kBellwetherAnkleSchema || c.contentRevision!=kForestContentRevision)) ||
         (c.privyRagDelivered && (c.schema<kPrivyRagSchema || c.contentRevision<kBellwetherContentRevision ||

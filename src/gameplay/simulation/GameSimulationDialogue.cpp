@@ -700,6 +700,8 @@ dialogue::Context GameSimulation::ChapterInteractionContext(bool paused,std::opt
 void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seconds) {
     // Historical replay/capture fixtures keep their old timing and semantics.
     if(!config_.combatFoundation1_7 || legacyCombatCheckpoint_) return;
+    if(!input.paused && std::isfinite(seconds) && seconds>0.0f)
+        kitCompassHandoffNoticeSeconds_=std::max(0.0f,kitCompassHandoffNoticeSeconds_-seconds);
     using namespace horde::gameplay::dialogue;
     const auto* terrain=chapterTerrainGeneration_==worldRoute_.generation?chapterTerrain_.get():nullptr;
     const auto arrival=chapterCompanion_.State().bellwetherArrival;
@@ -837,20 +839,20 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
         if(!input.paused) chapterDialogue_.Skip();
     }
     const bool proofWasAccepted=chapterDialogue_.State().proofAccepted;
-    const auto bindCompanion=[&] {
+    const auto bindCompanion=[&](dialogue::Context& context) {
         const auto& kit=chapterCompanion_.State();
         const bool assessing=kit.bellwetherArrival==BellwetherArrivalStage::AnkleAssessment;
-        c.kitCaughtAnkle=assessing && kit.motion.anklePlaybackSeconds>=audio::kKitAnkleBeats.back().seconds;
-        c.kitReadyForProtectiveWalk=assessing && kit.motion.anklePlaybackSeconds>=kAnkleAssessmentDurationSeconds;
-        c.roadInReach=(assessing || kit.bellwetherArrival==BellwetherArrivalStage::ProtectiveApproach) &&
+        context.kitCaughtAnkle=assessing && kit.motion.anklePlaybackSeconds>=audio::kKitAnkleBeats.back().seconds;
+        context.kitReadyForProtectiveWalk=assessing && kit.motion.anklePlaybackSeconds>=kAnkleAssessmentDurationSeconds;
+        context.roadInReach=(assessing || kit.bellwetherArrival==BellwetherArrivalStage::ProtectiveApproach) &&
             playerSupport_.grounded && std::abs(playerSupport_.worldY-kit.y)<=1.6f &&
             std::hypot(playerX_-kit.x,playerZ_-kit.z)<=5.f;
         const auto basin=kWorldRoutePoints[2];
-        c.companionAtBasin=kit.basinGuide && kit.basinArrived && kit.grounded;
-        c.playerNearBasin=c.exterior &&
+        context.companionAtBasin=kit.basinGuide && kit.basinArrived && kit.grounded;
+        context.playerNearBasin=context.exterior &&
             std::hypot(playerX_-basin.x,playerZ_-basin.z)<=3.f;
     };
-    bindCompanion();
+    bindCompanion(c);
     chapterDialogue_.Step(seconds,c);
     const bool guidePending=config_.healingFlask1_7 && chapterDialogue_.BasinGuidePending();
     const bool readyToLead=chapterDialogue_.State().line!=Line::ReunionProof &&
@@ -877,8 +879,24 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
                     static_cast<std::int32_t>(beat.cue),kit.y+beat.height);
         }
     }
-    chapterDialogue_.RefreshCompanionSpatial(ChapterInteractionContext(input.paused));
+    auto current=ChapterInteractionContext(input.paused);
+    chapterDialogue_.RefreshCompanionSpatial(current);
     const auto& speech=chapterDialogue_.State();
+    // Dialogue can start from silence in this tick. Use the published line and
+    // Kit's updated position so the handoff only happens in a quiet interval.
+    if(!kitCompassOwned_ && terrain && current.companionSource && !input.paused && current.alive &&
+       !current.traversing && !current.combat && speech.line==Line::None &&
+       chapterDialogue_.ExportProgress().continuationCount==0) {
+        bindCompanion(current);
+        const bool atHearth=current.tavernInReach && current.kitSeated;
+        const bool atRoad=current.roadInReach && kit.bellwetherArrival==BellwetherArrivalStage::ProtectiveApproach &&
+            kit.bellwetherStation<=traversal::kBellwetherAnkleStation+2;
+        const auto& voice=*current.companionSource;
+        if((atHearth || atRoad) && ChapterTargetInReach(current,{voice.x,voice.y,voice.z},atHearth?2.65f:1.75f,-1.f)) {
+            kitCompassOwned_=true;
+            kitCompassHandoffNoticeSeconds_=3.0f;
+        }
+    }
     const auto lanternPosition=speech.line==Line::TavernIntroduce || IsTavernLanternLine(speech.line)?
         HeldRewardLanternSource():std::nullopt;
     const bool seated=kit.motion.mode==CompanionMotionMode::Sitting ||

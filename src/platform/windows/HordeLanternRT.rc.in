@@ -1,8 +1,10 @@
 #include <windows.h>
+#include "@HORDE_RT_REPO_ROOT@/src/platform/windows/WindowsCompassResource.h"
 
 #define IDI_HORDE_LANTERN_RT 1
 
 IDI_HORDE_LANTERN_RT ICON "@HORDE_RT_REPO_ROOT@/assets/branding/horde_lantern_rt.ico"
+IDR_KIT_COMPASS RCDATA "@HORDE_RT_REPO_ROOT@/android/app/src/main/res/drawable-nodpi/kit_compass.png"
 
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION @HORDE_RT_WINDOWS_FILE_VERSION@

@@ -47,6 +47,8 @@ public class AndroidControllerIntegrationTest {
         static boolean paused,crouchHeld,analogue; static float dodgeX,dodgeZ; static boolean dodgeAnalogue; static int context,retries,crouchToggles,crouchClears;
         static long[] chapterState = new long[]{0,1,0,0,0,0,0}; static String chapterText = "";
         @Implementation protected static long[] getChapterDialogueState(){return chapterState.clone();}
+        static int compassState;
+        @Implementation protected static int getKitCompassState(){return compassState;}
         @Implementation protected static String getChapterDialogueText(long generation){return chapterState[1]==generation?chapterText:"";}
         @Implementation protected static void __staticInitializer__() {}
         @Implementation protected static int getSurfaceRuntimeState(long generation){return 1;}
@@ -90,6 +92,7 @@ public class AndroidControllerIntegrationTest {
     @Before public void setup()throws Exception {
         Bridge.attacks=Bridge.parries=Bridge.dodges=Bridge.interacts=Bridge.lanterns=Bridge.runToggles=Bridge.runClears=Bridge.context=0;
         Bridge.chapterState=new long[]{0,1,0,0,0,0,0};Bridge.chapterText="";
+        Bridge.compassState=0;
         Bridge.teachingState=0;Bridge.teachingSkips=Bridge.teachingReplays=0;
         Bridge.x=Bridge.z=Bridge.yaw=Bridge.pitch=0;Bridge.guardHeld=false;Bridge.flask=null;Bridge.drinks=Bridge.rests=0;
         Bridge.crouchHeld=Bridge.analogue=Bridge.dodgeAnalogue=false;Bridge.crouchToggles=Bridge.crouchClears=0;

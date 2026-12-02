@@ -1374,3 +1374,7 @@ pins two lantern lines at the shrine and one heard by Kit at the tavern.
 The optional private Debug files preserve the samples and fit the existing
 dialogue timing. The recorded owner confirmation covers the voices. The takes
 remain provisional for in-game listening review.
+
+## Kit’s pocket compass
+
+The brass cage, marked steel ball and cardinal artwork are original Horde geometry, authored in Blender. The project owns the source model and the rendered HUD studies. [Source and provenance](assets/models/props/source/kit-compass-v1/package-provenance.json)

@@ -35,7 +35,7 @@ bool SameBoundary(const campaign::Checkpoint& a,const campaign::Checkpoint& b) {
         c.dialogue.hearthLinesResolved,c.dialogue.tavernConversationLinesResolved,c.dialogue.tavernLanternLinesStarted,c.waysideArchive,
         c.waysideLanternRevealStarted,c.waysideRegisterRecovered,c.waysideRegisterInterpreted,c.treasurePurse,
         c.airWardLearned,c.millPreparation,c.salvagerShorePracticeCompleted,c.privyRagDelivered,
-        c.bellwetherAnkleAssessed);};
+        c.bellwetherAnkleAssessed,c.kitCompassOwned);};
     return facts(a)==facts(b);
 }
 }
@@ -240,6 +240,8 @@ std::optional<campaign::Checkpoint> GameSimulation::BuildCampaignCheckpoint(camp
     }
     if(c.contentRevision==campaign::kForestContentRevision &&
        BellwetherAssessmentFinished(kit,chapterDialogue_.State()))RecordBellwetherAssessment(c);
+    c.kitCompassOwned=kitCompassOwned_;
+    if(c.kitCompassOwned)c.schema=std::max(c.schema,campaign::kKitCompassSchema);
     if(!campaign::Validate(c) || !SafeSupport(c,*chapterTerrain_)) return std::nullopt;
     return c;
 }
@@ -355,7 +357,19 @@ void GameSimulation::LatchCampaignBoundary() {
                     return;
                 }
             }
-            if(atTavernBoundary)return;
+            if(atTavernBoundary) {
+                if(kitCompassOwned_ && !campaignBoundary_->kitCompassOwned && chapterTerrain_ &&
+                   chapterTerrainGeneration_==worldRoute_.generation) {
+                    auto updated=*campaignBoundary_;
+                    updated.kitCompassOwned=true;
+                    updated.schema=std::max(updated.schema,campaign::kKitCompassSchema);
+                    if(campaign::Validate(updated) && SafeSupport(updated,*chapterTerrain_)) {
+                        campaignBoundary_=updated;++campaignBoundaryRevision_;
+                        return;
+                    }
+                }
+                return;
+            }
         }
         if(campaignBoundary_ && campaignBoundary_->id==campaign::CheckpointId::ForestEndpoint) {
             if(campaignBoundary_->contentRevision==campaign::kForestContentRevision &&
@@ -366,9 +380,24 @@ void GameSimulation::LatchCampaignBoundary() {
                 // the completed story beat before the tavern save is available.
                 auto updated=*campaignBoundary_;
                 RecordBellwetherAssessment(updated);
+                // If Kit handed over the compass in the same quiet gap, keep
+                // the assessment and ownership in one durable boundary update.
+                updated.kitCompassOwned=kitCompassOwned_;
+                if(updated.kitCompassOwned)
+                    updated.schema=std::max(updated.schema,campaign::kKitCompassSchema);
                 dialogue::CompanionRouteFixture restoredKit;
                 if(campaign::Validate(updated) && SafeSupport(updated,*chapterTerrain_) &&
                    restoredKit.RestoreCampaignBellwetherApproach(*chapterTerrain_,0)) {
+                    campaignBoundary_=updated;++campaignBoundaryRevision_;
+                    return;
+                }
+            }
+            if(campaignBoundary_ && kitCompassOwned_ && !campaignBoundary_->kitCompassOwned &&
+               chapterTerrain_ && chapterTerrainGeneration_==worldRoute_.generation) {
+                auto updated=*campaignBoundary_;
+                updated.kitCompassOwned=true;
+                updated.schema=std::max(updated.schema,campaign::kKitCompassSchema);
+                if(campaign::Validate(updated) && SafeSupport(updated,*chapterTerrain_)) {
                     campaignBoundary_=updated;++campaignBoundaryRevision_;
                     return;
                 }
@@ -382,6 +411,16 @@ void GameSimulation::LatchCampaignBoundary() {
                 }
             }
             return;
+        }
+        if(campaignBoundary_ && kitCompassOwned_ && !campaignBoundary_->kitCompassOwned &&
+           chapterTerrain_ && chapterTerrainGeneration_==worldRoute_.generation) {
+            auto updated=*campaignBoundary_;
+            updated.kitCompassOwned=true;
+            updated.schema=std::max(updated.schema,campaign::kKitCompassSchema);
+            if(campaign::Validate(updated) && SafeSupport(updated,*chapterTerrain_)) {
+                campaignBoundary_=updated;++campaignBoundaryRevision_;
+                return;
+            }
         }
         const auto endpoint=CaptureAuthoredCampaignBoundary(campaign::CheckpointId::ForestEndpoint);
         if(endpoint) {
@@ -539,6 +578,8 @@ bool GameSimulation::CommitCampaignRestore(campaign::RestoreToken token, WorldZo
         bellwether::PrivyRagState::Available;
     next.millPreparation_=c.millPreparation;
     next.salvagerShorePracticeCompleted_=c.salvagerShorePracticeCompleted;
+    next.kitCompassOwned_=c.kitCompassOwned;
+    next.kitCompassHandoffNoticeSeconds_=0.0f;
     if(config_.healingFlask1_7 && !next.healingFlask_.Restore(c.flask))return false;
     interactions::ChestRewardSnapshot chest;
     chest.phase=interactions::ChestRewardPhase::LanternClaimed;chest.lidOpenProgress=1;

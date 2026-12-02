@@ -80,6 +80,7 @@
 #include "gameplay/dialogue/ChapterDialogue.h"
 #include "gameplay/SwordCombat.h"
 #include "gameplay/simulation/GameSimulation.h"
+#include "gameplay/items/KitCompass.h"
 #include "gameplay/simulation/BoundedTransportQueue.h"
 #include "gameplay/simulation/InputMailbox.h"
 #include "gameplay/campaign/CampaignPlaySession.h"
@@ -1028,6 +1029,7 @@ horde::gameplay::SpatialAudioDomain gChapterDialogueUiAudioDomain =
     horde::gameplay::SpatialAudioDomain::DungeonRoute; // guarded by gChapterDialogueUiMutex
 std::string gChapterDialogueUiText;
 std::array<jlong,4> gLookoutObjectiveUiState{}; // guarded by gChapterDialogueUiMutex
+std::atomic<std::uint32_t> gKitCompassUiState{0};
 horde::gameplay::campaign::BellwetherDirections gLookoutDirections{}; // guarded by gChapterDialogueUiMutex
 std::mutex gDebugRequestAdmissionMutex;
 
@@ -1243,6 +1245,11 @@ void DrainSimulationEventsToPlatform()
 void PublishSimulationUiState()
 {
     const horde::gameplay::simulation::SimulationSnapshot& simulation = gGameSimulation.Snapshot();
+    const std::uint32_t compassState =
+        (simulation.kitCompassOwned ? 1u : 0u) |
+        (simulation.kitCompassHandoffNotice ? 2u : 0u) |
+        (static_cast<std::uint32_t>(horde::gameplay::KitCompassFrame(simulation.playerYawRadians)) << 2u);
+    gKitCompassUiState.store(compassState, std::memory_order_release);
     const horde::gameplay::PlayerVitalsSnapshot& vitals = simulation.playerVitals;
     gSfxDialogueBedGain.store(horde::audio::DialogueBedGain(simulation),std::memory_order_release);
     const auto& teaching = simulation.combatTeaching;
@@ -7840,6 +7847,12 @@ extern "C" JNIEXPORT jlong JNICALL
 Java_com_samfa12_hordelanternrt_ProbeBridge_getPlayerVitalityState(JNIEnv*, jclass)
 {
     return static_cast<jlong>(gPlayerVitalityState.load(std::memory_order_acquire));
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_samfa12_hordelanternrt_ProbeBridge_getKitCompassState(JNIEnv*, jclass)
+{
+    return static_cast<jint>(gKitCompassUiState.load(std::memory_order_acquire));
 }
 
 extern "C" JNIEXPORT jint JNICALL

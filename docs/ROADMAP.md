@@ -110,6 +110,25 @@ This refinement does not reopen deferred renderer experiments or authorize relea
 
 ## 1.8 - Bellwether, NPCs and light RPG systems
 
+### December audit and acceptance order
+
+The [1 December project audit](reviews/2026-12-01-project-audit.md) reviewed compass branch `bb715f48`. Public 1.7.0 ends at the lookout. Private 1.8 extends the same journey to the tavern. Before expanding the town again, use the following checkpoints.
+
+| Checkpoint | Evidence to retain |
+| --- | --- |
+| Compass and saves | Green campaign-session and forest-route suites on the PR. Exercise a genuine old slot near Kit and another away from him, then handoff, reload and complete an unrelated errand. Decode the same pinned compass sheet from the APK and Windows executable. Verify recovery after a temporary Windows image-load failure. |
+| Return to Bellwether | Ordinary Shipping play on the phone and Windows from a copied 1.7 lookout slot through the tavern, one service, a return from a different lane, and reload. Record wrong turns, Kit and doorway visibility, compass response, conflicting prompts and what the service gave the player. Listen to one hearth and one mill-side conversation on the handset. |
+| Moving performance and interruptions | Record presented-frame median, p95, stalls, GPU times, settings and thermal state on the out-and-back route. Distinguish cold launch, short Home return and long Home return. Record input-ready and first-present times. Keep stationary and hand-play observations identifiable. |
+| Windows Query stability | Compare Pipeline and RayQueryCompute separately in foreground menu dwell, movement and save/reload. Retain the GPU, driver, artifact and failure signature. [Windows compatibility record](WINDOWS_RT_DEVICE_COMPATIBILITY_RECORD.md) |
+| Follow-up mechanics and engineering | Test manual→auto and auto→manual same-second Continue ordering before changing the save format. If introducing a durable write sequence, retain the existing tie rule on old records. Check frontal, oblique and retreating sword contact on a moving skeleton before retuning combat. Try a textual heading in Directions if the compass remains hard to read. |
+
+On 2 December the repaired branch passed local session, codec, checkpoint, hearth-rest and forest-route tests. Its ordinary Windows build acquired the compass from a schema-7 hearth save and retained it on manual reload using both RT backends. Package inspection decoded the pinned north and east images from the executable and the private ARM64 Shipping/Mobile shader package. The Windows input replay completed all 39 functional checks, including the mill stamp and return to the tavern. It took 335 seconds, exceeding the 315-second limit. The uninterrupted handset trip remains open. [Artifact and Windows receipts](evidence/2026-12-02-compass-audit/receipt.json)
+
+Use the moving baseline to choose optimisation work. For direct fire visibility, first count a provably zero contribution beyond the existing diffuse/specular test, then compare control–candidate–control with unchanged light and ray settings and matched images. Pursue frame-material scratch reuse only if CPU recording is limiting. For the next dressing change, record combined material, triangle, collision and memory headroom with optional content installed.
+
+During the next relevant feature, derive one duplicated roster from the admitted manifest or extract a helper used by two authoring recipes, and verify identical existing outputs. Keep the independent package verifier. Trial streaming reuse and a world-space optical mechanic at the Abbey doorway when the chapter reaches that milestone.
+
+
 **29 November playtest direction.** A returning player should be able to find the tavern from the lookout, recognise who lives and works along the way, hear them speak, and find their way back unaided. The private campaign already supports the injury, tavern arrival, hearth save and several village services. Sam's Windows playtest found that the breaks in the road, darkness and residents' behaviour still interrupt that experience. Prioritise the approach and square, then judge the same changes on a return trip. The topo survey governs placement and grade. The moonlit concept guides how the village looks at walking height. The [playtest follow-up](superpowers/plans/2026-11-07-bellwether-arrival-direction.md#29-november-windows-playtest) records the reported defects, acceptance checks and proposed sky transition.
 
 Bellwether remains the place to prepare for and return from the Abbey and Foundry in either order. A compass should orient the player across those journeys. Services, landmarks and directions should still make sense when approached from the river or on a return from the hills.
