@@ -146,8 +146,10 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
     fresh.StepFixed(input,1.f/60.f,++publication);
     Check(play.ObserveSafeBoundary() && awaitSave(play,0),"advancing at the hearth writes the same tavern boundary");
     const auto partial=Read(directory.path,1,cp::SaveKind::Autosave).checkpoint;
-    Check(partial.schema==cp::kHearthSpeechSchema && partial.dialogue.hearthLinesResolved==2 &&
-          partial.dialogue.activeLine==Line::None,"dated autosave retains only the resolved hearth beats");
+    Check(partial.schema==cp::kKitCompassSchema && partial.kitCompassOwned &&
+          partial.id==record.id && partial.zone==record.zone &&
+          partial.dialogue.hearthLinesResolved==2 && partial.dialogue.activeLine==Line::None,
+          "hearth autosave retains the acquired compass, the resolved beats and the return destination");
     for(unsigned tick=0;tick<30;++tick)fresh.StepFixed(input,1.f/60.f,++publication);
     const auto tableLook = fresh.Snapshot().chapterCompanion;
     Check(fresh.Snapshot().chapterDialogue.line == Line::None && seated() &&
@@ -173,12 +175,14 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
     for (unsigned tick = 2; tick <= 45; ++tick) resumed.StepFixed(resumedInput, 1.f / 60.f, tick);
     Check(resumed.Snapshot().chapterCompanion.acting.headYaw > .45f,
           "resuming the unfinished offer keeps its opening table glance");
-    Check(complete.dialogue.hearthLinesResolved==3 && Seed(resumed,complete,terrain),"completed dialogue restores from disk");
+    Check(complete.dialogue.hearthLinesResolved==3 && complete.kitCompassOwned &&
+          Seed(resumed,complete,terrain),"completed dialogue and acquired compass restore from disk");
     Check(resumed.Snapshot().chapterCompanion.acting.headAttention == HeadNeckAttentionPose{},
           "restoring a hearth checkpoint clears transient visitor attention");
     resumed.StepFixed(resumedInput,1.f/60.f,46);
     const auto& acting = resumed.Snapshot().chapterCompanion.acting;
-    Check(resumed.Snapshot().chapterDialogue.line==Line::None &&
+    Check(resumed.Snapshot().kitCompassOwned && !resumed.Snapshot().kitCompassHandoffNotice &&
+          resumed.Snapshot().chapterDialogue.line==Line::None &&
           acting.headYaw == 0.f && acting.headPitch == 0.f && acting.chestPitch == 0.f &&
           !acting.recognitionActive,
           "completed hearth captions, recognition and table acting stay quiet on reload");
@@ -191,14 +195,12 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
 
     // Model the same-boundary update published by the simulation after the hand-over.
     auto afterTalk=complete;
-    afterTalk.schema=cp::kTavernConversationSchema;
     afterTalk.dialogue.tavernConversationLinesResolved=kTavernConversation.size();
     const auto beforeTalkSave=play.State().operationRevision;
     const bool savedTalk=Seed(fresh,afterTalk,terrain) && play.ObserveSafeBoundary() && awaitSave(play,beforeTalkSave);
     Check(savedTalk,"the completed Talk is the baseline autosave for the rag favour");
     if(savedTalk) {
         auto delivered=afterTalk;
-        delivered.schema=cp::kPrivyRagSchema;
         delivered.privyRagDelivered=true;
         const auto beforeDeliverySave=play.State().operationRevision;
         const bool savedDelivery=Seed(fresh,delivered,terrain) && play.ObserveSafeBoundary() &&
@@ -206,8 +208,9 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
         Check(savedDelivery,"rag delivery alone refreshes the existing tavern autosave");
         if(savedDelivery) {
             const auto saved=Read(directory.path,1,cp::SaveKind::Autosave);
-            Check(saved.checkpoint.schema==cp::kPrivyRagSchema && saved.checkpoint.privyRagDelivered &&
-                  saved.checkpoint.id==afterTalk.id && saved.checkpoint.treasurePurse==afterTalk.treasurePurse &&
+            Check(saved.checkpoint.schema==cp::kKitCompassSchema && saved.checkpoint.kitCompassOwned &&
+                  saved.checkpoint.privyRagDelivered && saved.checkpoint.id==afterTalk.id &&
+                  saved.checkpoint.treasurePurse==afterTalk.treasurePurse &&
                   saved.checkpoint.flask==afterTalk.flask,
                   "the exact new disk record retains the tavern boundary and resources");
             const auto operation=play.State().operationRevision;
@@ -314,7 +317,7 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
           staffed.Snapshot().chapterDialogue.source.x==horde::gameplay::bellwether::kKeeperHearth[0],
           "the keeper speaks from her admitted position");
     const auto beforeReply=staffed.LatestCampaignBoundary();
-    Check(beforeReply && beforeReply->schema==cp::kTavernConversationSchema &&
+    Check(beforeReply && beforeReply->schema==cp::kKitCompassSchema && beforeReply->kitCompassOwned &&
           beforeReply->dialogue.tavernConversationLinesResolved==1 && beforeReply->dialogue.activeLine==Line::None,
           "the ordinary autosave boundary includes only the resolved introduction");
     Check(staffedPlay.ObserveSafeBoundary() && awaitSave(staffedPlay,0),"the conversation boundary reaches the save worker");
@@ -337,8 +340,10 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
     };
     if(savedReply.dialogue.tavernConversationLinesResolved==1 && loadReply()) {
         reopened.StepFixed(again);
-        Check(reopened.Snapshot().tavernConversationAvailable && reopened.Snapshot().chapterDialogue.line==Line::None,
-              "reloading mid-exchange does not resume without the player's action");
+        Check(reopened.Snapshot().worldRoute.current==record.zone && reopened.Snapshot().kitCompassOwned &&
+              !reopened.Snapshot().kitCompassHandoffNotice && reopened.Snapshot().tavernConversationAvailable &&
+              reopened.Snapshot().chapterDialogue.line==Line::None,
+              "reloading the compass-owned slot returns to the tavern and leaves the exchange waiting for Talk");
         ++again.commands.interact;reopened.StepFixed(again);
         Check(reopened.Snapshot().chapterDialogue.line==Line::TavernHordeArmy,"Talk resumes the unfinished keeper reply");
         ++again.commands.dialogueSkip;reopened.StepFixed(again);
@@ -355,7 +360,8 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
             sim::InputSnapshot idle;idle.yawRadians=record.yaw;idle.pitchRadians=record.pitch;
             const bool restored=Seed(staffed,savedDone,terrain);
             if(restored)staffed.StepFixed(idle);
-            Check(restored && staffed.Snapshot().chapterDialogue.tavernConversationLinesResolved==3 &&
+            Check(restored && savedDone.schema==cp::kKitCompassSchema && staffed.Snapshot().kitCompassOwned &&
+                  staffed.Snapshot().chapterDialogue.tavernConversationLinesResolved==3 &&
                   staffed.Snapshot().chapterDialogue.line==Line::None && !staffed.Snapshot().tavernConversationAvailable &&
                   staffed.Snapshot().kitTreasureTalkAvailable,
                   "the saved camera faces Kit and his optional question stays quiet until asked");
@@ -372,11 +378,14 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
                   "the restored Directions action opens the lead without changing the saved exchange");
         }
     } else Check(false,"the partial exchange is restorable");
+    auto legacySettled=record;
+    legacySettled.schema=cp::kTavernConversationSchema;
+    legacySettled.dialogue.hearthLinesResolved=kHearthLines.size();
+    legacySettled.dialogue.tavernConversationLinesResolved=kTavernConversation.size();
     {
         using namespace horde::gameplay::bellwether;
-        auto archive=complete;
+        auto archive=legacySettled;
         archive.schema=cp::kWaysideArchiveSchema;
-        archive.dialogue.hearthLinesResolved=3;
         archive.waysideArchive=cp::WaysideArchiveProgress::Open;
         cp::Checkpoint decoded;
         std::vector<std::byte> bytes;
@@ -433,9 +442,7 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
         Directory millDirectory;
         sim::GameSimulation millGame(staffedConfig);
         cp::PlaySession millPlay(millGame,millDirectory.path);
-        auto mill=complete;
-        mill.schema=cp::kTavernConversationSchema;
-        mill.dialogue.tavernConversationLinesResolved=kTavernConversation.size();
+        auto mill=legacySettled;
         Check(millPlay.BeginNewGame(0) && Seed(millGame,mill,terrain) &&
               millPlay.ObserveSafeBoundary() && awaitSave(millPlay,0),
               "the mill autosave check starts with an ordinary completed tavern record");
@@ -448,9 +455,9 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
             Check(Seed(millGame,mill,terrain) && millPlay.ObserveSafeBoundary() && awaitSave(millPlay,previous),
                   "each mill step refreshes the same earned autosave");
             const auto saved=Read(millDirectory.path,0,cp::SaveKind::Autosave).checkpoint;
-            Check(saved.millPreparation==stage && saved.position.x==complete.position.x &&
-                  saved.position.z==complete.position.z && saved.flask==complete.flask &&
-                  saved.treasurePurse==complete.treasurePurse,
+            Check(saved.millPreparation==stage && saved.position.x==legacySettled.position.x &&
+                  saved.position.z==legacySettled.position.z && saved.flask==legacySettled.flask &&
+                  saved.treasurePurse==legacySettled.treasurePurse,
                   "the actual save file contains the mill step with unchanged return point and resources");
         }
     }
@@ -458,10 +465,7 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
         Directory salvagerDirectory;
         sim::GameSimulation salvagerGame(staffedConfig);
         cp::PlaySession salvagerPlay(salvagerGame,salvagerDirectory.path);
-        auto salvager=complete;
-        salvager.schema=cp::kTavernConversationSchema;
-        salvager.dialogue.tavernConversationLinesResolved=kTavernConversation.size();
-        salvager.salvagerShorePracticeCompleted=false;
+        auto salvager=legacySettled;
         Check(salvagerPlay.BeginNewGame(0) && Seed(salvagerGame,salvager,terrain) &&
               salvagerPlay.ObserveSafeBoundary() && awaitSave(salvagerPlay,0),
               "the salvager autosave check starts with a completed tavern record");

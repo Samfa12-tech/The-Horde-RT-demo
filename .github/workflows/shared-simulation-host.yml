@@ -100,6 +100,14 @@ jobs:
           "assets/textures/environment/runtime/night-storm.android.ktx2"
           "assets/textures/environment/runtime/night-storm.windows.ktx2"
 
+      - name: Fetch and verify pinned compass atlas
+        run: >-
+          git -c lfs.fetchexclude= lfs fetch
+          --include="android/app/src/main/res/drawable-nodpi/kit_compass.png"
+          && git lfs checkout
+          "android/app/src/main/res/drawable-nodpi/kit_compass.png"
+          && python tools/verify-kit-compass-package.py --source
+
       - name: Build all Debug ABIs, run Java contracts and lint
         working-directory: android
         env:
@@ -159,6 +167,10 @@ jobs:
             throw 'Android Java contract tests did not pass completely.'
           }
           $apk = ./tools/resolve-android-apk.ps1 -AndroidRoot (Join-Path $PWD android) -Variant debug
+          python tools/verify-kit-compass-package.py --apk $apk
+          if ($LASTEXITCODE -ne 0) { throw "Packaged compass atlas verification failed." }
+          python -m unittest discover -s tests -p test_kit_compass_package_verifier.py -v
+          if ($LASTEXITCODE -ne 0) { throw "Compass verifier regression tests failed." }
           ./tools/test-held-item-package-contract.ps1 -AndroidApkPath $apk -RequireHorde162World
           ./tools/test-horde-1.6.2-package.ps1 -ArchivePath $apk -Platform Android
           Get-FileHash -LiteralPath $apk -Algorithm SHA256
@@ -255,6 +267,15 @@ jobs:
           "assets/audio/pixabay/waterfall_core_loop.wav"
           "assets/textures/environment/runtime/night-storm.android.ktx2"
           "assets/textures/environment/runtime/night-storm.windows.ktx2"
+
+      - name: Fetch and verify pinned compass atlas
+        run: >-
+          git -c lfs.fetchexclude= lfs fetch
+          --include="android/app/src/main/res/drawable-nodpi/kit_compass.png"
+          && git lfs checkout
+          "android/app/src/main/res/drawable-nodpi/kit_compass.png"
+          && python tools/verify-kit-compass-package.py --source
+          && python -m unittest discover -s tests -p test_kit_compass_package_verifier.py -v
 
       - name: Restore pinned Windows report-verification SDK
         if: runner.os == 'Windows'

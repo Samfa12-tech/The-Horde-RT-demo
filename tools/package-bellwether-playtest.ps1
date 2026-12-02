@@ -26,6 +26,8 @@ if ((Get-FileHash -LiteralPath $base).Hash.ToLowerInvariant() -ne $expectedBase)
     throw 'Expected the exact published Windows 1.7.0 archive as the foundation input.'
 }
 $executable = (Resolve-Path -LiteralPath $WindowsExecutable).Path
+& python (Join-Path $PSScriptRoot "verify-kit-compass-package.py") --exe $executable
+if ($LASTEXITCODE -ne 0) { throw "Private Windows compass resource verification failed." }
 $residents = (Resolve-Path -LiteralPath $ResidentDirectory).Path
 if (!$OptimizedCandidate -and !$VoiceDirectory) { throw 'The Debug playtest requires its prepared voice directory.' }
 $voices = if ($VoiceDirectory) { (Resolve-Path -LiteralPath $VoiceDirectory).Path }
