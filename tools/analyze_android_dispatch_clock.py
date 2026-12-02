@@ -13,6 +13,9 @@ CATEGORIES = ("other", "trace", "material", "shadow", "surface", "fire", "mist",
 HEARTH_SHADOW_CATEGORIES = ("other", "trace", "material", "other_shadow", "surface", "fire",
                             "mist_dust", "direct_fire_shadow")
 CAPACITY = 8192
+FIRE_RESPONSE_HIT_TAG_ENCODING = "fire-response-u8-v1"
+FIRE_RESPONSE_HIT_TAG = 0xA7
+FIRE_RESPONSE_OVERFLOW_WORD = 0xFFFFFFFF
 
 
 def grid_axis(extent):
@@ -39,20 +42,46 @@ def admit_clock_rows(rows, width, height, *, categories=CATEGORIES):
     return count
 
 
-def admit_raw(raw, row, width, height, *, max_hit_class=26, by_primary_class=False, categories=CATEGORIES):
+def admit_raw(raw, row, width, height, *, max_hit_class=26, by_primary_class=False, categories=CATEGORIES,
+              hit_tag_encoding=None):
     count = grid_axis(width)*grid_axis(height)
     if len(raw) != count*80:
         raise AnalysisError("raw clock witness has missing/extra samples")
+    if hit_tag_encoding not in (None, FIRE_RESPONSE_HIT_TAG_ENCODING):
+        raise AnalysisError("unknown raw hit-tag encoding")
     ticket = unsigned(row["clock_ticket"], "clock ticket")
     totals = [0]*8
     classes = {}
     class_ticks = {}
+    fire_response_calls = {"directFireVisibilityCalls": 0, "exactZeroResponseCalls": 0}
+    fire_response_by_class = {}
     for i, values in enumerate(struct.iter_unpack("<20I", raw)):
         if values[:3] != (ticket, (i % grid_axis(width))*32+16, (i // grid_axis(width))*32+16):
             raise AnalysisError("raw clock ticket/pixel mismatch")
-        if values[3] > max_hit_class:
+        hit_tag = values[3]
+        if hit_tag_encoding == FIRE_RESPONSE_HIT_TAG_ENCODING:
+            marker = (hit_tag >> 24) & 0xFF
+            primary_instance_plus_one = hit_tag & 0xFF
+            admitted_calls = (hit_tag >> 8) & 0xFF
+            exact_zero_calls = (hit_tag >> 16) & 0xFF
+            if hit_tag == FIRE_RESPONSE_OVERFLOW_WORD:
+                raise AnalysisError("fire-response overflow marker")
+            if marker != FIRE_RESPONSE_HIT_TAG:
+                raise AnalysisError("invalid fire-response hit-tag marker or mixed raw layout")
+            if exact_zero_calls > admitted_calls:
+                raise AnalysisError("exact-zero responses exceed admitted direct fire visibility calls")
+        else:
+            primary_instance_plus_one = hit_tag
+        if primary_instance_plus_one > max_hit_class:
             raise AnalysisError("invalid primary instance class")
-        classes[values[3]] = classes.get(values[3], 0)+1
+        classes[primary_instance_plus_one] = classes.get(primary_instance_plus_one, 0)+1
+        if hit_tag_encoding == FIRE_RESPONSE_HIT_TAG_ENCODING:
+            fire_response_calls["directFireVisibilityCalls"] += admitted_calls
+            fire_response_calls["exactZeroResponseCalls"] += exact_zero_calls
+            class_calls = fire_response_by_class.setdefault(primary_instance_plus_one,
+                {"directFireVisibilityCalls": 0, "exactZeroResponseCalls": 0})
+            class_calls["directFireVisibilityCalls"] += admitted_calls
+            class_calls["exactZeroResponseCalls"] += exact_zero_calls
         elapsed = [values[4+2*c] | (values[5+2*c] << 32) for c in range(8)]
         if not 0 < sum(elapsed) <= (1 << 64)-1:
             raise AnalysisError("invalid raw invocation clock total")
@@ -64,6 +93,9 @@ def admit_raw(raw, row, width, height, *, max_hit_class=26, by_primary_class=Fal
     if totals != [unsigned(row["clock_"+c], c) for c in categories]:
         raise AnalysisError("raw clock totals do not match owning CSV row")
     result = {"samples": count, "primaryInstancePlusOneCounts": classes}
+    if hit_tag_encoding == FIRE_RESPONSE_HIT_TAG_ENCODING:
+        result["fireResponseCounts"] = fire_response_calls
+        result["fireResponseCountsByPrimaryInstancePlusOne"] = fire_response_by_class
     if by_primary_class:
         result["sampledClockTicksByPrimaryClass"] = {
             k: dict(zip(categories, values)) for k, values in class_ticks.items()
@@ -140,12 +172,18 @@ def analyze_hearth(directory, shader_sha256, verify_room_fire, resident_ids):
         categories = tuple(meta["category_order"])
         require(number("record_size_bytes") == 80 and categories in (CATEGORIES, HEARTH_SHADOW_CATEGORIES) and
                 len(meta["category_ticks"]) == len(categories), "Clock record ABI mismatch")
+        hit_tag_encoding = meta.get("hit_tag_encoding")
+        if "hit_tag_encoding" in meta:
+            require(hit_tag_encoding == FIRE_RESPONSE_HIT_TAG_ENCODING, "Unknown clock hit-tag encoding")
+            require(categories == HEARTH_SHADOW_CATEGORIES, "Fire-response survey requires split shadow categories")
         identity = (run_ns, row["scene_epoch"], row["generation"], row["backend"], row["station"],
                     number("simulation_tick") - dwell, row["glass_enabled"], row["fire_ids"],
-                    row["internal_width"], row["internal_height"], row["output_width"], row["output_height"], categories)
+                    row["internal_width"], row["internal_height"], row["output_width"], row["output_height"],
+                    categories, hit_tag_encoding)
         if run_identity is None:
             run_identity = identity
-        require(identity == run_identity, "Mixed runs, room views, graphics settings or clock categories")
+        require(identity == run_identity,
+                "Mixed runs, room views, graphics settings, clock categories or hit-tag layouts")
         totals = meta["category_ticks"]
         require(all(type(v) is int and 0 <= v < 2**64 for v in totals), "Invalid sampled ticks")
         clock = dict(clock_status="valid", clock_ticket=str(number("clock_ticket")),
@@ -155,7 +193,8 @@ def analyze_hearth(directory, shader_sha256, verify_room_fire, resident_ids):
         width, height = number("internal_width"), number("internal_height")
         admit_clock_rows(clocks, width, height, categories=categories)
         raw = admit_raw(path.with_suffix(".bin").read_bytes(), clock, width, height,
-                        max_hit_class=max_class, by_primary_class=True, categories=categories)
+                        max_hit_class=max_class, by_primary_class=True, categories=categories,
+                        hit_tag_encoding=hit_tag_encoding)
         gpu_ns = unsigned(row["gpu_ns"], "GPU time")
         dispatch_ns = unsigned(row["gpu_dispatch_ns"], "dispatch time")
         require(0 < dispatch_ns <= gpu_ns, "Invalid GPU dispatch interval")
@@ -167,9 +206,27 @@ def analyze_hearth(directory, shader_sha256, verify_room_fire, resident_ids):
         previous_sample, previous_serial = index, serial
 
     require(witnesses, "No verified staffed-hearth clock witnesses")
-    return {"shaderSha256": shader_sha256, "backend": run_identity[3],
+    result = {"shaderSha256": shader_sha256, "backend": run_identity[3],
             "completeSampleSet": len(witnesses) == 3, "witnesses": witnesses,
             "units": "Device-clock ticks aggregated over a sparse pixel grid. Shares describe sampled invocation time only."}
+    if run_identity[-1] == FIRE_RESPONSE_HIT_TAG_ENCODING:
+        aggregate = {"directFireVisibilityCalls": 0, "exactZeroResponseCalls": 0}
+        by_class = {}
+        for witness in witnesses:
+            for key, value in witness["fireResponseCounts"].items():
+                aggregate[key] += value
+            for receiver, counts in witness["fireResponseCountsByPrimaryInstancePlusOne"].items():
+                target = by_class.setdefault(receiver, {"directFireVisibilityCalls": 0,
+                                                         "exactZeroResponseCalls": 0})
+                for key, value in counts.items():
+                    target[key] += value
+        result["aggregateFireResponseCounts"] = aggregate
+        result["aggregateFireResponseCountsByPrimaryInstancePlusOne"] = by_class
+        result["fireResponseCountLimit"] = (
+            "Counts are admitted direct fire visibility helper calls and exact-zero response calls "
+            "for sampled invocations; they are not ray counts, occluder counts, or speed measurements."
+        )
+    return result
 
 def analyze(report, resources, directory):
     stages = admit_stages(report, resources)

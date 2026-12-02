@@ -178,15 +178,17 @@ def shader_metadata_layout(source):
             "controlOffset": capacity * record_bytes}
 
 
-def prepare(source, output, *, hearth_shadow_split=False):
+def prepare(source, output, *, hearth_shadow_split=False, hearth_fire_response=False):
     repo = Path(__file__).resolve().parents[1]
     source, output = source.resolve(), output.resolve()
+    if hearth_shadow_split and hearth_fire_response:
+        raise RuntimeError("Choose only one hearth fire observer profile")
     reports = (repo / "reports").resolve()
     if not output.is_relative_to(reports) or output == reports or output.exists():
         raise RuntimeError("Choose a new, non-existing directory under reports")
     layout = shader_metadata_layout(source)
-    if hearth_shadow_split and layout["layout"] != "ordinary":
-        raise RuntimeError("The hearth shadow split requires the ordinary RT layout")
+    if (hearth_shadow_split or hearth_fire_response) and layout["layout"] != "ordinary":
+        raise RuntimeError("The hearth fire observer profiles require the ordinary RT layout")
     generated = source / "shaders/raytracing/include/rt_scene_abi.generated.glsl"
     generated_text = generated.read_text(encoding="utf-8")
     if "clockControl" in generated_text or (source / "dispatch-clock-probe.json").exists():
@@ -243,13 +245,68 @@ def prepare(source, output, *, hearth_shadow_split=False):
     dust_category = "7u"
     categories = ["other", "ray traversal/filter", "hit decode/material", "shadow visibility",
                   "surface/transport", "fire volume", "mist/electricity", "dust"]
-    if hearth_shadow_split:
+    if hearth_shadow_split or hearth_fire_response:
         clock_glsl += "\nbool rtClockDirectFireShadow = false;\n"
+        if hearth_fire_response:
+            fire_response_helpers = r"""
+uint rtClockFireResponseCalls = 0u;
+uint rtClockFireResponseZeroCalls = 0u;
+bool rtClockFireResponseOverflow = false;
+void rtClockCountFireResponse(bool zeroResponse) {
+    if (!rtClockSelected) return;
+    if (rtClockFireResponseCalls < 256u) ++rtClockFireResponseCalls;
+    else rtClockFireResponseOverflow = true;
+    if (zeroResponse) {
+        if (rtClockFireResponseZeroCalls < 256u) ++rtClockFireResponseZeroCalls;
+        else rtClockFireResponseOverflow = true;
+    }
+}
+uint rtClockFireResponseTag(uint hitClass) {
+    if (rtClockFireResponseOverflow || hitClass > 255u ||
+        rtClockFireResponseCalls > 255u || rtClockFireResponseZeroCalls > 255u)
+        return 0xFFFFFFFFu;
+    return 0xA7000000u | (rtClockFireResponseZeroCalls << 16u) |
+           (rtClockFireResponseCalls << 8u) | hitClass;
+}
+"""
+            selected_marker = "bool rtClockSelected = false;\n"
+            if clock_glsl.count(selected_marker) != 1:
+                raise RuntimeError("Dispatch clock selection state changed")
+            clock_glsl = clock_glsl.replace(selected_marker, selected_marker + fire_response_helpers)
+            old_tag = "samples.v[index*5u]=uvec4(rtInstances.clockControl.z,HORDE_RT_PIXEL_ID.xy,hitClass);"
+            new_tag = "samples.v[index*5u]=uvec4(rtInstances.clockControl.z,HORDE_RT_PIXEL_ID.xy,rtClockFireResponseTag(hitClass));"
+            if clock_glsl.count(old_tag) != 1:
+                raise RuntimeError("Dispatch clock record tag layout changed")
+            clock_glsl = clock_glsl.replace(old_tag, new_tag)
+            begin_marker = "        for(uint i=0u;i<8u;++i)rtClockTicks[i]=uvec2(0u);"
+            if clock_glsl.count(begin_marker) != 1:
+                raise RuntimeError("Dispatch clock begin initialization changed")
+            clock_glsl = clock_glsl.replace(begin_marker, begin_marker +
+                "\n        rtClockFireResponseCalls=0u;rtClockFireResponseZeroCalls=0u;"
+                "rtClockFireResponseOverflow=false;")
         shadow_category = "rtClockDirectFireShadow ? 7u : 3u"
         dust_category = "6u"
         categories[3] = "other shadow visibility"
         categories[6:] = ["mist/electricity/dust", "direct fire-emitter shadow visibility"]
         fire_shadow_call = "        vec3 lightTransmittance = areaLightTransmittance(h, lightPosition, primaryReceiver);"
+        if hearth_fire_response:
+            gate = "        if (diffuse <= 0.0 && specular <= 0.0)\n            continue;\n"
+            if (include / "rt_lighting.glsl").read_text(encoding="utf-8").count(gate) != 1:
+                raise RuntimeError("Fire direct-light diffuse/specular gate changed")
+            count = ("        if (rtClockSelected) {\n"
+                "            bool finiteInputs = !any(isnan(h.base)) && !any(isinf(h.base)) &&\n"
+                "                !any(isnan(lightColor)) && !any(isinf(lightColor));\n"
+                "            bool diffuseResponseZero = finiteInputs && !isnan(diffuse) &&\n"
+                "                !isinf(diffuse) && (diffuse == 0.0 ||\n"
+                "                ((h.base.r == 0.0 || lightColor.r == 0.0) &&\n"
+                "                 (h.base.g == 0.0 || lightColor.g == 0.0) &&\n"
+                "                 (h.base.b == 0.0 || lightColor.b == 0.0)));\n"
+                "            bool specularResponseZero = finiteInputs && !isnan(specular) &&\n"
+                "                !isinf(specular) && (specular == 0.0 ||\n"
+                "                all(equal(lightColor, vec3(0.0))));\n"
+                "            rtClockCountFireResponse(diffuseResponseZero && specularResponseZero);\n"
+                "        }\n")
+            replace(include / "rt_lighting.glsl", gate, gate + count)
         replace(include / "rt_lighting.glsl", fire_shadow_call,
                 "        rtClockDirectFireShadow = true;\n" + fire_shadow_call +
                 "\n        rtClockDirectFireShadow = false;")
@@ -292,6 +349,8 @@ def prepare(source, output, *, hearth_shadow_split=False):
     }
     if hearth_shadow_split:
         marker["profile"] = "hearth-shadow-split"
+    elif hearth_fire_response:
+        marker["profile"] = "hearth-fire-response"
     (private / "dispatch-clock-probe.json").write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
     private_hashes = {p.relative_to(private).as_posix(): sha256(p.read_bytes())
                       for p in (private / "shaders/raytracing").rglob("*") if p.is_file()}
@@ -316,7 +375,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--hearth-shadow-split", action="store_true",
-                        help="separate direct fire-emitter shadows from other shadow queries")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--hearth-shadow-split", action="store_true",
+                         help="separate direct fire-emitter shadows from other shadow queries")
+    profile.add_argument("--hearth-fire-response", action="store_true",
+                         help="count admitted fire shadow calls with exactly zero diffuse and specular response")
     args = parser.parse_args()
-    print(prepare(args.source, args.output, hearth_shadow_split=args.hearth_shadow_split))
+    print(prepare(args.source, args.output, hearth_shadow_split=args.hearth_shadow_split,
+                  hearth_fire_response=args.hearth_fire_response))

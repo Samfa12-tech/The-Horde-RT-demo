@@ -369,7 +369,10 @@ private:
             << "\"output_height\":" << dimensions.outputHeight << ','
             << "\"pipeline_sha256\":\"" << RtFixedTextView(sample.scene.pipeline.active.sha256) << "\","
             << "\"execution_mode\":\"" << RtExecutionModeName(sample.scene.pipeline.executionMode) << "\","
-#if defined(HORDE_RT_HEARTH_SHADOW_CLOCK)
+#if defined(HORDE_RT_HEARTH_FIRE_RESPONSE_CLOCK)
+            << "\"hit_tag_encoding\":\"fire-response-u8-v1\","
+#endif
+#if defined(HORDE_RT_HEARTH_SHADOW_CLOCK) || defined(HORDE_RT_HEARTH_FIRE_RESPONSE_CLOCK)
             << "\"category_order\":[\"other\",\"trace\",\"material\",\"other_shadow\",\"surface\",\"fire\",\"mist_dust\",\"direct_fire_shadow\"],"
 #else
             << "\"category_order\":[\"other\",\"trace\",\"material\",\"shadow\",\"surface\",\"fire\",\"mist\",\"dust\"],"

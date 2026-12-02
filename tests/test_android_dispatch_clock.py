@@ -8,7 +8,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"tools"))
 from analyze_android_dispatch_clock import (
-    AnalysisError, CATEGORIES, HEARTH_SHADOW_CATEGORIES, admit_clock_rows, admit_raw, analyze_hearth,
+    AnalysisError, CATEGORIES, FIRE_RESPONSE_HIT_TAG_ENCODING, HEARTH_SHADOW_CATEGORIES,
+    admit_clock_rows, admit_raw, analyze_hearth,
 )
 
 
@@ -47,6 +48,53 @@ class ClockAdmissionTests(unittest.TestCase):
         with self.assertRaises(AnalysisError): admit_raw(raw,changed,64,32)
         corrupt = bytearray(raw);struct.pack_into("<I",corrupt,12,27)
         with self.assertRaises(AnalysisError): admit_raw(corrupt,row,64,32)
+
+    def test_fire_response_hit_tag_decodes_calls_and_receiver_classes(self):
+        row, raw = fixture()
+        tagged = bytearray(raw)
+        # LE32 bytes: primary instance+1, admitted direct-fire calls, exact-zero calls, marker.
+        struct.pack_into("<I", tagged, 12, (0xA7 << 24) | (1 << 16) | (3 << 8) | 1)
+        struct.pack_into("<I", tagged, 80 + 12, (0xA7 << 24) | (2 << 8) | 2)
+        result = admit_raw(bytes(tagged), row, 64, 32, max_hit_class=2, by_primary_class=True,
+                           hit_tag_encoding=FIRE_RESPONSE_HIT_TAG_ENCODING)
+        self.assertEqual(result["primaryInstancePlusOneCounts"], {1: 1, 2: 1})
+        self.assertEqual(result["fireResponseCounts"], {
+            "directFireVisibilityCalls": 5, "exactZeroResponseCalls": 1,
+        })
+        self.assertEqual(result["fireResponseCountsByPrimaryInstancePlusOne"][1], {
+            "directFireVisibilityCalls": 3, "exactZeroResponseCalls": 1,
+        })
+        self.assertEqual(result["fireResponseCountsByPrimaryInstancePlusOne"][2], {
+            "directFireVisibilityCalls": 2, "exactZeroResponseCalls": 0,
+        })
+
+    def test_fire_response_hit_tag_rejects_mixed_markers_overflow_and_impossible_values(self):
+        row, raw = fixture()
+        invalid_words = [
+            (0xA6 << 24) | (1 << 8) | 1,  # Other high byte / legacy record mixed into tagged run.
+            0xFFFFFFFF,  # Explicit packed overflow marker.
+            (0xA7 << 24) | (3 << 16) | (2 << 8) | 1,  # More zero responses than admitted calls.
+            (0xA7 << 24) | (1 << 16) | (2 << 8) | 3,  # Receiver class beyond configured capacity.
+        ]
+        for word in invalid_words:
+            changed = bytearray(raw)
+            struct.pack_into("<I", changed, 12, word)
+            with self.subTest(word=hex(word)), self.assertRaises(AnalysisError):
+                admit_raw(bytes(changed), row, 64, 32, max_hit_class=2,
+                          hit_tag_encoding=FIRE_RESPONSE_HIT_TAG_ENCODING)
+        with self.assertRaisesRegex(AnalysisError, "unknown raw hit-tag encoding"):
+            admit_raw(raw, row, 64, 32, hit_tag_encoding="fire-response-u8-v2")
+
+    def test_fire_response_u8_counts_may_reach_byte_max_without_overflow_marker(self):
+        row, raw = fixture()
+        tagged = bytearray(raw)
+        struct.pack_into("<I", tagged, 12, (0xA7 << 24) | (0xFF << 16) | (0xFF << 8) | 1)
+        struct.pack_into("<I", tagged, 80 + 12, (0xA7 << 24) | (0xFE << 16) | (0xFF << 8) | 2)
+        result = admit_raw(bytes(tagged), row, 64, 32, max_hit_class=2,
+                           hit_tag_encoding=FIRE_RESPONSE_HIT_TAG_ENCODING)
+        self.assertEqual(result["fireResponseCounts"], {
+            "directFireVisibilityCalls": 510, "exactZeroResponseCalls": 509,
+        })
 
 
     def test_hearth_witness_belongs_to_one_completed_room_frame(self):
@@ -88,6 +136,7 @@ class ClockAdmissionTests(unittest.TestCase):
             for key, value in (("completion_serial", 6), ("scene_epoch", 3), ("clock_ticket", 9),
                                ("record_count", 1), ("sample_index", 2), ("room_dwell_ticks", 299),
                                ("pipeline_sha256", "d"*64), ("raw_file", "../other.bin"),
+                               ("hit_tag_encoding", "fire-response-u8-v2"), ("hit_tag_encoding", None),
                                ("category_order", tuple(reversed(HEARTH_SHADOW_CATEGORIES)))):
                 sidecar.write_text(json.dumps(dict(receipt, **{key: value})))
                 with self.subTest(key=key), self.assertRaises(AnalysisError):
@@ -105,6 +154,21 @@ class ClockAdmissionTests(unittest.TestCase):
             self.assertEqual(result["sampledClockTicksByPrimaryClass"][0]["direct_fire_shadow"], 11)
             self.assertEqual(result["sampledClockTicksByPrimaryClass"][1]["direct_fire_shadow"], 0)
 
+            tagged = bytearray(split)
+            struct.pack_into("<I", tagged, 12, (0xA7 << 24) | (1 << 16) | (3 << 8) | 1)
+            struct.pack_into("<I", tagged, 80 + 12, (0xA7 << 24) | (2 << 8) | 2)
+            sidecar.write_text(json.dumps(dict(receipt, hit_tag_encoding=FIRE_RESPONSE_HIT_TAG_ENCODING,
+                                              category_order=HEARTH_SHADOW_CATEGORIES,
+                                              category_ticks=totals)))
+            sidecar.with_suffix(".bin").write_bytes(tagged)
+            result = analyze_hearth(folder, digest, verify_room, ids)
+            self.assertEqual(result["witnesses"][0]["fireResponseCounts"], {
+                "directFireVisibilityCalls": 5, "exactZeroResponseCalls": 1,
+            })
+            self.assertEqual(result["aggregateFireResponseCounts"], {
+                "directFireVisibilityCalls": 5, "exactZeroResponseCalls": 1,
+            })
+
             next_row = dict(row, elapsed_ns=200, present_return_ns=1200, submission_serial=6,
                             completion_serial=6, present_serial=6, gpu_serial=6, gpu_stage_serial=6, tick=9360)
             with (folder/"bellwether-west-roundtrip.csv").open("a", newline="") as stream:
@@ -112,9 +176,10 @@ class ClockAdmissionTests(unittest.TestCase):
             next_stem = "bellwether-westroundtrip-hearth-clock-1000-return-1-sample-2-6"
             next_receipt = dict(receipt, sample_index=2, room_dwell_ticks=360, simulation_tick=9360,
                                 submission_serial=6, completion_serial=6, presented_serial=6,
-                                clock_ticket=8, raw_file=next_stem+".bin")
+                                clock_ticket=8, raw_file=next_stem+".bin",
+                                category_order=HEARTH_SHADOW_CATEGORIES, category_ticks=totals)
             (folder/(next_stem+".json")).write_text(json.dumps(next_receipt))
-            with self.assertRaisesRegex(AnalysisError, "Mixed runs.*clock categories"):
+            with self.assertRaisesRegex(AnalysisError, "Mixed runs.*clock categories or hit-tag layouts"):
                 analyze_hearth(folder, digest, verify_room, ids)
 
 
