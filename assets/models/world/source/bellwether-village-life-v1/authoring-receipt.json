@@ -10,11 +10,13 @@
     "treeWood": 72,
     "churchReturnRail": 660,
     "churchRoadSigns": 468,
-    "softPlanting": 20280
+    "softPlanting": 20280,
+    "churchApronWalkable": 12,
+    "churchApronRetainingReplaced": 14
   },
   "town": {
-    "vertices": 127524,
-    "triangles": 59258,
+    "vertices": 127486,
+    "triangles": 59270,
     "primitives": 8,
     "materials": 7
   },
@@ -25,10 +27,10 @@
     "materials": 1
   },
   "sources": {
-    "tools/author-bellwether-village-life.py": "af8292e1a2a31d9d308fa04731bd917759cd60cb9ec45b7384f9ad078c1fa24a",
+    "tools/author-bellwether-village-life.py": "99cc458b4c2fda2dce0f9f18dc9f9ab90388b1eaed435b3393614a450999322f",
     "tools/author-bellwether-mill-crossing.py": "96ca3aaa4c048de55724766bbf76744b2e3061d2d0afd27ed33bb6ca60f0c8fd",
     "tools/author-bellwether-market-work.py": "617cb3979d99636ca9efe0293e0d7d382aa873a3839b0ae7e70e0402b039d4a1",
-    "assets/models/world/source/bellwether-village-life-v1/layout.json": "759e0c16323d9fb9ebbbe1938a65f0c08c394b110105da5daf9598f10b34b05b",
+    "assets/models/world/source/bellwether-village-life-v1/layout.json": "03042f54f89c9e360c1386907d9410d6db1266ae87dfeab28a538e2bbff4808a",
     "assets/models/world/source/bellwether-market-work-v1/layout.json": "fd8b08a8542a4043461c4d68a7b0e942461b306c1162044f36fd1da2d3d9b07e",
     "tools/author-bellwether-house-wall-variation.py": "92d2624db00ef7f8b6b35249b9010b2f5945a8b833f4325ae36ad50c7980f8ae",
     "assets/models/world/source/bellwether-house-wall-variation-v1/layout.json": "7c36e3740544f73105c851a249ed55b7389d50ffc4feb077b716a92f694398ee",
@@ -39,11 +41,11 @@
     "assets/models/world/source/bellwether-church-waymarker-v1/authoring-receipt.json": "50f4f10ae593174beb99a553a33ba5eea46adda70f21b9fdf9245c10286b862f"
   },
   "files": {
-    "village-life.blend": "0591c2063461f68743e41d2d31813758054a249bb966464097e8557b2cb67bfb",
-    "geometry.generated.h": "5a5fed137044a75423b61d69b94d3b38c4766654f2e3b3269287e094c28af884",
-    "bellwether-tavern-v1.glb": "6ba8b6930ad64ec4be2fe090746d8140337f9a08f336afb57e1246cc3a22b96b",
+    "village-life.blend": "5a65e8ab3a0d34637158a7c2b2a6d78dbc38e34459969f46894a9851444c6dc9",
+    "geometry.generated.h": "864b9d73f2417cbc7aaecae91703ffd1a26b1378242200ca76de2565522034c6",
+    "bellwether-tavern-v1.glb": "64e2b88a620c8dc45443af8b9f0a4121ea4101a1f15b00b590d0d4ebbd4e2a8a",
     "garden-crops.glb": "449c22fde4b745df4ae555a8b626c55cf5ab52e0cc4f0f4535dcf2fefa1f7c03",
-    "asset.manifest.json": "43a1a3be6b3aaa49dcd9311bdca51e2ee763d3822396427ac4f2a3924b420095",
+    "asset.manifest.json": "8643ae03a098bd766e6aa5017a96e164e5b02ea7ee10cea99a93a4fe4a13ef77",
     "garden-crops.manifest.json": "4a61a13446f4a559b2598d3e4b4e46fa5210451b4b63dd0ac34fa84b1202a43c"
   }
 }

@@ -65,7 +65,7 @@ inline constexpr std::size_t kBellwetherGroundTriangles=
     gameplay::bellwether::kBellwetherPathGroundTriangles+gameplay::bellwether::kGardenHousePathTriangles+
     gameplay::bellwether::kWellApronGroundTriangles+gameplay::bellwether::kHouseBGroundTriangles+
     gameplay::bellwether::kWorkingSquareGroundTriangles+gameplay::bellwether::kFootwayJunctionGroundTriangles+
-    gameplay::bellwether::kRouteJoinsGroundAdded;
+    gameplay::bellwether::kRouteJoinsGroundAdded+gameplay::bellwether::kChurchApronGroundTriangles;
 inline constexpr std::size_t kBellwetherFoliageTriangles=
     gameplay::bellwether::kBellwetherGardenCropTriangles+gameplay::bellwether::kWorkingSquareLeafTriangles+gameplay::bellwether::kVillageLifePlantTriangles;
 inline constexpr std::size_t kBellwetherGlazingTriangles=12;

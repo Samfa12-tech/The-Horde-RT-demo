@@ -19,6 +19,8 @@ The topographic survey sets the ground, buildings, access and drainage. The owne
 | [Medieval shop from Horsham, Weald & Downland Living Museum](https://www.wealddown.co.uk/buildings/medieval-shop-from-horsham/) | The original shop sold across a shuttered street opening. Bellwether's provisions house uses its existing window, a trestle board and a cloth weather hood as a single work area. |
 | [Wharram Percy, Historic England](https://historicengland.org.uk/listing/the-list/list-entry/1011377) | The recorded hollow way, lesser tracks and enclosed household plots informed the hierarchy of worn through-roads, narrower paths and planted margins. |
 
+The church-side flagstones follow the inside of the west ramp to the writing ledge. The apron shares the original deck vertices along its inner seam. Its outside stones meet the surveyed grass, with the retaining faces moved under the verge. The wall, rail and opposite edge keep their original collision.
+
 ## Regeneration
 
 Use Blender 5.2 and the original town directory at revision `e80f022d`. Keep the original directory available for its garden GLB and manifest. Generate the worn-ground version of the town first, then supply both directories to the street-dressing recipe. Choose a fresh directory for its output.

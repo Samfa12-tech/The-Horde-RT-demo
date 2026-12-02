@@ -1804,7 +1804,8 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kHouseFrontageSolidTriangles+
             horde::gameplay::bellwether::kMarketStallsSolidTriangles+
             horde::gameplay::bellwether::kTavernFrontageSolidTriangles+
-            horde::gameplay::bellwether::kVillageLifeSolidTriangles;
+            horde::gameplay::bellwether::kVillageLifeSolidTriangles+
+            horde::gameplay::bellwether::kChurchApronGroundTriangles;
         const bool supportFits=support && supportTriangles==expectedSupportTriangles &&
             support->NonWalkableTriangleCount()+horde::scene::kFlaskRestBasinsContactTriangles<=
                 support->NonWalkableCapacity(support->TriangleCount()+support->StepTriangleCount());

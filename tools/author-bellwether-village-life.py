@@ -13,6 +13,7 @@ import sys
 
 import bpy
 import bmesh
+import numpy as np
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
@@ -166,6 +167,58 @@ def church_road_signs(root, ground):
     for source in (board,letters,post):
         bpy.data.objects.remove(source, do_unlink=True)
     return parts
+
+
+def church_apron(parent, cut_parent, stations, ground):
+    """Grade the church-side verge into the original deck, keeping its top and outside rail."""
+    doc, blocks = town["read_glb"](parent)
+    node, = (n for n in doc["nodes"] if n["name"] == "BellwetherSolid")
+    stone, = (p for p in doc["meshes"][node["mesh"]]["primitives"]
+              if doc["materials"][p["material"]]["name"] == "HordeTownStone")
+    points = town["read_accessor"](doc, blocks, stone["attributes"]["POSITION"])
+    faces = town["read_accessor"](doc, blocks, stone["indices"]).reshape(-1, 3)
+    ends, deck, toe, base = [], [], [], []
+    for station in stations:
+        # Use the exact shared deck seam from the pinned parent. The layout
+        # identifies a cross section to the nearest millimetre.
+        match = np.linalg.norm(points[:, (0, 2)] - station["deckXZ"], axis=1) < .001
+        column = np.unique(points[match], axis=0)
+        if len(column) != 2:
+            raise ValueError(f"Cannot isolate the upper and lower edge at {station}")
+        low, high = sorted(column.tolist(), key=lambda p: p[1])
+        ends.append(match[faces])
+        deck.append(high)
+        if "vergeXZ" in station:
+            x, z = station["vergeXZ"]
+            y = ground(x, z) - .035
+            toe.append((x, y, z))
+            base.append((x, y - .20, z))
+        else:
+            toe.append(high)
+            base.append(low)
+
+    removed = np.zeros(len(faces), dtype=bool)
+    for a, b in zip(ends, ends[1:]):
+        span = (a | b).all(axis=1) & a.any(axis=1) & b.any(axis=1)
+        if span.sum() != 2:
+            raise ValueError("Expected the two church retaining triangles between these stations")
+        removed |= span
+    used, remap = np.unique(faces[~removed], return_inverse=True)
+    for semantic in stone["attributes"].values():
+        town["write_accessor"](doc, blocks, semantic, town["read_accessor"](doc, blocks, semantic)[used])
+    town["write_accessor"](doc, blocks, stone["indices"], remap.astype(faces.dtype).reshape(-1, 1))
+    town["save_glb"](cut_parent, doc, blocks)
+
+    stone_mat = finish("HordeTownStone", (.22, .20, .16))
+    count = len(stations)
+    # The first and last cross sections meet in a single point on the deck.
+    apron_points = deck + toe[1:-1]
+    outer = [0, *range(count, 2*count-2), count-1]
+    top = [tuple(dict.fromkeys((i, i+1, outer[i+1], outer[i]))) for i in range(count-1)]
+    upper = mesh("Church flagstone apron", apron_points, top, stone_mat)
+    skirt = mesh("Church apron buried edge", toe+base,
+                 [(i, i+1, count+i+1, count+i) for i in range(count-1)], stone_mat)
+    return upper, skirt, int(removed.sum())
 
 
 def church_bend(posts, ground):
@@ -437,13 +490,24 @@ def main(root,baseline,graded,output):
     groups={n:faces(v) for n,v in (("marketAndDelivery",goods),("houses",house),("wallPanels",facades),
                                   ("treeWood",trees),("churchReturnRail",church),("churchRoadSigns",signs),("softPlanting",plants))}
     output.mkdir(parents=True)
+    cut_parent=output/"town-without-church-curb.glb"
+    apron,skirt,removed=church_apron(graded/"bellwether-tavern-v1.glb",cut_parent,layout["churchApron"],ground)
+    groups["churchApronWalkable"]=faces([apron])
+    groups["churchApronRetainingReplaced"]=removed
+    if faces([skirt])!=removed: raise ValueError("The new apron skirt must replace the original retaining spans")
     master=output/"village-life.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(master),compress=True)
     hard,soft=output/"street-work.glb",output/"village-planting.glb"
-    export(solids,"BellwetherStreetWork",hard)
+    export(solids+[skirt],"BellwetherStreetWork",hard)
     export(plants,"BellwetherVillagePlanting",soft)
     geometry=output/"bellwether-tavern-v1.glb"
-    added,_,_=town["join_town"](graded/geometry.name,hard,geometry)
+    added,_,_=town["join_town"](cut_parent,hard,geometry)
+    added-=removed
+    walkable=output/"church-apron.glb"
+    export([apron],"ChurchApron",walkable)
+    walked,_,_=town["join_town"](geometry,walkable,geometry,node_name="BellwetherWalkable")
+    if walked!=groups["churchApronWalkable"]: raise ValueError("Church apron export lost walkable faces")
+    cut_parent.unlink()
     garden=output/"garden-crops.glb"
     foliage,_,_=town["join_town"](baseline/garden.name,soft,garden,node_name="BellwetherGardenCrops")
     if added!=sum(groups[k] for k in ("marketAndDelivery","houses","wallPanels","treeWood","churchReturnRail","churchRoadSigns")) or foliage!=groups["softPlanting"]:
@@ -453,6 +517,7 @@ def main(root,baseline,graded,output):
     header=output/"geometry.generated.h"
     header.write_text("#pragma once\n#include <cstddef>\n\nnamespace horde::gameplay::bellwether {\n"
                       f"inline constexpr std::size_t kVillageLifeSolidTriangles={added};\n"
+                      f"inline constexpr std::size_t kChurchApronGroundTriangles={walked};\n"
                       f"inline constexpr std::size_t kVillageLifePlantTriangles={foliage};\n}}\n",encoding="utf8",newline="\n")
     outputs=[master,header,geometry,garden,output/"asset.manifest.json",output/"garden-crops.manifest.json"]
     dependencies=[Path(__file__),HERE/"author-bellwether-mill-crossing.py",HERE/"author-bellwether-market-work.py",root/SOURCE/"layout.json",

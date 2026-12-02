@@ -1,3 +1,4 @@
+#include "gameplay/simulation/GameSimulation.h"
 #include "scene/BellwetherShell.h"
 #include "gameplay/effects/BellwetherHearth.h"
 #include "gameplay/simulation/DevelopmentWorldRoute.h"
@@ -859,6 +860,66 @@ int main(int argc,char** argv) {
                              <<" startY="<<startFootY<<" footY=["<<minFootY<<','<<maxFootY<<"] endY="<<contact.worldY<<'\n';
                 return contact.grounded;
             };
+            const auto walkFixedHeading=[&](BellwetherStation start,const char* routeName,bool stepMotor,
+                                             BellwetherStation* reached=nullptr) {
+                constexpr float southYaw=3.09763f; // Windows mouse input at the photographed stop
+                constexpr float speed=horde::gameplay::simulation::ProductionGameSimulationConfig().movementSpeedMetresPerSecond;
+                constexpr float tickSeconds=1.f/60.f;
+                const float dx=std::sin(southYaw)*speed*tickSeconds;
+                const float dz=-std::cos(southYaw)*speed*tickSeconds;
+                auto point=start;
+                auto contact=ChapterExteriorStepSupport(*support,point.x,point.z,radius,1.8f);
+                if(!contact.grounded)return false;
+                const int ticks=static_cast<int>(std::ceil((75.2f-start.z)/dz));
+                for(int tick=1;tick<=ticks;++tick) {
+                    const BellwetherStation next{point.x+dx,point.z+dz};
+                    const auto ground=ChapterExteriorSupport(support.get(),next.x,next.z);
+                    bool accepted=false;
+                    if(stepMotor) {
+                        const auto movement=ResolveChapterStepMovement(*support,point.x,point.z,next.x,next.z,
+                            contact.worldY,radius,1.8f);
+                        accepted=movement.accepted;
+                        if(accepted)contact=movement.support;
+                    } else {
+                        accepted=ground.grounded &&
+                            std::abs(ground.worldY-contact.worldY)<=horde::gameplay::simulation::kWorldRouteMaximumStep &&
+                            ChapterExteriorMovementClear(*support,point.x,point.z,next.x,next.z,contact.worldY,radius);
+                        if(accepted)contact=ground;
+                    }
+                    if(!accepted) {
+                        std::cerr<<"Keeper approach MOVE blocked route="<<routeName<<" mode="
+                            <<(stepMotor?"step":"ordinary")<<" tick="<<tick<<" from=("<<point.x<<','<<point.z
+                            <<") to=("<<next.x<<','<<next.z<<") groundFound="<<ground.grounded
+                            <<" groundY="<<ground.worldY<<" footY="<<contact.worldY<<'\n';
+                        return false;
+                    }
+                    point=next;
+                }
+                std::cout<<"Keeper approach MOVE readout route="<<routeName<<" mode="
+                    <<(stepMotor?"step":"ordinary")<<" ticks="<<ticks<<" end=("<<point.x<<','<<point.z
+                    <<") footY="<<contact.worldY<<'\n';
+                if(reached)*reached=point;
+                return true;
+            };
+            for(const auto& [routeName,start]:std::array{
+                    std::pair{"west-ramp-bound",BellwetherStation{64.008f,66.910f}},
+                    std::pair{"east-ramp-bound",BellwetherStation{64.077f,66.930f}}}) {
+                BellwetherStation reached{};
+                check(walkFixedHeading(start,routeName,false),
+                      "both measured ramp bounds admit the fixed-heading walking capsule to the church bend");
+                const bool entered=walkFixedHeading(start,routeName,true,&reached);
+                check(entered,
+                      "both measured ramp bounds admit the fixed-heading step motor to the church bend");
+                const std::array finalEntry{reached,kBellwetherRecordKeeperApproach};
+                check(entered && walkPolyline(finalEntry,routeName) &&
+                      walkPolyline(std::array{finalEntry[1],finalEntry[0]},routeName),
+                      "each southbound verge walk connects around the church bend to the writing ledge and back");
+            }
+            const auto keeperWallGround=support->Query(67.036f,72.328f);
+            check(keeperWallGround.found &&
+                  !support->NonWalkableVolumeClear(66.5f,72.328f,67.5f,72.328f,
+                      keeperWallGround.worldY+.05f,keeperWallGround.worldY+1.8f,radius),
+                  "the church wall at the keeper lane remains solid across the player sweep");
             const auto clearFork=[&](BellwetherStation start,BellwetherStation end) {
                 const std::array points{start,end};
                 return walkPolyline(points,"straight-two-point");
