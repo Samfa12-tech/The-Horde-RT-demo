@@ -188,6 +188,12 @@ void TestSlotPreparation() {
               !work && Bytes(root/automatic)==damaged && Bytes(root/manual)==receipt.encoded,
             "a sequenced write cannot replace its own invalid target without an exact valid baseline");
     }
+    const auto peerDirectory="directory-instead-of-save";
+    fs::create_directory(root/peerDirectory);
+    const auto blocked=store::Prepare(root,manual,changed,receipt,work,nullptr,peerDirectory);
+    Check((blocked.status==store::Status::InvalidExisting || blocked.status==store::Status::ReadFailed) &&
+          !work && fs::is_directory(root/peerDirectory) && Bytes(root/manual)==receipt.encoded,
+          "a non-regular sibling blocks sequencing and preserves the healthy target");
     fault.operation=store::Operation::AfterPublish;
     changed.vitality=1;
     const auto prepared=store::Prepare(root,manual,changed,receipt,work,&fault,automatic);

@@ -138,7 +138,7 @@ Result ReadAt(Handle directory,const std::filesystem::path& target,StoredCheckpo
     Owned file(OpenRead(directory,target));
     if(file.value==Invalid) {const auto error=Error();return Failure(Missing(error)?Status::NotFound:Status::ReadFailed,error);}
     std::uint64_t length=0;
-    if(!RegularSize(file.value,length)) return Failure(Status::ReadFailed);
+    if(!RegularSize(file.value,length)) return Failure(Status::InvalidExisting);
     if(length>codec::kMaxFileBytes) {
         std::array<std::byte,codec::kVersionPrefixBytes> prefix{};
         const auto read=ReadBytes(file.value,prefix);
@@ -190,8 +190,12 @@ bool CanOrderPeer(const Result& read) {
     if(read.status==Status::Read || read.status==Status::NotFound) return true;
     // A damaged sibling cannot participate in Continue. A version we do
     // not understand might be valid and must not be assigned a guessed order.
-    return read.status==Status::InvalidExisting && read.codecError!=codec::Error::UnsupportedFormat &&
-        read.codecError!=codec::Error::UnsupportedSchema && read.codecError!=codec::Error::UnsupportedContent;
+    if(read.status!=Status::InvalidExisting) return false;
+    switch(read.codecError) {
+    case codec::Error::Corrupt: case codec::Error::Malformed:
+    case codec::Error::TooLarge: case codec::Error::InvalidCheckpoint: return true;
+    default: return false;
+    }
 }
 std::filesystem::path Temporary(const std::filesystem::path& target) {
     static std::atomic<std::uint64_t> sequence{0};
