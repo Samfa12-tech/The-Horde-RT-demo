@@ -9,3 +9,14 @@ The west slope carries a second line of trees beyond the gardens. Twelve pines a
 Forty-seven fern clumps grow in pockets behind the market wall, along the store track and at the foot of the southern trees. Smaller groups sit outside the tavern delivery wall and the common. They reuse the existing woodland fern master at several scales and rotations. The native pass checks each root against the existing solid geometry and samples the rendered footprint against the registered ground to keep stone paths clear. These soft plants share the existing material families and use no obstacle faces.
 
 Four trees frame the entrance road and the open ground beyond the working frontages. Eight additional fern clumps follow the quieter shoulders of the approach, the church bank and the mill meadow.
+
+### Fuller middle-distance crowns
+
+`crown-v2.py` runs in Blender 5.2 with a fresh output directory after `--`.
+It derives pine and alder candidates from the existing owned woodland masters
+using their embedded project materials. The upper branch groups and closed
+sprays create fuller silhouettes at middle distance. Both candidates retain
+the exact trunk and root geometry, two primitives and the original triangle
+counts of 1,474 and 1,390 respectively. The recipe emits matched Blender
+views and the source and derivative hashes. The runtime admission tool
+rebuilds these two derivatives from the preserved source masters.

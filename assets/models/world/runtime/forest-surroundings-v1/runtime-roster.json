@@ -7,13 +7,13 @@
   "files": [
     {
       "path": "pine-middle.glb",
-      "bytes": 1172280,
-      "sha256": "74b83325e9a80bdf2fcc8f7a413a08f430ee6e2f8965d0afeb4587f49742008f"
+      "bytes": 1172276,
+      "sha256": "5e20957014bbc18c9c4564bba9b9b73bf942c2030d2e8cf03fc06f95cbb3bde7"
     },
     {
       "path": "alder-middle.glb",
       "bytes": 1200292,
-      "sha256": "1d79ab1901272a0633f50f9da60eddabd7685d9b957e1a3dcc97175faaf8bba3"
+      "sha256": "b68ce3437e473f2c4811090dc9326e0f099f7de77d038a2836c521e3d3f497ab"
     },
     {
       "path": "pine-far.glb",
