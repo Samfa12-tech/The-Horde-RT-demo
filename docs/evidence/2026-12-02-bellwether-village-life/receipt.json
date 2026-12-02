@@ -1,0 +1,472 @@
+{
+  "sourceRevision": "405897c3d9866e7781b2ade67c67f68b348e05c3",
+  "baselineRevision": "e80f022dce89d2616b1f5b8e7718e58bc650804f",
+  "assets": {
+    "bellwether-tavern-v1.glb": {
+      "beforeSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+      "afterSha256": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+      "beforeBytes": 6204788,
+      "afterBytes": 6347636
+    },
+    "asset.manifest.json": {
+      "beforeSha256": "a85291b50ccc841000d44f62fe586b12ee0d4db001fbc99076ee83f01a3efe44",
+      "afterSha256": "551f4c3e8a13884ae60997ab2322c50fd41593a3bdcdc57a9a5e1698484772ed",
+      "beforeBytes": 710,
+      "afterBytes": 710
+    },
+    "garden-crops.glb": {
+      "beforeSha256": "f55c859abd1d8a7c86028ae98f8534873d371ebc011a679bae963b8244beeae3",
+      "afterSha256": "449c22fde4b745df4ae555a8b626c55cf5ab52e0cc4f0f4535dcf2fefa1f7c03",
+      "beforeBytes": 408228,
+      "afterBytes": 1746720
+    },
+    "garden-crops.manifest.json": {
+      "beforeSha256": "46f3ced145886b04c5a3761336792946fa72a541d04d9647841ab8e3cb68e2a9",
+      "afterSha256": "4a61a13446f4a559b2598d3e4b4e46fa5210451b4b63dd0ac34fa84b1202a43c",
+      "beforeBytes": 691,
+      "afterBytes": 694
+    }
+  },
+  "components": {
+    "marketAndDelivery": 772,
+    "houses": 308,
+    "wallPanels": 112,
+    "treeWood": 72,
+    "softPlanting": 20280
+  },
+  "town": {
+    "vertices": 124773,
+    "triangles": 58130,
+    "primitives": 8,
+    "materials": 7
+  },
+  "garden": {
+    "vertices": 33486,
+    "triangles": 22992,
+    "primitives": 1,
+    "materials": 1
+  },
+  "windowsRelease": {
+    "exeSha256": "cb26c28bcf2801a30df5c2042498c5dd802eb68a0252efdd7aeeaacf15395b81",
+    "buildIdentity": "g:405897c3d9866e7781b2ade67c67f68b348e05c3;i:1fd3639e8a5d5e12b6abee1ac431de4b481f10c82d2b4ed38965c8ff3b5bbc75;c:R;s:C"
+  },
+  "windowsDebug": {
+    "exeSha256": "a0d944d29f0e0b29697595715a54dcdfe4ad1db362a538aa5e43beaf42d0ad7f",
+    "buildIdentity": "g:405897c3d9866e7781b2ade67c67f68b348e05c3;i:e8729fd872f665cb48022a18cc14a6653a2e4c29cf00a92af82fb21c59ed75b6;c:D;s:C"
+  },
+  "windowsViews": {
+    "before": {
+      "exeSha256": "ee3697391ac4677eb7e2be303f0e95dea8d1c2c4303b6091ba3197f6c931da03",
+      "townSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+      "backend": "RayTracingPipeline",
+      "device": {
+        "gpuName": "NVIDIA GeForce RTX 5050 Laptop GPU",
+        "vendorId": 4318,
+        "deviceId": 11672
+      },
+      "presentation": {
+        "renderScale": 1.0,
+        "dispatchWidth": 960,
+        "dispatchHeight": 540,
+        "swapchainWidth": 960,
+        "swapchainHeight": 540,
+        "swapchainFormat": 44
+      },
+      "instrumentation": "Debug, still showcase with scene-only capture",
+      "shaderBundle": {
+        "opaqueFast": {
+          "key": "diagnostic_high_opaque_fast",
+          "sha256": "813e510e8d2adb83824af89b44761a66b3b004b3530e96e3e85e1e496c64e065"
+        },
+        "genericDielectric": {
+          "key": "diagnostic_high_generic_dielectric",
+          "sha256": "226fb3597d2b11c62a4f10fb2196143f3732b7fd294e27011933dde3ce0efee7"
+        }
+      },
+      "sceneCapacity": {
+        "totalTreePlacements": 512,
+        "bellwetherBackdropRoots": 32,
+        "bellwetherUnderstoryClumps": 39,
+        "primitiveRows": 54,
+        "primitiveCapacity": 59,
+        "packedMaterialRows": 45,
+        "finalMaterialRows": 47,
+        "materialCapacity": 52,
+        "blasCount": 33,
+        "fitsCapacities": true,
+        "definitionsPublished": true,
+        "forestContentAdmitted": true
+      },
+      "assetBytesAndDescriptors": {
+        "vertexBytes": 73353280,
+        "indexBytes": 11508828,
+        "textureBytes": 290805008,
+        "materialBytes": 5760,
+        "instanceMetadataBytes": 1376,
+        "primitiveMetadataBytes": 864,
+        "productionPropBlasBytes": 53777920,
+        "descriptorCount": 9
+      },
+      "stations": {
+        "market-customer": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 3.141593,
+            "pitch": -0.03
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "65b44c1e16fcf20578186e16754b51b6aa9e6666c646b13a3cf26affda132089"
+        },
+        "square-waymarker": {
+          "camera": {
+            "x": 75.299637,
+            "z": 131.796494,
+            "yaw": 1.08,
+            "pitch": 0.08
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "aab38d263722b94c53ada360addb0ce3d4ed061fb4a0b824358119cab33608dd"
+        },
+        "provisions-frontage": {
+          "camera": {
+            "x": 31.302349,
+            "z": 82.202736,
+            "yaw": 3.03,
+            "pitch": -0.037
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "3841cc48d0371f079534c524ae1b33cb04b4a060d7087f11033e3cb08cb7e640"
+        },
+        "garden-frontage": {
+          "camera": {
+            "x": 50.001022,
+            "z": 118.99881,
+            "yaw": -1.45,
+            "pitch": -0.07
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "763547edd1b92aac35bd681a65ffc98108e0add5e2014c1693044d222df21d60"
+        },
+        "square-frontage": {
+          "camera": {
+            "x": 82.306534,
+            "z": 131.699905,
+            "yaw": -0.35,
+            "pitch": 0.02
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "74efef1e34c6f287996a8c9d5a6aa3a26fc6769a490ec54836db6249496e9fe0"
+        },
+        "church-approach": {
+          "camera": {
+            "x": 71.301918,
+            "z": 75.199997,
+            "yaw": -1.57,
+            "pitch": -0.24
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "f7c62236c60972d95cc8362c0f839279f395aa244b6c0f908497e3d8c5eee8af"
+        },
+        "market-tavern-return": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 0.535,
+            "pitch": -0.03
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "20558d4888050e2d01c5f59fa93250312b46fdae862fefd7815af438e9c85147"
+        },
+        "south-approach": {
+          "camera": {
+            "x": 82.300003,
+            "z": 125.194519,
+            "yaw": 0.0,
+            "pitch": -0.23
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "fc0092b1b1e956fcfcd275eca3be7df5db9fe40690112240f9a71c5badf62be2"
+        }
+      }
+    },
+    "verified": {
+      "exeSha256": "a0d944d29f0e0b29697595715a54dcdfe4ad1db362a538aa5e43beaf42d0ad7f",
+      "townSha256": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+      "backend": "RayTracingPipeline",
+      "device": {
+        "gpuName": "NVIDIA GeForce RTX 5050 Laptop GPU",
+        "vendorId": 4318,
+        "deviceId": 11672
+      },
+      "presentation": {
+        "renderScale": 1.0,
+        "dispatchWidth": 960,
+        "dispatchHeight": 540,
+        "swapchainWidth": 960,
+        "swapchainHeight": 540,
+        "swapchainFormat": 44
+      },
+      "instrumentation": "Debug, still showcase with scene-only capture",
+      "shaderBundle": {
+        "opaqueFast": {
+          "key": "diagnostic_high_opaque_fast",
+          "sha256": "813e510e8d2adb83824af89b44761a66b3b004b3530e96e3e85e1e496c64e065"
+        },
+        "genericDielectric": {
+          "key": "diagnostic_high_generic_dielectric",
+          "sha256": "226fb3597d2b11c62a4f10fb2196143f3732b7fd294e27011933dde3ce0efee7"
+        }
+      },
+      "sceneCapacity": {
+        "totalTreePlacements": 516,
+        "bellwetherBackdropRoots": 36,
+        "bellwetherUnderstoryClumps": 47,
+        "primitiveRows": 54,
+        "primitiveCapacity": 59,
+        "packedMaterialRows": 45,
+        "finalMaterialRows": 47,
+        "materialCapacity": 52,
+        "blasCount": 33,
+        "fitsCapacities": true,
+        "definitionsPublished": true,
+        "forestContentAdmitted": true
+      },
+      "assetBytesAndDescriptors": {
+        "vertexBytes": 75596608,
+        "indexBytes": 11880828,
+        "textureBytes": 290805008,
+        "materialBytes": 5760,
+        "instanceMetadataBytes": 1376,
+        "primitiveMetadataBytes": 864,
+        "productionPropBlasBytes": 55696512,
+        "descriptorCount": 9
+      },
+      "stations": {
+        "market-customer": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 3.141593,
+            "pitch": -0.03
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "c70a4560c7f7fde0c15e734b1975ebdbb7d7c50ca90b629b8728c86c1068ea55"
+        },
+        "square-waymarker": {
+          "camera": {
+            "x": 75.299637,
+            "z": 131.796494,
+            "yaw": 1.08,
+            "pitch": 0.08
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "a05d15ed75455f9c307f3c8fefcb999cdcce1f05080b5e936f4fae3e31fbdc6d"
+        },
+        "provisions-frontage": {
+          "camera": {
+            "x": 31.302349,
+            "z": 82.202736,
+            "yaw": 3.03,
+            "pitch": -0.037
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "eff7419fbeb826bd2c4a90922dfd4acf339c747e568318b233a6713c474232ac"
+        },
+        "garden-frontage": {
+          "camera": {
+            "x": 50.001022,
+            "z": 118.99881,
+            "yaw": -1.45,
+            "pitch": -0.07
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "d1c76b29d7cea5f992119e48281bcc2bff86b51ecc4fd3e40b0fdff872b3b1e3"
+        },
+        "square-frontage": {
+          "camera": {
+            "x": 82.306534,
+            "z": 131.699905,
+            "yaw": -0.35,
+            "pitch": 0.02
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "b385024265bc703a403a654e7afde270c760c8bc66174707483c74bd5ce99595"
+        },
+        "church-approach": {
+          "camera": {
+            "x": 71.301918,
+            "z": 75.199997,
+            "yaw": -1.57,
+            "pitch": -0.24
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "7d547d495ee9f0eb963bb4871d92bf4253cac50f9343bf81a42098bdf409bc2b"
+        },
+        "market-tavern-return": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 0.535,
+            "pitch": -0.03
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "f938fcb1172fa302be997c46c59a84274d0ebb808576288ce61a6c405aafdf6c"
+        },
+        "south-approach": {
+          "camera": {
+            "x": 82.300003,
+            "z": 125.194519,
+            "yaw": 0.0,
+            "pitch": -0.23
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "44dddd0d4d45cec698632431facbbc39bc5c731b4bc1e53c0de91088ee15a153"
+        }
+      }
+    },
+    "verified-query": {
+      "exeSha256": "a0d944d29f0e0b29697595715a54dcdfe4ad1db362a538aa5e43beaf42d0ad7f",
+      "townSha256": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+      "backend": "RayQueryCompute",
+      "device": {
+        "gpuName": "NVIDIA GeForce RTX 5050 Laptop GPU",
+        "vendorId": 4318,
+        "deviceId": 11672
+      },
+      "presentation": {
+        "renderScale": 1.0,
+        "dispatchWidth": 960,
+        "dispatchHeight": 540,
+        "swapchainWidth": 960,
+        "swapchainHeight": 540,
+        "swapchainFormat": 44
+      },
+      "instrumentation": "Debug, still showcase with scene-only capture",
+      "shaderBundle": {
+        "opaqueFast": {
+          "key": "rayquery_compute_diagnostic_high_opaque_fast",
+          "sha256": "7c645dfa1c89c51ab51baf34874692422a5b57d1605e916aeafc5425e76729c8"
+        },
+        "genericDielectric": {
+          "key": "rayquery_compute_diagnostic_high_generic_dielectric",
+          "sha256": "392469ff1ad971b0d8b47e06c0b461e84949e64bd42189b0721ff6a1699c09d6"
+        }
+      },
+      "sceneCapacity": {
+        "totalTreePlacements": 516,
+        "bellwetherBackdropRoots": 36,
+        "bellwetherUnderstoryClumps": 47,
+        "primitiveRows": 54,
+        "primitiveCapacity": 59,
+        "packedMaterialRows": 45,
+        "finalMaterialRows": 47,
+        "materialCapacity": 52,
+        "blasCount": 33,
+        "fitsCapacities": true,
+        "definitionsPublished": true,
+        "forestContentAdmitted": true
+      },
+      "assetBytesAndDescriptors": {
+        "vertexBytes": 75596608,
+        "indexBytes": 11880828,
+        "textureBytes": 290805008,
+        "materialBytes": 5760,
+        "instanceMetadataBytes": 1376,
+        "primitiveMetadataBytes": 864,
+        "productionPropBlasBytes": 55696512,
+        "descriptorCount": 9
+      },
+      "stations": {
+        "market-customer": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 3.141593,
+            "pitch": -0.03
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "143df846a6cd24dc6557ed762127f35718fa5ff2901a9c7cda3085a2b26279e2"
+        },
+        "provisions-frontage": {
+          "camera": {
+            "x": 31.302349,
+            "z": 82.202736,
+            "yaw": 3.03,
+            "pitch": -0.037
+          },
+          "rtFramePresented": true,
+          "rawPngSha256": "37391906e549289e1288bae29a44508296799e322387c68c7e6e133b4ce878c5"
+        }
+      }
+    }
+  },
+  "android": {
+    "sha256": "51143c5ec9d4cbf297003ad639be2bd4768a8d10ebe596dc92a1f9e66b315763",
+    "size": 283516419,
+    "sourceRevision": "405897c3d9866e7781b2ade67c67f68b348e05c3",
+    "buildIdentity": "g:405897c3d9866e7781b2ade67c67f68b348e05c3;i:8383890f20b418d636878444c1428c358756396da04d60a74477a61185c06501;c:D;s:C",
+    "abi": "arm64-v8a",
+    "profile": "private Debug / Shipping instrumentation / Mobile dielectrics",
+    "residents": [
+      "artificer",
+      "record-keeper",
+      "relic-dealer",
+      "salvager",
+      "tavern-keeper"
+    ],
+    "voices": 26,
+    "assets": {
+      "bellwether-tavern-v1.glb": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+      "asset.manifest.json": "551f4c3e8a13884ae60997ab2322c50fd41593a3bdcdc57a9a5e1698484772ed",
+      "garden-crops.glb": "449c22fde4b745df4ae555a8b626c55cf5ab52e0cc4f0f4535dcf2fefa1f7c03",
+      "garden-crops.manifest.json": "4a61a13446f4a559b2598d3e4b4e46fa5210451b4b63dd0ac34fa84b1202a43c"
+    },
+    "deviceRun": false
+  },
+  "nativeSupport": {
+    "ground": 44201,
+    "steps": 20,
+    "obstacles": 147553,
+    "capacity": 147805,
+    "baselineObstacles": 146249,
+    "reservedForRefillBasins": 216,
+    "remainingAfterReservation": 36,
+    "retainedCpuBytes": 11018976,
+    "baselineRetainedCpuBytes": 10889568,
+    "originalWalkableDigest": "4d9b8d46cae47b1a",
+    "stoneFaces": 2878,
+    "earthFaces": 2057,
+    "checks": [
+      "Release shell, including cottage and tavern capsule approaches",
+      "Exact ground keys, primary route earth, stone ramp",
+      "Release native forest surroundings (40.22 s)",
+      "Full scene resource inventory",
+      "238 package policy checks"
+    ],
+    "debugForestGate": "Unoptimised target timed out at its 360 s limit; the same unchanged gate passed in Release."
+  },
+  "ordinaryWindows": {
+    "pipeline-v2": {
+      "menuBackend": "RayTracingPipeline",
+      "menuPresented": true,
+      "residentCount": 5,
+      "compassText": "Kit's compass",
+      "reloadedCompassText": "Kit's compass",
+      "originalProfileFilesUnchanged": true,
+      "gameExitCode": 0
+    },
+    "query-v2": {
+      "menuBackend": "RayQueryCompute",
+      "menuPresented": true,
+      "residentCount": 5,
+      "compassText": "Kit's compass",
+      "reloadedCompassText": "Kit's compass",
+      "originalProfileFilesUnchanged": true,
+      "gameExitCode": 0
+    }
+  },
+  "returnReplay": {
+    "status": "The early run reached the hearth, garden and stock pen. The hidden runner lost foreground continuity. A subsequent run began during teardown of another test window and lost foreground continuity early. Neither run establishes the full return route or a new movement-time result."
+  }
+}

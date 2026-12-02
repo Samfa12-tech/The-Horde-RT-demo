@@ -1166,6 +1166,10 @@ int main(int argc,char** argv) {
                     double(a[1])*(double(b[2])*c[0]-double(b[0])*c[2])+
                     double(a[2])*(double(b[0])*c[1]-double(b[1])*c[0]))/6;
             }
+            // Later linen rows combine several authored objects, so only the
+            // pinned original linen shell is swept as one volume; its exact
+            // source prefix is checked below, while the new multi-material
+            // wall panels are checked as welded components.
             if(finish=="HordePrivyLinen") {
                 originalLinenFound=p.indexCount>=originalLinenTriangles*3u;
                 originalLinenVolume=volume;
@@ -1181,10 +1185,11 @@ int main(int argc,char** argv) {
               "the 732 original single-material linen awning triangles retain their outward native volume");
         constexpr std::array<std::size_t,4> expectedPanelFaces{60u,20u,20u,12u};
         std::size_t wallPanelTriangleCount=0;
-        for(std::size_t i=0;i<panelFaces.size();++i)
-            { wallPanelTriangleCount+=panelFaces[i].size(); check(panelFaces[i].size()==expectedPanelFaces[i],
+        for(std::size_t i=0;i<panelFaces.size();++i) {
+            wallPanelTriangleCount+=panelFaces[i].size();
+            check(panelFaces[i].size()==expectedPanelFaces[i],
                   "each authored braced or framed wall panel retains its exact face inventory");
-            }
+        }
         check(wallPanelTriangleCount==112u,"the wall variation retains exactly 112 triangles across four material rows");
         using WeldedPoint=std::array<std::int64_t,3>;
         using WeldedEdge=std::pair<WeldedPoint,WeldedPoint>;
