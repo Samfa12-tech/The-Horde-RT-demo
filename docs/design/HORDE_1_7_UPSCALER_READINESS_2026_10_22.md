@@ -4,7 +4,15 @@ Owner observed20% and requires acceptable image quality before choosing it.
 It remains diagnostic only. No default change or substantial upscaler
 implementation is admitted by the [phone timing checkpoint](../evidence/2026-10-22-outdoor-scale/README.md).
 
-## Current source
+## December 1.8 follow-up
+
+Android's Bellwether benchmark uses 640×360 RT input and 1280×720 output. Windows measures its native client resolution. Neither game build evaluates DLSS Super Resolution or Ray Reconstruction. The optional Windows path tracer writes linear HDR colour, view depth, world normal and roughness, and base albedo. The ordinary Android RT path still has no per-pixel motion output or temporal resolve. [Benchmark protocol](../AGENT_VALIDATION.md#private-bellwether-benchmark-track) · [Guide image writes](../../shaders/raytracing/include/rt_frame.glsl)
+
+A private Streamline 2.14.16 probe on the RTX 5050 Laptop GPU loaded the SDK and created a Vulkan device on driver 621.47. Before device registration the adapter check returned success for Super Resolution. After registration both feature checks returned 32 and the plug-in reported a missing NGX context. The probe used application ID zero and evaluated no frame. A successful in-game evaluation and matched moving images are still required. [NVIDIA integration guide](https://github.com/NVIDIA-RTX/Streamline/blob/main/docs/ProgrammingGuideDLSS.md)
+
+Both platforms need correctly oriented previous-frame sampling coordinates, including the terrain-relative eye height and camera bob. The shared CPU geometry-history fixture exercises those conventions. A GPU implementation still needs depth, motion for moving residents and held equipment, and rules for when to discard history. Compare fine roof edges during a turn and newly revealed hearth stone beside the animated flame. Arm ASR is one possible consumer on Android. [CPU reference](../../src/graphics/TemporalGeometryHistory.h) · [Arm's Vulkan integration](https://github.com/arm/accuracy-super-resolution-generic-library)
+
+## October source
 
 `shaders/raytracing/include/rt_frame.glsl` uses one centred primary ray per
 internal pixel; there is no jitter/history/TAA resolve or exported motion-vector

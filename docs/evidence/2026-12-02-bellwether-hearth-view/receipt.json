@@ -1,0 +1,85 @@
+{
+  "build": "Ordinary Windows Debug menu and HUD",
+  "exeSha256": "51e58c435387fa679627edc660eee918c3366c124ba98a2039cae1dc82961af7",
+  "seed": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+  "seeds": {
+    "slot-1-auto.hrd": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+    "slot-2-auto.hrd": "0e7c958c2b2f455c4703e514b86d0092d8fef36d8abb258246a4244ed30016a9",
+    "slot-3-auto.hrd": "3e4d905251c900fed6c79c595e36c1d0c9dd975a507c03abd2386387a60b7ef3"
+  },
+  "views": [
+    {
+      "slot": 1,
+      "pose": "chair",
+      "yaw": -1.399999976158142,
+      "prompt": "LEFT-CLICK / A TO TALK TO KIT",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "backend": "RayTracingPipeline",
+      "presented": true,
+      "sha256": "7fc990ac70f559a26d3a190f4485058c3eeef0c82ae6c2d8abd313b1b48f9b59"
+    },
+    {
+      "slot": 2,
+      "pose": "shelf",
+      "yaw": 0.06,
+      "prompt": "LEFT-CLICK / A TO TALK TO KIT",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "backend": "RayTracingPipeline",
+      "presented": true,
+      "sha256": "456fbf2e31ac6228a3d65b2fc6a8f85dd3738703b1b40730a330deabc893b528"
+    },
+    {
+      "slot": 3,
+      "pose": "other-side",
+      "yaw": -2.76,
+      "prompt": "LEFT-CLICK / A TO TALK TO KIT",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "backend": "RayTracingPipeline",
+      "presented": true,
+      "sha256": "4dc45a2268a62a2dcc3594887d53971990358a6a68de0d2cfd76b2698e18e914"
+    }
+  ],
+  "exitCode": 0,
+  "ownerSlotsUnchanged": true,
+  "sourceUntouched": true,
+  "setup": "One private Debug process with the admitted campaign residents and voices. Three independent copies of the schema-7 hearth save, varying only yaw plus its checksum. Normal Windows More, Load and slot controls. Each captured the RT view after the compass appeared.",
+  "observations": "The canonical west-facing reload places Kit in the centre. Facing north from the same spot shows the dish shelf with Kit offscreen, and the Talk action remains available. The screenshot pair is cropped to the unobstructed game area. Native prompt text was read independently.",
+  "fireObservation": {
+    "capture": "Five successive stationary crops at the chair sampled roughly 0.37 s apart. The WebP replays these five samples on a loop.",
+    "mask": "RGB display pixels with R>205, G>155, B>48 in the same 230 x 250 crop",
+    "boundsXYXY": [
+      [
+        83,
+        64,
+        146,
+        190
+      ],
+      [
+        81,
+        79,
+        146,
+        188
+      ],
+      [
+        72,
+        85,
+        146,
+        187
+      ],
+      [
+        81,
+        77,
+        147,
+        189
+      ],
+      [
+        84,
+        61,
+        147,
+        190
+      ]
+    ],
+    "numberOfDistinctMasks": 5
+  },
+  "excluded": "The earlier Debug controls omitted resident registration or seeded the default save namespace. Neither is evidence for staffed-hearth prompt availability."
+}

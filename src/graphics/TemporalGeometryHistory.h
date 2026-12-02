@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "graphics/RtPresentationTransform.h"
+
 namespace horde::graphics::temporal
 {
 // CPU vertical slice only. No production accumulation, GPU history images,
@@ -29,24 +31,31 @@ struct Camera
 {
     Vec3 origin, forward, right, up;
     std::uint32_t width = 0, height = 0;
+    horde::graphics::RtPresentationTransform presentationTransform =
+        horde::graphics::RtPresentationTransform::Identity;
 };
 
-// Mirrors rt_frame.glsl's unjittered ray basis, including walk bob. Future
-// jitter must be carried separately; motion remains in unjittered UV units.
+// Mirrors rt_frame.glsl's unjittered ray basis, including terrain-relative
+// camera height, walk bob, and the upright view selected by the image transform.
+// cameraHeightDelta is rtHeldLight.value.playerTransform.x (camera height over
+// the shader's legacy 0.70 m floor), not absolute world-space eye height.
 inline Camera MakeHordeCamera(float x, float z, float yaw, float pitch,
                               float time, float walk, std::uint32_t width,
-                              std::uint32_t height)
+                              std::uint32_t height, float cameraHeightDelta = 0.0f,
+                              horde::graphics::RtPresentationTransform presentationTransform =
+                                  horde::graphics::RtPresentationTransform::Identity)
 {
     const float step = time * 6.2f;
     Camera result;
     result.origin = {x + std::sin(step * 0.5f) * 0.035f * walk,
-                     0.70f + std::abs(std::sin(step)) * 0.035f * walk, z};
+                     0.70f + cameraHeightDelta + std::abs(std::sin(step)) * 0.035f * walk, z};
     pitch = std::clamp(pitch + std::sin(step) * 0.012f * walk, -0.32f, 0.28f);
     result.forward = Unit({std::sin(yaw), -0.05f + pitch, -std::cos(yaw)});
     result.right = Unit(Cross(result.forward, {0,1,0}));
     result.up = Unit(Cross(result.right, result.forward));
     result.width = width;
     result.height = height;
+    result.presentationTransform = presentationTransform;
     return result;
 }
 
@@ -58,9 +67,26 @@ inline std::optional<Projection> Project(const Camera& camera, Vec3 point)
     const Vec3 delta = point - camera.origin;
     const float depth = Dot(delta, camera.forward);
     if (!std::isfinite(depth) || depth <= 1e-5f) return {};
-    const float aspect = static_cast<float>(camera.width) / camera.height;
-    Projection result{0.5f + 1.22f * Dot(delta,camera.right)/(2*aspect*depth),
-                      0.5f - 1.22f * Dot(delta,camera.up)/(1.48f*depth), depth};
+    const auto transform = camera.presentationTransform;
+    const float aspect = horde::graphics::RtViewAspectFromImageExtent(
+        camera.width,camera.height,transform);
+    const horde::graphics::RtPresentationUv viewUv{
+        0.5f + 1.22f * Dot(delta,camera.right)/(2*aspect*depth),
+        0.5f - 1.22f * Dot(delta,camera.up)/(1.48f*depth)};
+    // Invert rt_frame.glsl's image->view orientation map so the returned
+    // coordinates index the raw storage image (the history consumer's domain).
+    auto unmirrored = viewUv;
+    const auto index = horde::graphics::RtPresentationTransformIndex(transform);
+    if (index >= 4u) unmirrored.x = 1.0f-unmirrored.x;
+    horde::graphics::RtPresentationUv imageUv = unmirrored;
+    switch (index & 3u)
+    {
+    case 1u: imageUv = {1.0f-unmirrored.y,unmirrored.x}; break;
+    case 2u: imageUv = {1.0f-unmirrored.x,1.0f-unmirrored.y}; break;
+    case 3u: imageUv = {unmirrored.y,1.0f-unmirrored.x}; break;
+    default: break;
+    }
+    Projection result{imageUv.x,imageUv.y,depth};
     if (!std::isfinite(result.u) || !std::isfinite(result.v)) return {};
     return result;
 }
@@ -90,6 +116,7 @@ inline constexpr std::size_t kMaximumVertices = 4096;
 inline bool Valid(const Frame& frame)
 {
     if (!frame.camera.width || !frame.camera.height || frame.objects.size() > kMaximumObjects ||
+        static_cast<std::uint32_t>(frame.camera.presentationTransform) > 7u ||
         !Finite(frame.camera.origin) || !Finite(frame.camera.forward) ||
         !Finite(frame.camera.right) || !Finite(frame.camera.up) ||
         std::abs(Dot(frame.camera.forward,frame.camera.forward)-1) > 0.001f ||
@@ -127,6 +154,7 @@ struct Hit
 };
 struct Motion
 {
+    // Previous-minus-current displacement in normalized raw RT storage-image axes.
     float toPreviousU, toPreviousV;
     Projection current, previous;
     Vec3 previousNormal;
@@ -162,7 +190,8 @@ public:
     {
         if (!previous_ || hit.reactive || !Valid(current) ||
             current.camera.width != previous_->camera.width ||
-            current.camera.height != previous_->camera.height) return {};
+            current.camera.height != previous_->camera.height ||
+            current.camera.presentationTransform != previous_->camera.presentationTransform) return {};
         const Object* now = Find(current,hit.identity);
         const Object* before = Find(*previous_,hit.identity);
         if (!now || !before || now->topologyGeneration != before->topologyGeneration ||
