@@ -127,6 +127,8 @@ On 2 December the repaired branch passed local session, codec, checkpoint, heart
 
 Use the moving baseline to choose optimisation work. For direct fire visibility, first count a provably zero contribution beyond the existing diffuse/specular test, then compare control–candidate–control with unchanged light and ray settings and matched images. Pursue frame-material scratch reuse only if CPU recording is limiting. For the next dressing change, record combined material, triangle, collision and memory headroom with optional content installed.
 
+On the Galaxy S26 Ultra, a copied lookout save reached the hearth through the ordinary touchscreen controls with Shipping/Mobile shaders. Kit's compass changed from N to E when the player turned in place. At the hearth the Talk prompt was available while Kit was outside the view. Check that approach with the ordinary HUD when revising the staging. The player also followed the keeper's directions to the church, where the record keeper recognised the treasury road mark. [Phone route, captures and timing](ANDROID_RT_DEVICE_COMPATIBILITY_RECORD.md#2-december-2026--lookout-to-bellwether-and-campaign-slot-ordering) · [Windows Continue checks](evidence/2026-12-02-bellwether-phone-return/continue-order.json)
+
 During the next relevant feature, derive one duplicated roster from the admitted manifest or extract a helper used by two authoring recipes, and verify identical existing outputs. Keep the independent package verifier. Trial streaming reuse and a world-space optical mechanic at the Abbey doorway when the chapter reaches that milestone.
 
 

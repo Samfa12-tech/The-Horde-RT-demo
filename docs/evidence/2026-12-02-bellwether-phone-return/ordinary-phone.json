@@ -1,0 +1,116 @@
+{
+  "evidenceClass": "Ordinary private game on a physical handset. ADB touchscreen input from an isolated legacy lookout fixture. On-screen developer pose overlay enabled for steering.",
+  "phone": "Samsung Galaxy S26 Ultra (SM-S948B)",
+  "android": "17 / API 37",
+  "package": "com.samfa12.hordelanternrt.debug.bellwether.playtest",
+  "versionCode": 12,
+  "source": "308f75db14f08394505260c4df98b57e5a70db6e",
+  "apkSha256": "d5a0c09ea6dc5e8310ba717db97cbb4f7318336c340fbfa4f79fd66bf6b54a8f",
+  "installedApkSha256": "d5a0c09ea6dc5e8310ba717db97cbb4f7318336c340fbfa4f79fd66bf6b54a8f",
+  "seedSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+  "backend": "RayTracingPipeline",
+  "gpu": "Adreno (TM) 840",
+  "driver": "raw 2150932499 (vendor-specific)",
+  "shaderProfile": "Shipping/Mobile",
+  "renderScalePercent": 33,
+  "internal": [
+    475,
+    980
+  ],
+  "output": [
+    1440,
+    2971
+  ],
+  "privateResidents": 5,
+  "pinnedVoiceTakes": 26,
+  "earnedHearth": {
+    "saveSha256": "d9f6d2f6d2f740b8dfe5ab214b916e5161a19c83fd57aa5bf4331a5a2954dfcc",
+    "schema": 22,
+    "hearts": 2,
+    "flaskCharges": 0,
+    "hearthLines": 3,
+    "tavernLines": 3,
+    "kitCompassOwned": true
+  },
+  "compass": {
+    "playerXZ": [
+      84.5,
+      107.99
+    ],
+    "beforeYawRadians": 0.06,
+    "afterYawRadians": 1.57,
+    "observedCardinals": [
+      "N",
+      "E"
+    ],
+    "beforeCaptureSha256": "235ea65fc7ac646714cb97f716b30920613d2b7c3fe2336c26b05de5b7ad272e",
+    "afterCaptureSha256": "e991f3e8b05becd52e82bec7cfdff58af4e5589730505290a41722c5e4dc903e"
+  },
+  "arrivalPacing": {
+    "actualPresentIntervalSource": "Adjacent actual-present timestamps in overlapping SurfaceFlinger rings for the private game surface. No frame-to-GPU join.",
+    "translatedInputWindow": "Subset of those intervals wholly bracketed by consecutive live simulation poses, each no more than one second apart and at least 4 cm apart on the ground. Includes turning while walking. The developer pose overlay was visible.",
+    "wholeSample": {
+      "intervals": 10035,
+      "sampledSeconds": 1025.828,
+      "medianMs": 95.83,
+      "p95Ms": 150.0,
+      "maxMs": 195.83,
+      "over100ms": 4467,
+      "over250ms": 0
+    },
+    "duringTranslation": {
+      "intervals": 628,
+      "sampledSeconds": 60.796,
+      "medianMs": 91.67,
+      "p95Ms": 150.0,
+      "maxMs": 195.83,
+      "over100ms": 228,
+      "over250ms": 0
+    },
+    "lookoutToHearthTranslation": {
+      "intervals": 628,
+      "sampledSeconds": 60.796,
+      "medianMs": 91.67,
+      "p95Ms": 150.0,
+      "maxMs": 195.83,
+      "over100ms": 228,
+      "over250ms": 0
+    },
+    "afterHearthTranslation": null,
+    "poseSampleCount": 286
+  },
+  "arrivalThermal": {
+    "initial": {
+      "wall": "2026-12-02T16:44:25.594115+11:00",
+      "batteryC": 38.3,
+      "thermal": 1
+    },
+    "end": {
+      "wall": "2026-12-02T17:01:33.245343+11:00",
+      "batteryC": 44.0,
+      "thermal": 2
+    },
+    "batteryCMax": 44.4,
+    "maxThermal": 2
+  },
+  "arrivalTimingRawSha256": "6b96d0c48f0ecb956b7387dc05a2c23b4904873e7758f1717899483001863978",
+  "arrivalPoseRawSha256": "a684152c9e1fd58d87c9527b4ebac64cb9ffd8cd810bfd9679e4826533e2a5d4",
+  "gpuSnapshots": [
+    {
+      "location": "road",
+      "sourceSha256": "84e34c95edb3d5fe15b4c021f10e63438f52b9128ed8383ad49c86470d37f79f",
+      "reportedAverageMs": 34.328709,
+      "latestMs": 99.419632,
+      "samples": 6149,
+      "presented": true
+    },
+    {
+      "location": "hearth",
+      "sourceSha256": "8816c8b58e60a5ceed59325e803f79d382693b6c648905da0fb99c4a4b9a6264",
+      "reportedAverageMs": 58.802036,
+      "latestMs": 69.518486,
+      "samples": 9629,
+      "presented": true
+    }
+  ]
+}
