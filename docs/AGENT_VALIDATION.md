@@ -326,9 +326,11 @@ to the gate during warm-up, then measures the gate approach, market, tavern
 threshold and staffed interior in order. The final short hearth hold remains
 part of the interior section.
 
-Android requests 640×360 dispatch and 1280×720 output. Windows renders at
-100% of the ordinary game window's client resolution and records the actual
-dispatch and output dimensions. Compare Windows timings at matching dimensions.
+Android requests 640×360 dispatch and 1280×720 output. The Windows native
+control renders at 100% of the ordinary game window's client resolution.
+For private Windows FSR or DLSS comparisons, keep the same client size and
+let the selected SDK preset determine the input resolution. Every completed
+row records the observed input, output and reconstruction mode.
 Both tracks use Mobile water, Low fire, Current shadows, Glass On, Mist Off, and particles Off.
 Platform shader optics, instrumentation, and backend remain explicit in the
 evidence. Keep those fixed within a comparison. These commands use the chapter
@@ -348,6 +350,15 @@ resident fixture hashes. Use a fresh output prefix and `-Query` for a separate
 RayQueryCompute run. The hidden run retains the starting and final RT images,
 completed frame rows and sparse exact frame identities. CPU frame-cycle and
 GPU RT command durations describe that hidden workload.
+
+With a reconstruction-enabled Debug executable and its private runtime
+directories configured, pass `-Reconstruction fsr-quality`, `fsr-balanced`,
+`dlss-sr` or `dlss-rr` to the same command. The analyzer checks the Windows
+run's recorded selection against every frame and retains the SDK preset in
+the result. Compare runs on the same executable, adapter, fixture, graphics
+settings and output size. The GPU command duration includes reconstruction
+and the transfer to the swapchain. The standard opening benchmark remains
+available from a native launch.
 
 For Android use the isolated Debug Bellwether playtest with an admitted private
 resident roster. Cold-launch its normal activity with

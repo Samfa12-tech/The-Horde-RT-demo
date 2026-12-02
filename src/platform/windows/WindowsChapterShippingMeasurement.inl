@@ -49,11 +49,16 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
                       : "Route measurement requires the actual Shipping/High artifact pair and no Diagnostic IO.";
         return false;
     }
-    if (benchmarkTrack && (!baseline.dimensions ||
-        baseline.dimensions->outputWidth == 0 || baseline.dimensions->outputHeight == 0 ||
-        baseline.dimensions->internalWidth != baseline.dimensions->outputWidth ||
-        baseline.dimensions->internalHeight != baseline.dimensions->outputHeight)) {
-        error="Windows Bellwether benchmark requires native RT dispatch at the client output resolution.";return false;
+    if (benchmarkTrack) {
+        if (!baseline.dimensions || !ValidRtFrameDimensionsEvidence(*baseline.dimensions) ||
+            baseline.dimensions->reconstruction != gWindowsReconstruction) {
+            error="Bellwether track did not present the requested reconstruction mode and extents.";return false;
+        }
+        if (!WindowsUsesSdkRenderExtent() &&
+            (baseline.dimensions->internalWidth != baseline.dimensions->outputWidth ||
+             baseline.dimensions->internalHeight != baseline.dimensions->outputHeight)) {
+            error="Windows Bellwether track requires native dispatch unless an SDK preset supplies the input size.";return false;
+        }
     }
     ChapterRoundTripProbe probe;
     BellwetherDoorwayProbe bellwether;
@@ -415,11 +420,15 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
     constexpr auto build="Optimized Release CPU";
 #endif
     summary<<"{\"schema\":"<<(doorway?5:4)<<",\"scope\":\""<<build;
-    if(benchmarkTrack)summary<<" with "<<RtInstrumentationModeName(instrumentation)
+    if(benchmarkTrack) {
+        summary<<" with "<<RtInstrumentationModeName(instrumentation)
         <<" High shaders; private Bellwether gate, market, threshold and staffed interior\","
         <<"\"track\":\"bellwether-track-v1\",\"internal\":["<<baseline.dimensions->internalWidth
         <<','<<baseline.dimensions->internalHeight<<"],\"output\":["<<baseline.dimensions->outputWidth
-        <<','<<baseline.dimensions->outputHeight<<"],";
+        <<','<<baseline.dimensions->outputHeight<<"],"
+        <<"\"reconstruction\":\""<<horde::graphics::ReconstructionName(baseline.dimensions->reconstruction)<<"\",";
+        if(WindowsUsesSdkRenderExtent())summary<<"\"preset\":\""<<WindowsReconstructionPreset()<<"\",";
+    }
     else if(doorway)summary<<" with "<<RtInstrumentationModeName(instrumentation)
         <<(residentRoundTrip ? " High shaders; hidden Bellwether resident round trip; GPU and resource evidence only\"," :
             " High shaders; hidden Bellwether doorway route with keeper fixture; GPU and resource evidence only\",")

@@ -298,7 +298,7 @@ def verify_bellwether_track_extents():
     with TemporaryDirectory() as root:
         root_directory = pathlib.Path(root)
 
-        def analyze(rows, windows, name, declared_extents=None):
+        def analyze(rows, windows, name, declared_extents=None, profile=None):
             directory = root_directory / pathlib.Path(name).stem
             directory.mkdir()
             filename = 'completed-frames.csv' if windows else 'bellwether-track-v1.csv'
@@ -311,9 +311,13 @@ def verify_bellwether_track_extents():
                     int(rows[0]['internal_width']), int(rows[0]['internal_height']))
                 output = declared_extents[2:] if declared_extents else (
                     int(rows[0]['output_width']), int(rows[0]['output_height']))
-                (directory / 'run.json').write_text(json.dumps({
+                manifest = {
                     'complete': True,
-                    'internal': list(internal), 'output': list(output)}))
+                    'internal': list(internal), 'output': list(output)}
+                if profile is not None:
+                    manifest['reconstruction'] = profile[0]
+                    manifest['preset'] = profile[1]
+                (directory / 'run.json').write_text(json.dumps(manifest))
             with redirect_stdout(StringIO()):
                 m.analyze_bellwether_track(directory, name)
             return json.loads((directory / name).read_text())
@@ -334,15 +338,34 @@ def verify_bellwether_track_extents():
         windows = analyze(rows_for((1920, 1080, 1920, 1080), True), True, 'windows.json')
         assert windows['platform'] == 'Windows' and windows['internal'] == [1920, 1080] and windows['output'] == [1920, 1080]
 
-        def reject(rows, message, name='invalid.json', declared_extents=None):
+        # A private vendor run retains its observed input, actual output and
+        # preset. Allow it only when the runner and the presented frames agree.
+        for mode, preset, width, height in [('fsr', 'Quality', 1280, 720),
+                ('fsr', 'Balanced', 1129, 635), ('dlss-sr', 'Quality', 1280, 720),
+                ('dlss-rr', 'Quality', 1280, 720)]:
+            vendor = rows_for((width, height, 1920, 1080), True)
+            for row in vendor:
+                row['reconstruction'] = mode
+            verified = analyze(vendor, True, f'{mode}-{preset}.json', profile=(mode, preset))
+            assert verified['internal'] == [width, height] and verified['output'] == [1920, 1080]
+            assert verified['reconstruction'] == mode and verified['preset'] == preset
+
+        def reject(rows, message, name='invalid.json', declared_extents=None, profile=None):
             try:
-                analyze(rows, True, name, declared_extents)
+                analyze(rows, True, name, declared_extents, profile)
             except ValueError as error:
                 assert message in str(error), error
             else:
                 raise AssertionError(f'Invalid Windows track passed: {message}')
 
         reject(rows_for((640, 360, 1280, 720), True), 'positive equal native')
+        reject(vendor, 'reconstruction mode', 'missing-selection.json')
+        reject(vendor, 'reconstruction mode', 'other-selection.json', profile=('dlss-sr', 'Quality'))
+        reject(vendor, 'preset', 'invalid-preset.json', profile=('dlss-rr', 'Balanced'))
+        enlarged = rows_for((1921, 1080, 1920, 1080), True)
+        for row in enlarged:
+            row['reconstruction'] = 'fsr'
+        reject(enlarged, 'input extent', 'oversized-source.json', profile=('fsr', 'Quality'))
         reject(rows_for((1920, 1080, 1920, 1080), True), 'run.json dimensions differ', 'declared-mismatch.json',
                declared_extents=(1280, 720, 1280, 720))
         changed = rows_for((1920, 1080, 1920, 1080), True)
@@ -357,4 +380,4 @@ def verify_bellwether_track_extents():
 
 
 verify_bellwether_track_extents()
-print('Bellwether track sizing accepted Android fixed output and Windows native extents; rejected Windows half-scale and drift.')
+print('Bellwether track validated fixed mobile input, native Windows and explicit SDK presets, rejecting mislabelled runs and dimension drift.')

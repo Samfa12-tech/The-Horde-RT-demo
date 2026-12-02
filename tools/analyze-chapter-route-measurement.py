@@ -752,7 +752,20 @@ def analyze_bellwether_track(name, analysis_name):
         if (run.get('internal') != [width, height] or
                 run.get('output') != [output_width, output_height]):
             raise ValueError('Windows run.json dimensions differ from observed frame extents')
-        if min(width, height, output_width, output_height) <= 0 or (width, height) != (output_width, output_height):
+        mode = rows[0].get('reconstruction', 'off')
+        scaled = (width, height) != (output_width, output_height)
+        declared = run.get('reconstruction')
+        if (declared is not None and rows[0].get('reconstruction') != declared) or (declared is None and scaled and mode != 'off'):
+            raise ValueError('Windows run.json reconstruction mode differs from the completed frames')
+        presets = {'fsr': ('Quality', 'Balanced'), 'dlss-sr': ('Quality',), 'dlss-rr': ('Quality',)}
+        if declared in presets:
+            if run.get('preset') not in presets[declared]:
+                raise ValueError('Windows run.json has an invalid reconstruction preset')
+            if not (0 < width <= output_width <= 16384 and 0 < height <= output_height <= 16384):
+                raise ValueError('Windows SDK input extent must fit the observed client output')
+        elif 'preset' in run:
+            raise ValueError('Windows track has a vendor preset without a vendor mode')
+        elif min(width, height, output_width, output_height) <= 0 or scaled:
             raise ValueError('Windows track requires positive equal native internal/output extents')
     elif (width, height, output_width, output_height) != (640, 360, 1280, 720):
         raise ValueError('Android track requires the fixed 640x360 internal and 1280x720 output extent')
@@ -785,6 +798,8 @@ def analyze_bellwether_track(name, analysis_name):
         warmupSamples=len(groups['warmup-outbound']), sections={})
     if 'reconstruction' in rows[0]:
         result['reconstruction'] = identity[-1]
+    if windows and 'preset' in run:
+        result['preset'] = run['preset']
     cycle = 'wholeFrameCycleCpuMs_ns' if windows else 'cpu_cycle_ns'
     for name in phases[1:-1]:
         frames = groups[name]

@@ -1,12 +1,16 @@
 param([Parameter(Mandatory=$true)][string]$Output,[switch]$Query,
  [ValidateSet('Debug','Release')][string]$Configuration='Release',[switch]$Foreground,[string]$Executable,
  [string]$BellwetherResidentFixture,[string]$BellwetherCampaignDirectory,
- [string]$BellwetherPackageReceipt,[switch]$BellwetherWest,[switch]$BellwetherTrack)
+ [string]$BellwetherPackageReceipt,[switch]$BellwetherWest,[switch]$BellwetherTrack,
+ [ValidateSet('native','dlss-sr','dlss-rr','fsr-quality','fsr-balanced')][string]$Reconstruction='native')
 $ErrorActionPreference='Stop'
 $fromPackage=-not [string]::IsNullOrWhiteSpace($BellwetherPackageReceipt)
 $externalRoster=-not [string]::IsNullOrWhiteSpace($BellwetherCampaignDirectory)
 $residentRoundTrip=$fromPackage -or $externalRoster
 $hasDoorwayFixture=-not [string]::IsNullOrWhiteSpace($BellwetherResidentFixture)
+if($Reconstruction -ne 'native' -and !$BellwetherTrack) {
+ throw 'Reconstruction comparisons require the private Bellwether track.'
+}
 if(($residentRoundTrip -and $hasDoorwayFixture) -or ($fromPackage -and ($externalRoster -or $Executable))) {
  throw 'Choose one Bellwether measurement source. A packaged run uses the executable and assets in its ZIP.'
 }
@@ -59,6 +63,7 @@ $start.WorkingDirectory=if($fromPackage){$packageRoot}else{$root}
 $start.UseShellExecute=$false;$start.CreateNoWindow=$true
 $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
 $start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true
+if($Reconstruction -ne 'native') { $start.ArgumentList.Add('--'+$Reconstruction.ToLowerInvariant()) }
 if($fromPackage -or $BellwetherTrack) {
  Assert-HordeValidationPlainPath $evidenceRoot
  $profile=Join-Path $evidenceRoot 'profile'
@@ -179,7 +184,7 @@ if(Test-Path -LiteralPath $cachePath) {
 $scope=if($fromPackage){'Extracted private Debug playtest; hidden Bellwether round trip at ordinary Windows client size'}
 elseif($BellwetherWest){'Debug configuration; hidden Bellwether west round trip; native timing and resource evidence'}
 elseif($residentRoundTrip){'Debug configuration; hidden Bellwether resident round trip; native timing and resource evidence'}
-elseif($BellwetherTrack){'Private Bellwether Windows capture at native client resolution; completed CPU/GPU timings'}
+elseif($BellwetherTrack){"Private Bellwether Windows track at the ordinary client size ($Reconstruction); completed CPU/GPU timings"}
 elseif($doorway){'Debug CPU; hidden Bellwether doorway route with resident fixture; GPU and resource evidence only'}else{
  $Configuration+' CPU with Shipping High shaders; uncovered visible wall-clock scripted out/back and tomb backtrack after staged Keeper death; automatic static-detail lifetime; not owner/phone acceptance'
 }
