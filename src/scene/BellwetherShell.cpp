@@ -12,7 +12,6 @@ constexpr std::string_view kRoofTiles="HordeVillageRoofTiles";
 constexpr std::string_view kLinen="HordePrivyLinen";
 constexpr std::string_view kTavernTimber="HordeTavernTimber";
 constexpr std::string_view kTavernRuntimeDirectory="models/world/runtime/bellwether-tavern-v1";
-
 bool LoadFurniture(const std::filesystem::path& directory,std::size_t level,StaticMeshAsset& mesh,
                    std::string& diagnostic) {
     const auto stem="tavern-furniture-lod"+std::to_string(level);
@@ -188,8 +187,10 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
         return node.name=="BellwetherSolid";})) {
         diagnostic="Bellwether is already admitted to this owner.";return false;
     }
-    constexpr std::array<std::string_view,6> names{"HordeTownStone","HordeTownRoofClay",kTavernTimber,"HordeHearthChar",kRoofTiles,kLinen};
-    constexpr std::array<std::string_view,6> families{"MedievalWall02","TombEarthenware","TombEarthenware","TombCharredWick",kRoofTiles,kLinen};
+    constexpr std::array<std::string_view,7> names{"HordeTownStone","HordeTownRoofClay",kTavernTimber,
+        "HordeHearthChar",kRoofTiles,kLinen,"ChapterTrailDampSand"};
+    constexpr std::array<std::string_view,7> families{"MedievalWall02","TombEarthenware","TombEarthenware",
+        "TombCharredWick",kRoofTiles,kLinen,"ChapterTrailDampSand"};
     if(timberMaterialProvider && (timberMaterialProvider->name!="ChestWood" ||
        timberMaterialProvider->baseColorTexture<0 || timberMaterialProvider->normalTexture<0 ||
        timberMaterialProvider->ormTexture<0 || timberMaterialProvider->emissiveTexture>=0 ||
@@ -231,7 +232,9 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
        })) {
         diagnostic="The wayside register requires two untextured opaque finishes.";return false;
     }
-    if(source.primitives.size()!=7 || source.materials.size()!=names.size() ||
+    const bool earthGround=source.materials.size()==names.size() && source.primitives.size()==8;
+    const bool legacyStoneGround=source.materials.size()==6 && source.primitives.size()==7;
+    if((!earthGround && !legacyStoneGround) ||
        source.indices.size()!=(kBellwetherSolidTriangles+kBellwetherGroundTriangles)*3 ||
        world.primitives.empty() || world.nodeTransforms.empty() || world.primitives.size()+source.primitives.size()>32 ||
        world.vertices.size()>UINT32_MAX-source.vertices.size() ||
@@ -281,7 +284,7 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
         timber.name=std::string(kTavernTimber);
         stagedMaterials.push_back(std::move(timber));
     }
-    for(std::size_t i=0;i<names.size();++i) {
+    for(std::size_t i=0;i<source.materials.size();++i) {
         const auto& m=source.materials[i];
         const auto named=std::find(names.begin(),names.end(),m.name);
         if(named==names.end() || m.baseColorTexture>=0 || m.normalTexture>=0 || m.ormTexture>=0 ||
@@ -332,8 +335,11 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
         if(name!="BellwetherSolid" && name!="BellwetherWalkable") {
             diagnostic="Bellwether geometry is missing its solid or walkable role.";return false;
         }
-        appendContact(source,primitive,wood[primitive.materialIndex] ? gameplay::simulation::SupportSurface::Wood :
-            gameplay::simulation::SupportSurface::Stone,name=="BellwetherWalkable"?ground:contact);
+        const auto& material=source.materials[primitive.materialIndex].name;
+        const auto surface=material=="ChapterTrailDampSand" || material=="ChapterForestGround"?
+            gameplay::simulation::SupportSurface::Earth:wood[primitive.materialIndex]?
+                gameplay::simulation::SupportSurface::Wood:gameplay::simulation::SupportSurface::Stone;
+        appendContact(source,primitive,surface,name=="BellwetherWalkable"?ground:contact);
     }
     if(contact.size()!=kBellwetherSolidTriangles || ground.size()!=kBellwetherGroundTriangles) {
         diagnostic="Bellwether solid and walkable triangle inventories differ.";return false;
@@ -400,8 +406,8 @@ bool AppendBellwetherGardenCrops(const std::filesystem::path& root, assets::Stat
     constexpr auto triangleCount=kBellwetherFoliageTriangles;
     constexpr std::array identity{1.f,0.f,0.f,0.f, 0.f,1.f,0.f,0.f, 0.f,0.f,1.f,0.f, 0.f,0.f,0.f,1.f};
     constexpr auto allowedFlags=static_cast<std::uint32_t>(horde::vulkan::raytracing::RtMaterialFlag::DoubleSided);
-    constexpr std::uint32_t maximumManifestIndices=4096u*3u;
-    constexpr std::uint32_t maximumManifestVertices=8192u;
+    constexpr auto maximumManifestIndices=kBellwetherFoliageTriangles*3u;
+    constexpr auto maximumManifestVertices=maximumManifestIndices;
     if(std::any_of(world.nodeTransforms.begin(),world.nodeTransforms.end(),[](const auto& node) {
         return node.name==nodeName;
     })) {

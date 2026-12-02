@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "status": "integration candidate only; runtime town and central triangle totals unchanged",
+  "feature": "Bellwether worn earth, cart tracks, and broken stone shoulders",
+  "parentTownSha256": "95c37da6b3cafed0f344288213aabf65cfea2fdbfea9696ef920a984db9adc83",
+  "terrainSha256": "f031a850a7e8e661cebe64dadd221e514cf466ac80b9e9ab757b393fecf65a2d",
+  "routeJoinLayoutSha256": "d722df386b771de78677dcfa388b32ad586ed340147d21b384468241f9465cfe",
+  "workingSquareLayoutSha256": "0cbe6579ce64afb5cd0974a4a759c257b9d342618782386628a8f8a55d977bf3",
+  "wellApronLayoutSha256": "cfac30a5c4c3e680885e78176e5f3c5da1498bde385131671e33509a96a54e32",
+  "treatmentLayoutSha256": "f868385dd4bafaee1147e1ecca7583ad15fb330d1d2ad055655545ce683550f5",
+  "authoringScriptSha256": "759c4d26630859fb6d04e077dcd8db0db1ac7b033724af8fd9a29a15fc6e7a11",
+  "materialFamilies": {
+    "HordeTownStone": 2878,
+    "ChapterTrailDampSand": 2057
+  },
+  "parentWalkableTriangles": 4935,
+  "candidateWalkableTriangles": 4935,
+  "sameWalkableTrianglePositionMultiset": true,
+  "earthRouteFaces": 2057,
+  "pinnedRouteSourceFacesMatched": 2064,
+  "pinnedRouteSourceFacesWithoutParentFace": 30,
+  "routeMatchQuantizationMetres": 0.001,
+  "unmatchedRouteFaceHandling": "The 30 reference route triangles with no parent counterpart were not added; they are absent from the candidate geometry.",
+  "extraGroundOrObstructionTriangles": 0,
+  "townTriangles": 56866,
+  "townVertices": 122017,
+  "blenderVersion": "5.2.0 LTS",
+  "files": {
+    "bellwether-tavern-v1.glb": "07d4054ea222c3f013faba17dcd8f6ef281718f8ade67d9e2bd1596ff02acf00",
+    "asset.manifest.json": "f69351defc2b37da2eb44a9569855bb053ef294c2f563f87201a1ba023bee1af",
+    "layout.json": "f868385dd4bafaee1147e1ecca7583ad15fb330d1d2ad055655545ce683550f5",
+    "bellwether-ground-study.blend": "ee430c967e04a65a346bde3df77bf17d7e7d4f448a7fcddbce15392e8ce00b3f"
+  }
+}

@@ -1,0 +1,128 @@
+#include "scene/BellwetherShell.h"
+#include "scene/ChapterTerrainAdmission.h"
+#include "scene/assets/AssetManifest.h"
+#include "scene/assets/WorldTriangleKey.h"
+
+#include <array>
+#include <cstdint>
+#include <filesystem>
+#include <iostream>
+#include <map>
+#include <string>
+
+namespace {
+using namespace horde::scene;
+using Surface=horde::gameplay::simulation::TriangleSupportSurface;
+
+bool LoadTown(const std::filesystem::path& assetsRoot,assets::StaticMeshAsset& mesh,std::string& error) {
+    const auto directory=assetsRoot/"models/world/runtime/bellwether-tavern-v1";
+    assets::AssetManifest manifest;
+    return assets::AssetManifest::Load(directory/"asset.manifest.json",manifest,error) &&
+           assets::StaticMeshAsset::Load(directory/"bellwether-tavern-v1.glb",manifest,mesh,error);
+}
+
+auto WalkableTriangles(const assets::StaticMeshAsset& mesh) {
+    std::map<assets::WorldTriangleKey,std::size_t> result;
+    for(const auto& primitive:mesh.primitives) {
+        if(mesh.nodeTransforms[primitive.nodeTransformIndex].name!="BellwetherWalkable")continue;
+        for(std::size_t i=0;i<primitive.indexCount;i+=3)
+            ++result[assets::KeyWorldTriangle(mesh,primitive,i)];
+    }
+    return result;
+}
+
+std::uint64_t WalkableDigest(const std::map<assets::WorldTriangleKey,std::size_t>& triangles) {
+    std::uint64_t hash=14695981039346656037ull;
+    for(const auto& [triangle,count]:triangles)for(std::size_t repeat=0;repeat<count;++repeat)
+        for(const auto& corner:triangle)for(const auto coordinate:corner) {
+            const auto bits=static_cast<std::uint64_t>(coordinate);
+            for(unsigned shift=0;shift<64;shift+=8) {
+                hash^=(bits>>shift)&0xffu;
+                hash*=1099511628211ull;
+            }
+        }
+    return hash;
+}
+
+struct LoadedScene {
+    assets::StaticMeshAsset world;
+    std::shared_ptr<const Surface> support;
+    std::size_t worldIndices=0;
+    std::size_t ground=0,steps=0,obstacles=0;
+};
+
+bool LoadScene(const std::filesystem::path& assetsRoot,LoadedScene& result,std::string& error) {
+    result={};
+    for(const auto* name:{"MedievalWall02","TombEarthenware","TombCharredWick"}) {
+        assets::StaticMaterial material;material.name=name;result.world.materials.push_back(material);
+    }
+    result.world.nodeTransforms.push_back({"identity",{{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1}}});
+    assets::StaticRtVertex v{};v.position[0]=-40.f;v.normal[1]=1.f;v.tangent[0]=1.f;v.tangent[3]=1.f;
+    result.world.vertices.push_back(v);v.position[0]=-39.f;result.world.vertices.push_back(v);
+    v.position[2]=1.f;result.world.vertices.push_back(v);
+    result.world.indices={0,1,2};result.world.primitives.push_back({0,0,3,0,0});
+    result.world.bounds={{{-40,0,0}},{{-39,0,1}}};
+    if(!AppendChapterTerrain(assetsRoot,result.world,result.support,error) ||
+       !AppendBellwetherShell(assetsRoot,result.world,result.support,error))return false;
+    result.worldIndices=result.world.indices.size();
+    result.ground=result.support->TriangleCount();
+    result.steps=result.support->StepTriangleCount();
+    result.obstacles=result.support->NonWalkableTriangleCount();
+    return true;
+}
+}
+
+int main(int argc,char** argv) {
+    if(argc!=1 && argc!=3) {
+        std::cerr<<"Usage: horde_rt_bellwether_ground_surface_tests [--assets-root <assets directory>]\n";
+        return 2;
+    }
+    auto root=std::filesystem::path(HORDE_RT_SOURCE_DIR)/"assets";
+    if(argc==3) {
+        if(std::string_view(argv[1])!="--assets-root")return 2;
+        root=std::filesystem::path(argv[2]);
+    }
+    unsigned failures=0;
+    const auto check=[&](bool condition,const char* label) {
+        if(!condition) {++failures;std::cerr<<"FAIL: "<<label<<'\n';}
+    };
+    std::string error;
+    assets::StaticMeshAsset candidate;
+    check(LoadTown(root,candidate,error),error.c_str());
+    if(failures) return 1;
+    const auto candidateFaces=WalkableTriangles(candidate);
+    constexpr std::uint64_t originalWalkableDigest=0x4d9b8d46cae47b1aull;
+    const auto actualWalkableDigest=WalkableDigest(candidateFaces);
+    if(candidateFaces.size()!=4935 || actualWalkableDigest!=originalWalkableDigest)
+        std::cerr<<"walkable key diagnostic count="<<candidateFaces.size()<<" digest=0x"<<std::hex<<actualWalkableDigest<<std::dec<<'\n';
+    check(candidateFaces.size()==4935 && actualWalkableDigest==originalWalkableDigest,
+          "all 4,935 sorted walkable triangle keys match the fixed e80f022d original digest");
+    std::array<std::size_t,2> materialFaces{};
+    for(const auto& primitive:candidate.primitives) {
+        if(candidate.nodeTransforms[primitive.nodeTransformIndex].name!="BellwetherWalkable")continue;
+        const auto& name=candidate.materials[primitive.materialIndex].name;
+        const std::size_t material=name=="HordeTownStone"?0u:
+            name=="ChapterTrailDampSand"?1u:2u;
+        if(material<2)materialFaces[material]+=primitive.indexCount/3u;
+    }
+    check(materialFaces[0]==2878 && materialFaces[1]==2057,
+          "the current walkable roster is exactly 2,878 town-stone paving and 2,057 damp-earth route faces");
+    check(candidate.primitives.size()==8 && candidate.materials.size()==7,
+          "the town GLB keeps the accepted earth-and-stone material roster");
+
+    LoadedScene candidateScene;
+    check(LoadScene(root,candidateScene,error),error.c_str());
+    if(failures)return 1;
+    check(candidateScene.ground>=4935 && candidateScene.obstacles>0,
+          "terrain and non-walkable building contacts remain admitted");
+    const auto route=candidateScene.support->Query(48.3f,92.2f);
+    check(route.found && route.walkable && route.surface==horde::gameplay::simulation::SupportSurface::Earth,
+          "the mapped lower route uses Earth support under the authored soil material");
+    const auto landing=candidateScene.support->Query(82.3f,123.7f);
+    check(landing.found && landing.walkable && landing.surface==horde::gameplay::simulation::SupportSurface::Stone,
+          "the tavern ramp threshold keeps its existing stone support");
+    if(failures) return 1;
+    std::cout<<"PASS: ground faces stone="<<materialFaces[0]<<" trail="<<materialFaces[1]
+             <<"; original walkable-key digest and support checks match.\n";
+    return 0;
+}

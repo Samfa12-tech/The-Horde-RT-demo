@@ -1,0 +1,40 @@
+{
+  "coordinateSystem": "Horde world metres; X east, Y up, Z south; positions are surveyed engine coordinates.",
+  "materials": [
+    "HordeTavernTimber",
+    "HordeTownRoofClay",
+    "HordeHearthChar",
+    "HordePrivyLinen"
+  ],
+  "vegetableDisplay": {
+    "anchor": [71.82, 136.22],
+    "description": "Open slatted produce crate with two large russet root vegetables, on the customer side of the vegetable counter.",
+    "crate": [0.78, 0.50, 0.34],
+    "produceOffsets": [-0.20, 0.20]
+  },
+  "supplyDisplay": {
+    "anchor": [76.94, 136.28],
+    "description": "Oak two-tier merchant rack carrying two clearly different pale linen bundles at the outer end of the travelling supply counter.",
+    "width": 0.72,
+    "depth": 0.34,
+    "height": 0.70,
+    "bundleCount": 2
+  },
+  "tavernDelivery": {
+    "anchor": [85.80, 122.20],
+    "description": "Three-metre two-wheeled delivery handcart with a coopered cask on an oak cradle and one linen sack; handles point east, away from the south-ramp walking line.",
+    "bed": [1.58, 0.98, 0.19],
+    "wheelRadius": 0.40,
+    "wheelTrack": 1.14,
+    "handleLength": 1.72,
+    "cask": [0.32, 0.64],
+    "rampCenterlineToCartEdgeMetres": 2.71
+  },
+  "authoringBudget": {
+    "targetSolidTriangles": 850,
+    "maxSolidTriangles": 950,
+    "shading": "Reuse only admitted timber, roof-clay, char and opaque privy-linen material rows.",
+    "groundSupport": "No path or walkable support mesh is authored by this module.",
+    "obstructionFaces": "All static prop triangles count against the obstruction-face budget."
+  }
+}
