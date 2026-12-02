@@ -729,7 +729,34 @@ def analyze_android_bellwether(name, analysis_name, *, resident_roundtrip=False,
     print(json.dumps(summary))
 
 
-def analyze_bellwether_track(name, analysis_name):
+def verify_fsr_provider(root, run):
+    # The Windows runner writes stderr next to its capture directory. Its file
+    # name is derived from that particular run, including dots in the name.
+    log = root.parent.parent / (root.parent.name + '.stderr.log')
+    expected = (run['preset'], *run['internal'], *run['output'])
+    provider = None
+    presented = False
+    with log.open(encoding='utf-8', errors='replace') as stream:
+        for line in map(str.strip, stream):
+            if line.startswith('HORDE_FSR_PROVIDER '):
+                match = re.fullmatch(r'HORDE_FSR_PROVIDER version="([^"]+)" id=(\d+) quality=(\w+) '
+                                     r'render=(\d+)x(\d+) output=(\d+)x(\d+)', line)
+                if not match or (match[3], *map(int, match.groups()[3:])) != expected:
+                    raise ValueError('FSR provider preset or extents differ from the measured run')
+                observed = {'version': match[1], 'id': match[2]}
+                if provider is not None and provider != observed:
+                    raise ValueError('FSR provider changed during the run')
+                provider = observed
+            elif line.startswith('HORDE_FSR_PRESENTED '):
+                if provider is None or line != f'HORDE_FSR_PRESENTED version="{provider["version"]}" frames=1':
+                    raise ValueError('FSR presentation does not match the active provider')
+                presented = True
+    if not presented:
+        raise ValueError('Missing successful presentation by the FSR provider')
+    return {**provider, 'firstPresentationVerified': True}
+
+
+def analyze_bellwether_track(name, analysis_name, verify_fsr=False):
     root = pathlib.Path(name)
     windows = (root / 'completed-frames.csv').is_file()
     source = root / ('completed-frames.csv' if windows else 'bellwether-track-v1.csv')
@@ -800,6 +827,10 @@ def analyze_bellwether_track(name, analysis_name):
         result['reconstruction'] = identity[-1]
     if windows and 'preset' in run:
         result['preset'] = run['preset']
+    if verify_fsr:
+        if not windows or result.get('reconstruction') != 'fsr':
+            raise ValueError('FSR provider verification requires a Windows FSR track')
+        result['fsrProvider'] = verify_fsr_provider(root, run)
     cycle = 'wholeFrameCycleCpuMs_ns' if windows else 'cpu_cycle_ns'
     for name in phases[1:-1]:
         frames = groups[name]
@@ -835,7 +866,9 @@ def analyze_bellwether_track(name, analysis_name):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description='Verify completed exact-identity chapter route evidence.')
     parser.add_argument('directories',nargs='+')
-    parser.add_argument('--analysis-name',default='analysis-v3.json')
+    parser.add_argument('--analysis-name')
+    parser.add_argument('--verify-fsr-provider', action='store_true',
+                        help='Match the Windows FSR SDK provider and first presentation to the measured preset and extents')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--bellwether-doorway', action='store_true')
     mode.add_argument('--bellwether-resident-roundtrip', action='store_true')
@@ -852,6 +885,10 @@ if __name__=='__main__':
     parser.add_argument('--require-gpu-stages', action='store_true',
                         help='Require joined AS, dispatch and transfer timings for every Android round-trip frame')
     args=parser.parse_args()
+    if args.verify_fsr_provider and not args.bellwether_track:
+        parser.error('--verify-fsr-provider requires --bellwether-track')
+    if args.analysis_name is None:
+        args.analysis_name = 'analysis-fsr.json' if args.verify_fsr_provider else 'analysis-v3.json'
     android_roundtrip = args.android_bellwether_resident_roundtrip or args.android_bellwether_west_roundtrip
     windows_roundtrip = args.bellwether_resident_roundtrip or args.bellwether_west_roundtrip
     if (args.expect_relic_dealer or args.require_gpu_stages) and not android_roundtrip:
@@ -863,7 +900,7 @@ if __name__=='__main__':
         raise SystemExit(0)
     for name in args.directories:
         if args.bellwether_track:
-            analyze_bellwether_track(name, args.analysis_name)
+            analyze_bellwether_track(name, args.analysis_name, args.verify_fsr_provider)
         elif args.android_bellwether_hearth_clock:
             from analyze_android_dispatch_clock import analyze_hearth
             result = analyze_hearth(name, args.android_bellwether_hearth_clock,

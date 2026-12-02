@@ -274,6 +274,40 @@ verify_android_resident_roundtrip(west=True)
 print('Android resident round-trip verification accepted exact roles and rejected stale roster and faulty timing join.')
 
 
+def verify_fsr_runtime_log():
+    with TemporaryDirectory() as temp:
+        capture = pathlib.Path(temp) / 'radeon.run'
+        root = capture / 'bellwether-track-v1'
+        root.mkdir(parents=True)
+        log = capture.parent / 'radeon.run.stderr.log'
+        run = dict(preset='Balanced', internal=[724, 472], output=[1232, 803])
+        def selected(version):
+            return f'HORDE_FSR_PROVIDER version="{version}" id=17700776140660019206 quality=Balanced render=724x472 output=1232x803'
+        def presented(version):
+            return f'HORDE_FSR_PRESENTED version="{version}" frames=1'
+        for version in ('3.1.6', '4.1.2'):
+            log.write_text('\n'.join((selected(version), presented(version))))
+            assert m.verify_fsr_provider(root, run) == {
+                'version': version, 'id': '17700776140660019206', 'firstPresentationVerified': True}
+        for lines, reason in [
+                ([selected('3.1.6')], 'Missing successful presentation'),
+                ([presented('3.1.6')], 'does not match'),
+                ([selected('3.1.6'), presented('4.1.2')], 'does not match'),
+                ([selected('3.1.6'), selected('4.1.2')], 'changed'),
+                ([selected('3.1.6').replace('Balanced', 'Quality')], 'preset or extents'),
+                ([selected('3.1.6').replace('724x472', '821x535')], 'preset or extents')]:
+            log.write_text('\n'.join(lines))
+            try:
+                m.verify_fsr_provider(root, run)
+            except ValueError as error:
+                assert reason in str(error), error
+            else:
+                raise AssertionError(f'Accepted invalid FSR evidence: {reason}')
+
+
+verify_fsr_runtime_log()
+
+
 def verify_bellwether_track_extents():
     phases = ('warmup-outbound', 'gate', 'market', 'threshold', 'staffed-interior', 'complete')
 

@@ -63,6 +63,12 @@
     },
     "fsr-quality": {
       "mode": "fsr",
+      "fsrProvider": {
+        "version": "3.1.6",
+        "id": "17700776140660019206",
+        "firstPresentationVerified": true,
+        "stderrSha256": "e532ef84ef5171967e8262b7bc8badf54e4eb4ee9066a24939dd800c7163fcba"
+      },
       "input": [
         821,
         535
@@ -119,6 +125,12 @@
     },
     "fsr-balanced": {
       "mode": "fsr",
+      "fsrProvider": {
+        "version": "3.1.6",
+        "id": "17700776140660019206",
+        "firstPresentationVerified": true,
+        "stderrSha256": "84b2b7b219959ae6e64ea79c5ed9bb3ec156117e3076e53f795d02a5b700e32a"
+      },
       "input": [
         724,
         472

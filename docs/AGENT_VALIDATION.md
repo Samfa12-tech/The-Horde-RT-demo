@@ -351,6 +351,13 @@ RayQueryCompute run. The hidden run retains the starting and final RT images,
 completed frame rows and sparse exact frame identities. CPU frame-cycle and
 GPU RT command durations describe that hidden workload.
 
+For a Windows FSR track, add `-Reconstruction fsr-quality` or
+`-Reconstruction fsr-balanced` to the launcher and `--verify-fsr-provider`
+to the analysis command. Keep the adjacent `<output>.stderr.log` with the run.
+The resulting `analysis-fsr.json` matches the SDK preset and image sizes to
+the measured run and records the provider version, provider ID and first
+successful presentation.
+
 With a reconstruction-enabled Debug executable and its private runtime
 directories configured, pass `-Reconstruction fsr-quality`, `fsr-balanced`,
 `dlss-sr` or `dlss-rr` to the same command. The analyzer checks the Windows
