@@ -1,0 +1,22 @@
+{
+  "windowsExeSha256": "ae9f1b1702ae59080deef6185efabf907cee0caf8184f0c31221e6f3eb781e4f",
+  "townSha256": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+  "inputSaveSha256": "edca7773f97115250102b7ed44165ab9ec8c6a7a750682a2af6c29ac51983868",
+  "source": "A copy of the ordinary pre-rest manual slot made by the blind pilot in the preceding walk.",
+  "backend": "RayTracingPipeline",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "driver": "621.47",
+  "rtPresented": true,
+  "controlsHelpVerified": true,
+  "nearby": "Flask 0 of 2, empty. H: Drink. Stand still beside the hearth",
+  "eligible": "Flask 0 of 2, empty. H: Drink. J: Rest by the hearth",
+  "outsideReach": "Checked J while the proximity hint was on screen. Health remained at two and all isolated checkpoint hashes matched their values before the keypress.",
+  "afterRest": {
+    "hud": "Flask 2 of 2, full. H: Drink. J: Rest by the hearth",
+    "vitality": 3,
+    "flaskCharges": 2,
+    "compass": true,
+    "autosaveSha256": "0da5c726ebcebb6ad4a7b9e18166e8c211bbf5315c626ebf1427b4ed88d8c60d"
+  },
+  "scope": "Ordinary Release controls and copied slot. Rest was accepted after walking back into reach. All original playtest slots, owner slots and settings retained their hashes."
+}

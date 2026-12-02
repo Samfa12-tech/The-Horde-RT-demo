@@ -3781,7 +3781,7 @@ void UpdateItemHud(VulkanSurfaceContext& context)
         if(s.flaskRestAnchor) {
             hint=controller?"D-pad Down: Rest":"J: Rest";
             if(hearth)hint+=" by the hearth";
-        } else hint=hearth?"Rest by the hearth":"Basin nearby";
+        } else hint=hearth?"Stand still beside the hearth":"Basin nearby";
     }
     if(hint.empty() && quiet && now<context.flaskLessonUntil &&
        (s.flaskHint==FlaskHint::Ready || s.flaskHint==FlaskHint::FullHealth))hint=flask.resources.upgraded?
@@ -12775,15 +12775,17 @@ void ShowControlsHelp(HWND window)
                 "Shift  Hold to run    Caps Lock  Toggle run\n"
                 "Crouch  Automatic under low openings; stand when clear\n"
                 "Click once to capture mouse; then free look\n"
-                "Left mouse  Swing / indicated chest or rope action\n"
+                "Left mouse  Swing or use the action shown on screen\n"
                 "Rope  Follow CLIMB / DESCEND; equipment stows automatically\n"
                 "Q  Parry skeleton strike\n"
                 "Space + movement direction  Dodge (neutral: forward)\n"
                 "E  Raise / lower claimed lantern    Right mouse  Reserved\n"
+                "H  Drink flask    J  Rest when prompted\n"
                 "Controller left stick  Deflect gently to walk, farther to run\n"
                 "Controller right stick  Camera look\n"
                 "RT  Attack    LT  Parry    B / Circle  Dodge\n"
                 "A  Interact    Y  Raise / lower claimed lantern\n"
+                "D-pad Up  Drink flask    D-pad Down  Rest when prompted\n"
                 "Tab  Skip current chapter line    X  Skip line\n"
                 "D-pad  Navigate menus    A  Select    B / Circle  Back\n"
                 "Menu / Start  Pause / resume\n"
