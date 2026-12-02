@@ -1,6 +1,8 @@
 import importlib.util
 import struct
 import unittest
+import tempfile
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -34,6 +36,17 @@ class KitCompassPackageVerifierTests(unittest.TestCase):
         pointer = b"version https://git-lfs.github.com/spec/v1\noid sha256:deadbeef\nsize 1129906\n"
         with self.assertRaisesRegex(ValueError, "expected 1129906 bytes|not a PNG"):
             VERIFY.verify_atlas(pointer, "pointer fixture")
+
+    def test_apk_requires_the_drawable_resource(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "packaged.apk"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("assets/kit_compass.png", self.source)
+            with self.assertRaisesRegex(ValueError, "nodpi"):
+                VERIFY.extract_apk(path)
+            with zipfile.ZipFile(path, "a") as archive:
+                archive.writestr("res/drawable-nodpi-v4/kit_compass.png", self.source)
+            self.assertEqual(VERIFY.extract_apk(path), self.source)
 
     def test_plausible_wrong_sheet_is_rejected(self):
         width, height, pixels = VERIFY.decode_rgba_png(self.source)

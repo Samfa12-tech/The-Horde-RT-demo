@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import hashlib
+import re
 import struct
 import sys
 import zipfile
@@ -135,9 +136,10 @@ def verify_atlas(data: bytes, label: str) -> None:
 
 def extract_apk(apk_path: Path) -> bytes:
     with zipfile.ZipFile(apk_path) as apk:
-        matches = [name for name in apk.namelist() if Path(name).name == "kit_compass.png"]
+        matches = [name for name in apk.namelist()
+                   if re.fullmatch(r"res/drawable-nodpi(?:-v[0-9]+)?/kit_compass\.png", name)]
         if len(matches) != 1:
-            raise ValueError(f"{apk_path}: expected exactly one kit_compass.png in APK, found {len(matches)}")
+            raise ValueError(f"{apk_path}: expected exactly one nodpi kit_compass.png drawable in APK, found {len(matches)}")
         return apk.read(matches[0])
 
 

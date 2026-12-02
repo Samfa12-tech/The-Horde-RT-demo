@@ -1,0 +1,115 @@
+{
+  "source": "308f75db14f08394505260c4df98b57e5a70db6e",
+  "windowsReleaseSha256": "b0f68b5054670f671f5f94e677c5030a47bb4a26ea25a087183ce396d1430438",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "driver": "621.47",
+  "presenter": "KHR maintenance1 fences enabled; presented via swapchain at 1232x803",
+  "startingSaveSha256": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+  "startingSchema": 7,
+  "windowsRuns": [
+    {
+      "backend": "RayTracingPipeline",
+      "menuSeconds": 40.063,
+      "continuouslyForeground": true,
+      "reloadedState": {
+        "schema": 22,
+        "contentRevision": 3,
+        "checkpointId": 4,
+        "zone": 1,
+        "checkpointPosition": [
+          84.5199966430664,
+          -8.709550857543945,
+          107.68000030517578
+        ],
+        "hearts": 3,
+        "flaskCharges": 2,
+        "hearthDialogueLines": 3,
+        "tavernConversationLines": 0,
+        "kitCompassOwned": true
+      },
+      "movementObserved": true,
+      "rawRunSha256": "f2c6d3dd46768dfe4b31ba851ba95e8fa44755d6e621c7bf0b82e4f1ecdb661b",
+      "exitCode": 0
+    },
+    {
+      "backend": "RayQueryCompute",
+      "menuSeconds": 40.047,
+      "continuouslyForeground": true,
+      "reloadedState": {
+        "schema": 22,
+        "contentRevision": 3,
+        "checkpointId": 4,
+        "zone": 1,
+        "checkpointPosition": [
+          84.5199966430664,
+          -8.709550857543945,
+          107.68000030517578
+        ],
+        "hearts": 3,
+        "flaskCharges": 2,
+        "hearthDialogueLines": 3,
+        "tavernConversationLines": 0,
+        "kitCompassOwned": true
+      },
+      "movementObserved": false,
+      "rawRunSha256": "94792d60708f25e4fc48c296be3763fd5d01be4e11b2fd2086ad1e24fe9d23f0",
+      "exitCode": 0
+    },
+    {
+      "backend": "RayQueryCompute",
+      "menuSeconds": 2.015,
+      "continuouslyForeground": true,
+      "reloadedState": {
+        "schema": 22,
+        "contentRevision": 3,
+        "checkpointId": 4,
+        "zone": 1,
+        "checkpointPosition": [
+          84.5199966430664,
+          -8.709550857543945,
+          107.68000030517578
+        ],
+        "hearts": 3,
+        "flaskCharges": 2,
+        "hearthDialogueLines": 3,
+        "tavernConversationLines": 0,
+        "kitCompassOwned": true
+      },
+      "movementObserved": true,
+      "rawRunSha256": "94b04e59d50e0e1938a4bcdf6d3a3210d536c0e0e62294258161355aba5bb6d2",
+      "exitCode": 0
+    }
+  ],
+  "androidPackage": {
+    "source": "308f75db14f08394505260c4df98b57e5a70db6e",
+    "embeddedIdentities": [
+      "g:308f75db14f08394505260c4df98b57e5a70db6e;i:0e133b39b3a9c77fa0a30178eec36774ba4a7c0528e2c7960845cd2e1b5a0814;c:D;s:C"
+    ],
+    "profile": "private ARM64 Debug, Shipping/Mobile, route timing",
+    "apkSha256": "d5a0c09ea6dc5e8310ba717db97cbb4f7318336c340fbfa4f79fd66bf6b54a8f",
+    "residents": [
+      "artificer",
+      "record-keeper",
+      "relic-dealer",
+      "salvager",
+      "tavern-keeper"
+    ],
+    "voices": 26
+  },
+  "atlasSha256": "7e3fe465cf83275f6352a114712d3f436aaeee48fa0535d167a89839e961b023",
+  "androidHardware": "No device was connected for this revision. The APK payload and embedded source stamp were verified.",
+  "windowsInputReplay": {
+    "count": 39,
+    "failures": 0,
+    "stagesComplete": true,
+    "timeLimitSeconds": 315,
+    "withinTimeLimit": false,
+    "exitCode": 1,
+    "wallSeconds": 335.359,
+    "captureCount": 41,
+    "executionBackend": "RayTracingPipeline",
+    "debugExeSha256": "42532b306504683522c18c10e0c236bbbc3cff633ae0f26d0de547115b9dcc2e",
+    "reportSha256": "2116c9ac6446a60f93db40caeead77063de275899944dfd1f3e7b16a6e53ba14",
+    "route": "Isolated 1.7 lookout save to staffed hearth, west and east services, mark recovery, return to the tavern and native reload."
+  }
+}
