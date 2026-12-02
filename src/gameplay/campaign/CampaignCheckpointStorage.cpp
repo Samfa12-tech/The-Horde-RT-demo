@@ -146,8 +146,8 @@ Result ReadAt(Handle directory,const std::filesystem::path& target,StoredCheckpo
         return Failure(Status::InvalidExisting,0,codec::OversizedVersionError(prefix));
     }
     StoredCheckpoint next;next.target=target;next.encoded.resize(static_cast<std::size_t>(length));
-    const auto read=ReadBytes(file.value,next.encoded);
-    if(read.status!=Status::Read) return read;
+    const auto payloadRead=ReadBytes(file.value,next.encoded);
+    if(payloadRead.status!=Status::Read) return payloadRead;
     // Reject growth/racing in-place writes rather than accepting a valid prefix.
     std::byte extra{};
 #ifdef _WIN32
