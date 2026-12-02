@@ -149,6 +149,8 @@ On Windows, a route-naive visual agent loaded the old seeded lookout slot, read 
 
 The private Windows 1.8 build presented the tavern with DLSS Super Resolution, Ray Reconstruction, FSR and portable temporal reconstruction. Ray Reconstruction also presented 1,560 frames on a moving chapter run. The private Android package includes the portable resolve and motion guides. Test its warm 640×360 Bellwether track against linear upscaling on the handset before choosing a default. Physical Radeon timings and the vendor validation findings remain open. [Windows frames and validation](evidence/2026-12-03-reconstruction/windows.json) · [Android package and outstanding run](evidence/2026-12-03-reconstruction/android.json)
 
+The Windows pilot also lost sight of the road during first light. At a fixed south-tavern camera, the same patch of paving measured 49.8 out of 255 in the moonlight and 19.3 at both 25% and 50% dawn. The direct moon fades to zero at the sunlight handover. Use the [matched dawn views](evidence/2026-12-03-first-visit/dawn.jpg) and [measurement](evidence/2026-12-03-first-visit/dawn.json) to check a lighting change against a shaded walking surface.
+
 During the next relevant feature, derive one duplicated roster from the admitted manifest or extract a helper used by two authoring recipes, and verify identical existing outputs. Keep the independent package verifier. Trial streaming reuse and a world-space optical mechanic at the Abbey doorway when the chapter reaches that milestone.
 
 
