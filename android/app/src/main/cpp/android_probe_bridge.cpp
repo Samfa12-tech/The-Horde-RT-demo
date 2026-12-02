@@ -1871,16 +1871,14 @@ void CaptureConsentedPlaytestFrameOnRenderOwner(SwapchainContext& context,
     }
     if (!framePresented || !context.capabilities.rtScene.presented ||
         !framePaused || !pauseAcknowledged) return;
-    const auto extent = context.rtScene.DispatchExtent();
-    const auto sourcePixels = static_cast<std::uint64_t>(extent.width) * extent.height;
     horde::vulkan::raytracing::PresentableTinyRtScene::StorageImageCapture raw;
     horde::reporting::PlaytestScreenshotPixels pixels;
     std::string diagnostic; // Never added to the public report/logged with user content.
     bool success = false;
     try
     {
-        success = sourcePixels != 0u && sourcePixels <= horde::reporting::kPlaytestScreenshotMaxSourcePixels &&
-            context.rtScene.CaptureStorageImage(raw, diagnostic) &&
+        success = context.rtScene.CaptureStorageImage(raw, diagnostic,
+                horde::reporting::kPlaytestScreenshotMaxSourcePixels) &&
             horde::reporting::ResizePlaytestScreenshotRgba(raw.width, raw.height, raw.rgba, pixels);
     }
     catch (...) { success = false; }

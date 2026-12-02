@@ -4824,17 +4824,10 @@ void OpenPlaytestReport(VulkanSurfaceContext& context)
                 error = L"No paused, successfully presented game RT frame is available. Uncheck the image option or try again after playing.";
                 return false;
             }
-            const auto extent = context.rtScene.DispatchExtent();
-            if (extent.width == 0u || extent.height == 0u ||
-                std::uint64_t{extent.width} * extent.height > horde::reporting::kPlaytestScreenshotMaxSourcePixels)
-            {
-                error = L"The game RT target exceeds the bounded report readback size. No image was captured.";
-                return false;
-            }
             horde::vulkan::raytracing::PresentableTinyRtScene::StorageImageCapture image;
             std::string diagnostic;
-            if (!context.rtScene.CaptureStorageImage(image, diagnostic) ||
-                image.width != extent.width || image.height != extent.height ||
+            if (!context.rtScene.CaptureStorageImage(image, diagnostic,
+                    horde::reporting::kPlaytestScreenshotMaxSourcePixels) ||
                 !horde::reporting::ResizePlaytestScreenshotRgba(image.width, image.height, image.rgba, thumbnail))
             {
                 error = L"The game-only image readback failed. No report was sent; the image was not silently omitted.";

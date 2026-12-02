@@ -38,6 +38,7 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <memory>
 #include <string>
@@ -1121,7 +1122,8 @@ public:
     // The returned
     // bytes are canonical RGBA even when the presentation push constant had
     // swapped red/blue for a raw copy to a BGRA swapchain.
-    bool CaptureStorageImage(StorageImageCapture& capture, std::string& diagnostic);
+    bool CaptureStorageImage(StorageImageCapture& capture, std::string& diagnostic,
+        std::uint64_t maxSourcePixels = std::numeric_limits<std::uint64_t>::max());
 #if !defined(NDEBUG) || HORDE_RT_CHAPTER_MEASUREMENT
     // Opt-in asset inspection: model-space copy of the exact current upload.
     // This is CPU geometry evidence, not a GPU readback or a second pose solve.

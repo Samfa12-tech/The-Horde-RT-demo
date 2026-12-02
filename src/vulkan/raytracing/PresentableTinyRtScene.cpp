@@ -24,6 +24,7 @@
 #include "scene/atmosphere/ForestFireflies.h"
 #include "scene/atmosphere/ChimneySmoke.h"
 #include "vulkan/raytracing/PresentableTinyRtScene.h"
+#include "graphics/BoundedReadback.h"
 #include "gameplay/traversal/BellwetherEastRoute.h"
 #include "scene/CorridorStaticDetailFaces.h"
 #include "vulkan/raytracing/SimulationFrameAdapter.h"
@@ -11825,7 +11826,8 @@ bool PresentableTinyRtScene::ReleaseChapterActorInspection(std::string& diagnost
     chapterInspectionActor_.reset();return true;
 }
 #endif
-bool PresentableTinyRtScene::CaptureStorageImage(StorageImageCapture& capture, std::string& diagnostic)
+bool PresentableTinyRtScene::CaptureStorageImage(StorageImageCapture& capture, std::string& diagnostic,
+                                                  const std::uint64_t maxSourcePixels)
 {
     capture = {};
     const bool reconstructed=reconstructionOutput_ && reconstructionOutput_->displayPresented;
@@ -11839,11 +11841,17 @@ bool PresentableTinyRtScene::CaptureStorageImage(StorageImageCapture& capture, s
         return false;
     }
 
-    const VkDeviceSize byteSize = static_cast<VkDeviceSize>(capturedExtent.width) *
-                                  static_cast<VkDeviceSize>(capturedExtent.height) * 4u;
+    std::uint64_t byteSize = 0u;
+    if (!horde::graphics::BoundedRgba8ReadbackSize(
+            capturedExtent.width, capturedExtent.height, maxSourcePixels, byteSize))
+    {
+        diagnostic = "RT capture extent exceeds the bounded readback size.";
+        return false;
+    }
+
     // Allocate CPU storage BEFORE acquiring the readback buffer or mapping its
     // memory. Allocation failure must not strand a mapped Vulkan allocation.
-    // The reporting caller additionally bounds source pixels before this call.
+    // The selected source extent was bounded above before either allocation.
     std::vector<std::uint8_t> pixels;
     try { pixels.resize(static_cast<std::size_t>(byteSize)); }
     catch (...)
@@ -11852,7 +11860,7 @@ bool PresentableTinyRtScene::CaptureStorageImage(StorageImageCapture& capture, s
         return false;
     }
     Buffer readback;
-    if (!CreateBuffer(byteSize,
+    if (!CreateBuffer(static_cast<VkDeviceSize>(byteSize),
                       VK_BUFFER_USAGE_TRANSFER_DST_BIT,
                       VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
                       false,
