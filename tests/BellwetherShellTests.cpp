@@ -23,6 +23,7 @@
 #include <iostream>
 #include <map>
 #include <utility>
+#include <vector>
 #include "gameplay/traversal/BellwetherStock.h"
 
 namespace {
@@ -795,19 +796,59 @@ int main(int argc,char** argv) {
             check(!support->NonWalkableVolumeClear(approach[0],approach[1],cache[0],cache[2],
                       floor+.21f,floor+.47f,radius),
                 "the box blocks movement through its solid side");
-            const auto clearFork = [&](BellwetherStation start,BellwetherStation end) {
-                auto last=start;
-                auto contact=ChapterExteriorStepSupport(*support,last.x,last.z,radius,1.78f);
-                const auto steps=static_cast<int>(std::ceil(std::hypot(end.x-start.x,end.z-start.z)/.05f));
-                for(int i=1;i<=steps && contact.grounded;++i) {
-                    const float t=static_cast<float>(i)/steps;
-                    const BellwetherStation next{std::lerp(start.x,end.x,t),std::lerp(start.z,end.z,t)};
-                    const auto move=ResolveChapterStepMovement(*support,last.x,last.z,next.x,next.z,contact.worldY,radius);
-                    if(!move.accepted)return false;
-                    contact=move.support;
-                    last=next;
+            constexpr float stepMetres=.05f;
+            const auto walkPolyline=[&](const auto& points,const char* routeName,const bool reportReadout=false,
+                    const horde::gameplay::simulation::PlayerSupportResolution* initialSupport=nullptr,
+                    horde::gameplay::simulation::PlayerSupportResolution* finalSupport=nullptr) {
+                if(points.size()<2)return false;
+                auto last=points.front();
+                auto contact=initialSupport?*initialSupport:
+                    ChapterExteriorStepSupport(*support,last.x,last.z,radius,1.78f);
+                if(!contact.grounded) {
+                    std::cerr<<"Church return blocked at start route="<<routeName<<" x="<<last.x
+                             <<" z="<<last.z<<" footY="<<contact.worldY<<'\n';
+                    return false;
                 }
+                const float startFootY=contact.worldY;
+                float minFootY=startFootY,maxFootY=startFootY;
+                std::size_t acceptedSteps=0;
+                for(std::size_t leg=1;leg<points.size();++leg) {
+                    const auto start=last;
+                    const auto end=points[leg];
+                    const int steps=static_cast<int>(std::ceil(std::hypot(end.x-start.x,end.z-start.z)/stepMetres));
+                    for(int sample=1;sample<=steps;++sample) {
+                        const float t=static_cast<float>(sample)/steps;
+                        const BellwetherStation next{std::lerp(start.x,end.x,t),std::lerp(start.z,end.z,t)};
+                        const float previousFootY=contact.worldY;
+                        const auto movement=ResolveChapterStepMovement(*support,last.x,last.z,next.x,next.z,
+                            previousFootY,radius,1.78f);
+                        if(!movement.accepted) {
+                            const auto startGround=ChapterExteriorSupport(support.get(),last.x,last.z);
+                            const auto targetGround=ChapterExteriorSupport(support.get(),next.x,next.z);
+                            const auto targetStep=ChapterExteriorStepSupport(*support,next.x,next.z,radius,1.78f);
+                            std::cerr<<"Church return blocked route="<<routeName<<" leg="<<leg-1
+                                <<" sample="<<sample<<'/'<<steps<<" from=("<<last.x<<','<<last.z<<')'
+                                <<" to=("<<next.x<<','<<next.z<<") previousFootY="<<previousFootY
+                                <<" startGroundY="<<startGround.worldY<<" targetGroundY="<<targetGround.worldY
+                                <<" targetStepY="<<targetStep.worldY<<'\n';
+                            return false;
+                        }
+                        contact=movement.support;
+                        minFootY=std::min(minFootY,contact.worldY);
+                        maxFootY=std::max(maxFootY,contact.worldY);
+                        ++acceptedSteps;
+                        last=next;
+                    }
+                }
+                if(finalSupport)*finalSupport=contact;
+                if(reportReadout)
+                    std::cout<<"Church route readout route="<<routeName<<" samples="<<acceptedSteps
+                             <<" startY="<<startFootY<<" footY=["<<minFootY<<','<<maxFootY<<"] endY="<<contact.worldY<<'\n';
                 return contact.grounded;
+            };
+            const auto clearFork=[&](BellwetherStation start,BellwetherStation end) {
+                const std::array points{start,end};
+                return walkPolyline(points,"straight-two-point");
             };
             check(clearFork(fork,nextRoad) && clearFork(nextRoad,fork),"the tavern branch clears in both directions");
             check(clearFork(fork,church) && clearFork(church,fork),"the church branch clears in both directions");
@@ -825,6 +866,72 @@ int main(int argc,char** argv) {
                 const BellwetherStation exit{church.x+side.x*.65f*sign,church.z+side.z*.65f*sign};
                 check(clearFork(entry,exit) && clearFork(exit,entry),
                       "both shoulders of the paved church lane clear in both directions");
+            }
+
+            // The shrine return uses the church-side leg and final frontage,
+            // not the distant tavern sign fork covered by clearFork above.
+            const BellwetherStation shrineFork=kBellwetherNorthApproach.back();
+            const BellwetherStation bend=kBellwetherChurchApproach.front();
+            const BellwetherStation keeperApproach=kBellwetherRecordKeeperApproach;
+            // Match the final town's rounded_route corner formula at the
+            // shrine fork and southwest bend before walking its centerline.
+            const auto roundedCorner=[](BellwetherStation a,BellwetherStation b,BellwetherStation c) {
+                const float before=std::min(.22f,1.6f/std::hypot(a.x-b.x,a.z-b.z));
+                const float after=std::min(.22f,1.6f/std::hypot(c.x-b.x,c.z-b.z));
+                const BellwetherStation start{b.x+before*(a.x-b.x),b.z+before*(a.z-b.z)};
+                const BellwetherStation end{b.x+after*(c.x-b.x),b.z+after*(c.z-b.z)};
+                const BellwetherStation middle{(start.x+2*b.x+end.x)*.25f,
+                    (start.z+2*b.z+end.z)*.25f};
+                return std::array{start,middle,end};
+            };
+            const auto previous=kBellwetherNorthApproach[kBellwetherNorthApproach.size()-2];
+            const auto churchLaneEnd=kBellwetherGraveyardApproach.front();
+            const auto forkCurve=roundedCorner(previous,shrineFork,bend);
+            const auto bendCurve=roundedCorner(shrineFork,bend,churchLaneEnd);
+            const std::vector<BellwetherStation> churchLaneReturn{
+                shrineFork,forkCurve[1],forkCurve[2],bendCurve[0],bendCurve[1],bendCurve[2],keeperApproach};
+            const auto spurJoin=kBellwetherWaysideApproach.front();
+            std::vector<BellwetherStation> churchReturn{spurJoin};
+            churchReturn.insert(churchReturn.end(),churchLaneReturn.begin(),churchLaneReturn.end());
+            horde::gameplay::simulation::PlayerSupportResolution centerAtKeeper;
+            const bool centerOut=walkPolyline(churchReturn,"rounded-center-shrine-to-keeper",true,
+                nullptr,&centerAtKeeper);
+            auto churchReturnReverse=churchReturn;
+            std::reverse(churchReturnReverse.begin(),churchReturnReverse.end());
+            check(centerOut && walkPolyline(churchReturnReverse,"rounded-center-keeper-to-shrine",true,
+                      &centerAtKeeper),
+                  "the final rounded church-side return from shrine fork to keeper approach is supported both ways");
+
+            const auto buildShoulder=[&](const std::vector<BellwetherStation>& center,const float sideSign) {
+                std::vector<BellwetherStation> result;
+                result.reserve(center.size()*2);
+                constexpr float shoulder=.35f;
+                for(std::size_t i=1;i<center.size();++i) {
+                    const auto from=center[i-1],to=center[i];
+                    const float length=std::hypot(to.x-from.x,to.z-from.z);
+                    const auto offset=[&](const BellwetherStation p) {
+                        return BellwetherStation{p.x-(to.z-from.z)/length*shoulder*sideSign,
+                            p.z+(to.x-from.x)/length*shoulder*sideSign};
+                    };
+                    // Both offset endpoints are retained, bridging adjoining
+                    // legs instead of making an abrupt miter at the corner.
+                    result.push_back(offset(from));
+                    result.push_back(offset(to));
+                }
+                return result;
+            };
+            for(const float sign:{-1.f,1.f}) {
+                auto shoulderRoute=std::vector<BellwetherStation>{spurJoin,shrineFork};
+                auto churchShoulder=buildShoulder(churchLaneReturn,sign);
+                shoulderRoute.insert(shoulderRoute.end(),churchShoulder.begin(),churchShoulder.end());
+                horde::gameplay::simulation::PlayerSupportResolution shoulderAtKeeper;
+                const std::string label=sign<0?"rounded-left-shoulder":"rounded-right-shoulder";
+                const bool shoulderOut=walkPolyline(shoulderRoute,label.c_str(),true,nullptr,&shoulderAtKeeper);
+                auto shoulderRouteReverse=shoulderRoute;
+                std::reverse(shoulderRouteReverse.begin(),shoulderRouteReverse.end());
+                const bool clear=shoulderOut && walkPolyline(shoulderRouteReverse,
+                    (label+"-reverse").c_str(),true,&shoulderAtKeeper);
+                check(clear,"both 0.35 m church-lane shoulders join the bend and remain supported both ways");
             }
         }
         {
