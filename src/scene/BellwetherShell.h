@@ -35,6 +35,7 @@
 #include "../../assets/models/world/source/bellwether-house-frontages-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-market-stalls-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-tavern-frontage-v1/geometry.generated.h"
+#include "../../assets/models/world/source/bellwether-village-life-v1/geometry.generated.h"
 #include <filesystem>
 
 namespace horde::scene {
@@ -55,7 +56,7 @@ inline constexpr std::size_t kBellwetherSolidTriangles=
     gameplay::bellwether::kWorkingSquareSolidTriangles+gameplay::bellwether::kFootwayJunctionSolidTriangles+
     gameplay::bellwether::kFootwayLampSolidTriangles-gameplay::bellwether::kRouteJoinsSolidRemoved+
     gameplay::bellwether::kHouseFrontageSolidTriangles+gameplay::bellwether::kMarketStallsSolidTriangles+
-    gameplay::bellwether::kTavernFrontageSolidTriangles;
+    gameplay::bellwether::kTavernFrontageSolidTriangles+gameplay::bellwether::kVillageLifeSolidTriangles;
 inline constexpr std::size_t kWaysideCoverTriangles=24;
 inline constexpr std::size_t kWaysideRegisterTriangles=48;
 inline constexpr std::size_t kBellwetherGroundTriangles=
@@ -66,7 +67,7 @@ inline constexpr std::size_t kBellwetherGroundTriangles=
     gameplay::bellwether::kWorkingSquareGroundTriangles+gameplay::bellwether::kFootwayJunctionGroundTriangles+
     gameplay::bellwether::kRouteJoinsGroundAdded;
 inline constexpr std::size_t kBellwetherFoliageTriangles=
-    gameplay::bellwether::kBellwetherGardenCropTriangles+gameplay::bellwether::kWorkingSquareLeafTriangles;
+    gameplay::bellwether::kBellwetherGardenCropTriangles+gameplay::bellwether::kWorkingSquareLeafTriangles+gameplay::bellwether::kVillageLifePlantTriangles;
 inline constexpr std::size_t kBellwetherGlazingTriangles=12;
 enum class BellwetherFurnitureDetail { Near, Mid, Far };
 inline constexpr std::array<std::size_t,3> kBellwetherFurnitureTriangles{1012,276,144};

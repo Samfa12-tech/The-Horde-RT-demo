@@ -1,0 +1,345 @@
+"""Make Bellwether's household frontages, planted yards and market delivery work.
+
+Blender 5.2: author-bellwether-village-life.py -- ROOT ORIGINAL_TOWN_DIR GRADED_TOWN_DIR OUTPUT
+The ground recipe owns the path surfaces. This pass adds street work and soft
+plants to the existing town and garden owners without adding an emitter.
+"""
+import json
+import math
+from pathlib import Path
+import random
+import runpy
+import sys
+
+import bpy
+import bmesh
+from mathutils import Vector
+
+HERE = Path(__file__).resolve().parent
+town = runpy.run_path(str(HERE / "author-bellwether-mill-works.py"))
+mesh = runpy.run_path(str(HERE / "author-bellwether-mill-crossing.py"))["mesh"]
+export = runpy.run_path(str(HERE / "author-bellwether-working-square.py"))["export"]
+SOURCE = Path("assets/models/world/source/bellwether-village-life-v1")
+GARDEN_HASH = "f55c859abd1d8a7c86028ae98f8534873d371ebc011a679bae963b8244beeae3"
+
+
+def finish(name, rgb):
+    return bpy.data.materials.get(name) or town["material"](name, rgb, .91)
+
+
+def beam(name, a, b, radius, tip, mat, sides=4):
+    a, b = Vector(a), Vector(b)
+    axis = (b-a).normalized()
+    across = axis.cross(Vector((0, 1, 0)))
+    if across.length < .01:
+        across = axis.cross(Vector((0, 0, 1)))
+    across.normalize()
+    up = axis.cross(across)
+    verts = [tuple(p + r*(across*math.cos(i*math.tau/sides) + up*math.sin(i*math.tau/sides)))
+             for p, r in ((a,radius),(b,tip)) for i in range(sides)]
+    faces = [tuple(reversed(range(sides))),tuple(range(sides,2*sides))]
+    faces.extend((i,(i+1)%sides,(i+1)%sides+sides,i+sides) for i in range(sides))
+    return mesh(name, verts, faces, mat)
+
+
+def drape(name, upper, lower, mat):
+    # Narrow closed pleats have real front/back surfaces for the RT moon and lantern.
+    length = len(upper)
+    front = upper + lower
+    back = [(x,y,z+.013) for x,y,z in front]
+    n = len(front)
+    faces = []
+    for i in range(length-1):
+        a,b,c,d = i,i+1,i+1+length,i+length
+        faces.extend([(a,b,c,d),(n+d,n+c,n+b,n+a),(b,a,n+a,n+b),(d,c,n+c,n+d)])
+    for i in (0,length-1):
+        faces.append((i,i+length,n+i+length,n+i))
+    return mesh(name, front+back, faces, mat)
+
+
+def household(layout, ground, floor):
+    wood=finish("HordeTavernTimber",(.27,.16,.085))
+    linen=finish("HordePrivyLinen",(.70,.64,.47))
+    parts=[]
+    x,z=layout["shopCounter"]
+    counter=ground(x,z-1)+1.0
+    parts.append(town["block"]("B04 sorting board",x-1.29,x+1.31,z-1.0,z-.09,counter-.085,counter,wood))
+    for side in (-1,1):
+        px=x+side*1.11
+        parts.append(beam("B04 counter trestle",(px,ground(px,z-.87)-.07,z-.87),
+                          (px,counter-.05,z-.87),.085,.075,wood))
+        parts.append(beam("B04 awning bracket",(px,floor+1.97,z+.02),
+                          (px,floor+2.58,z-1.41),.066,.05,wood))
+    top=[(x-1.58+i*.79,floor+2.94,z+.025) for i in range(5)]
+    end=[(px,floor+2.54-(i%2)*.095,z-1.50-(i%2)*.045) for i,(px,_,_) in enumerate(top)]
+    parts.append(drape("B04 flax pentice over the sorting board",top,end,linen))
+
+    # Split fuel stored against the northern wall, with the sawn ends to the road.
+    for row,count in enumerate((3,2)):
+        for i in range(count):
+            px=x-5.45+i*.38+row*.19
+            py=ground(px,z-.89)+.17+row*.27
+            parts.append(beam("B04 stacked billet",(px,py,z-1.03-(i%2)*.1),
+                              (px+.025,py+.025,z-.10),.23,.21,wood,4))
+
+    a,b=layout["washLine"]
+    ends=[(px,ground(px,pz)+2.16,pz) for px,pz in (a,b)]
+    for px,py,pz in ends:
+        parts.append(beam("B03 wash-green fork",(px,ground(px,pz)-.09,pz),(px,py+.12,pz),.095,.057,wood,4))
+    def line(t):
+        (x0,y0,z0),(x1,y1,z1)=ends
+        return x0+(x1-x0)*t, y0+(y1-y0)*t-.22*math.sin(math.pi*t), z0+(z1-z0)*t
+    for t in (0,.5):
+        parts.append(beam("B03 sagging wash line",line(t),line(t+.5),.021,.021,wood,3))
+    for n,(start,width,hang) in enumerate(((.09,.25,.98),(.44,.14,.66),(.69,.20,.84))):
+        upper=[line(start+width*i/3) for i in range(4)]
+        lower=[(px+.045*math.sin(i+n),py-hang+(i%2)*.075,pz+.08+(i%2)*.12)
+               for i,(px,py,pz) in enumerate(upper)]
+        parts.append(drape(("B03 drying sheet","B03 hand cloth","B03 linen apron")[n],upper,lower,linen))
+    # A rear sail hangs from the travelling pitch, leaving its aisle and front open.
+    # Roll back one end so the shelving and lantern can be seen through the stall.
+    x,z=76.15,136.95
+    y=ground(x,z)
+    top=[(x-1.00+i*.48,y+2.05-.07*math.sin(i*math.pi/3),z+.52) for i in range(4)]
+    bottom=[(px+.025*i,py-(1.22-.46*(i==3)),pz+.07+.055*(i%2)) for i,(px,py,pz) in enumerate(top)]
+    parts.append(drape("Supply stall flax windbreak",top,bottom,linen))
+    return parts
+
+
+class Plants:
+    """One mesh per bed. Opaque two-sided folded laminae cast their real silhouettes."""
+    def __init__(self, name, mat):
+        self.name,self.mat=name,mat
+        self.verts,self.faces=[],[]
+
+    def leaf(self, x,y,z, angle,reach,height,width,droop):
+        dx,dz=math.cos(angle),math.sin(angle)
+        cx,cz=x+dx*reach*.54,z+dz*reach*.54
+        offset=len(self.verts)
+        self.verts.extend([(x,y,z),(cx-dz*width,y+height*.74,cz+dx*width),
+                           (x+dx*reach,y+height-droop,z+dz*reach),
+                           (cx+dz*width,y+height*.70,cz-dx*width),
+                           (cx,y+height*.85,cz)])
+        for i in range(4):
+            j=(i+1)%4
+            self.faces.append((offset+i,offset+j,offset+4))
+
+    def object(self):
+        obj=mesh(self.name,self.verts,self.faces,self.mat)
+        data=obj.data
+        uv=data.uv_layers.active.data
+        # A folded leaf has one continuous surface. Give both sides of its
+        # midrib consistent texture coordinates and a smooth normal at the rib.
+        # This keeps five authored corners per leaf in the batched planting.
+        for i in range(0,len(self.verts),5):
+            base,left,tip,right,mid=self.verts[i:i+5]
+            u,v=base[0]*.5,base[2]*.5
+            width=math.dist(left,right)*.25
+            length=math.dist(base,tip)*.5
+            coords=((u,v),(u-width,v+length*.53),(u,v+length),
+                    (u+width,v+length*.53),(u,v+length*.53))
+            for f in range(4*(i//5),4*(i//5)+4):
+                poly=data.polygons[f]
+                poly.use_smooth=True
+                for loop in poly.loop_indices:
+                    uv[loop].uv=coords[data.loops[loop].vertex_index-i]
+        return obj
+
+
+def beds_and_trees(layout,ground):
+    rng=random.Random(184806)
+    leaves=finish("HordeGardenLeaf",(.16,.25,.087))
+    wood=finish("HordeTavernTimber",(.27,.16,.085))
+    solids,planting=[],[]
+    for name,kind,path,scale in layout["beds"]:
+        bed=Plants(name,leaves)
+        for (ax,az),(bx,bz) in zip(path,path[1:]):
+            length=math.hypot(bx-ax,bz-az)
+            nx,nz=(az-bz)/length,(bx-ax)/length
+            count=math.ceil(length/(.78 if kind=="hedge" else .82))
+            for n in range(count):
+                t=(n+.2+.55*rng.random())/count
+                offset=rng.uniform(-.22,.22)
+                if kind=="greens":
+                    offset=.43 if n%2 else -.43
+                x,z=ax+(bx-ax)*t+nx*offset,az+(bz-az)*t+nz*offset
+                y=ground(x,z)-.045
+                size=scale*rng.uniform(.73,1.15)
+                phase=rng.random()*math.tau
+                if kind=="hedge":
+                    # Three overlapping, ragged sprays run along each laid hedge stool.
+                    for i in range(15):
+                        angle=phase+i*2.39996
+                        tier=i%3
+                        bed.leaf(x+math.cos(angle+.6)*size*.21,y+tier*size*.21,z+math.sin(angle+.6)*size*.21,
+                                 angle,size*rng.uniform(.40,.86),size*rng.uniform(.52,.86),size*.20,size*.13)
+                elif kind=="rush":
+                    for i in range(9):
+                        bed.leaf(x,y,z,phase+i*2.39996,size*rng.uniform(.17,.57),
+                                 size*rng.uniform(.80,1.45),size*rng.uniform(.028,.056),size*.18)
+                else:
+                    for i in range(7):
+                        garden=kind=="greens"
+                        bed.leaf(x,y,z,phase+i*2.39996,size*rng.uniform(.26,.61),
+                                 size*rng.uniform(.36,.70),size*(.18 if garden else .09),size*.09)
+        planting.append(bed.object())
+    # Bunches of drying kitchen herbs occupy the eaves above the counter.
+    herbs=Plants("Vegetable pitch hanging herb bunches",leaves)
+    for i,x in enumerate((69.96,70.26,70.60,71.55,71.87)):
+        z=136.14+.05*(i%2)
+        h=ground(71,136.55)+2.11
+        for j in range(10):
+            herbs.leaf(x,h-.06*(j%2),z,j*2.39996+i,.13+.08*rng.random(),
+                       -.23-.18*rng.random(),.036,.04)
+    planting.append(herbs.object())
+    for name,x,z,height,spread in layout["coppice"]:
+        y=ground(x,z)
+        crown=Plants(name+" foliage",leaves)
+        solids.append(beam(name+" bolling",(x,y-.13,z),(x+.12,y+height*.66,z-.08),.22,.14,wood,4))
+        for j in range(3):
+            angle=.45+j*math.tau/3+rng.uniform(-.23,.23)
+            dx,dz=math.cos(angle),math.sin(angle)
+            end=(x+dx*spread*.55,y+height*(.77+.07*(j%2)),z+dz*spread*.55)
+            root=Vector((x+.12,y+height*.54,z-.08))
+            side=Vector((-dz,0,dx))*.095
+            limb=[tuple(root+side),tuple(root-side),tuple(root+Vector((0,.16,0))),end]
+            solids.append(mesh(name+" tapered pollard arm",limb,[(0,1,2),(0,3,1),(1,3,2),(2,3,0)],wood))
+            for k in range(27):
+                a=angle+k*2.39996
+                radius=spread*.58*math.sqrt((k+.5)/27)
+                cx=end[0]+radius*math.cos(a);cz=end[2]+radius*math.sin(a)
+                cy=end[1]+(.48-radius/(spread*1.62))*height*.65+rng.uniform(-.15,.18)
+                crown.leaf(cx,cy,cz,a,spread*rng.uniform(.27,.52),spread*rng.uniform(.10,.33),
+                           spread*.16,spread*rng.uniform(.08,.30))
+        planting.append(crown.object())
+    return solids,planting
+
+
+def roadside_grasses(root,ground):
+    # The cart can crush the open middle of a lane, whereas the sheltered
+    # shoulder grows back in drifts. Keep the stone sill, well apron and ramps clear.
+    routes=json.loads((root/"assets/models/world/source/bellwether-route-joins-v1/layout.json").read_bytes())["routes"]
+    plants=Plants("Reclaimed road margins and grassy cart crowns",finish("HordeGardenLeaf",(.16,.25,.087)))
+    rng=random.Random(180213)
+    wanted={"Lower road to the south tavern ramp","Church lane","East lane to the mill landing",
+            "West lane to the dealer and gardens","South lane to the smith yard"}
+    rounded=runpy.run_path(str(HERE/"author-bellwether-route-joins.py"))["rounded_route"]
+    for route in routes:
+        if route["name"] not in wanted:continue
+        distance=0.
+        points=rounded(route)["stations"]
+        for (ax,az,aw),(bx,bz,bw) in zip(points,points[1:]):
+            length=math.hypot(bx-ax,bz-az)
+            nx,nz=(az-bz)/length,(bx-ax)/length
+            steps=math.ceil(length/.49)
+            for i in range(steps):
+                t=(i+rng.uniform(.08,.92))/steps
+                station=distance+length*t
+                x,z=ax+(bx-ax)*t,az+(bz-az)*t
+                if (74<x<85 and 120<z<136) or math.hypot(x-82.3,z-119.2)<6:continue
+                width=aw+(bw-aw)*t
+                for side in (-1,0,1):
+                    # Regrowth is intermittent and denser on one side of a bend.
+                    wave=math.sin(station*.72+side*2.3)+.53*math.sin(station*1.89+side)
+                    if wave < (.98 if side==0 else .22) or (side==0 and width<1.10):continue
+                    shoulder=(1+.09*math.sin(station*.71)+.05*math.cos(station*1.31) if side>0 else
+                              1+.10*math.cos(station*.62)+.04*math.sin(station*1.77))
+                    offset=side*(width*shoulder+rng.uniform(-.16,.20))+rng.uniform(-.08,.08)
+                    sx,sz=x+nx*offset,z+nz*offset
+                    sy=ground(sx,sz)+.006
+                    size=rng.uniform(.13,.29)*(.43 if side==0 else 1.)
+                    phase=rng.random()*math.tau
+                    for blade in range(4):
+                        angle=phase+blade*2.4
+                        plants.leaf(sx,sy,sz,angle,size*rng.uniform(.6,1.25),
+                                    size*rng.uniform(.6,1.15),size*.105,size*.12)
+            distance+=length
+    return plants.object()
+
+
+def normalise(parts):
+    for obj in parts:
+        bm=bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+        if any(not edge.is_manifold for edge in bm.edges):
+            raise ValueError("Open dressing component: "+obj.name)
+        bm.to_mesh(obj.data)
+        bm.free()
+
+
+def manifest(parent_path,output_path,runtime):
+    doc,_=town["read_glb"](runtime)
+    primitives=[p for m in doc["meshes"] for p in m["primitives"]]
+    def total(accessors):
+        return sum(doc["accessors"][i]["count"] for i in accessors)
+    indices=total(p["indices"] for p in primitives)
+    vertices=total(p["attributes"]["POSITION"] for p in primitives)
+    spec=json.loads(parent_path.read_bytes())
+    spec["budgets"].update(maxIndices=indices,maxVertices=vertices,maxPrimitives=len(primitives),maxMaterials=len(doc["materials"]))
+    spec["lods"][0]["maxTriangles"]=indices//3
+    town["save_json"](output_path,spec)
+    return dict(vertices=vertices,triangles=indices//3,primitives=len(primitives),materials=len(doc["materials"]))
+
+
+def main(root,baseline,graded,output):
+    if output.exists():raise ValueError("Choose a fresh output directory")
+    root=root.resolve()
+    terrain=root/town["TERRAIN"]
+    road_receipt=json.loads((root/"assets/models/world/source/bellwether-ground-review-v1/authoring-receipt.json").read_bytes())
+    if town["sha"](baseline/"bellwether-tavern-v1.glb") != road_receipt["parentTownSha256"]:
+        raise ValueError("Use the registered town before the road material pass")
+    if town["sha"](graded/"bellwether-tavern-v1.glb") != "07d4054ea222c3f013faba17dcd8f6ef281718f8ade67d9e2bd1596ff02acf00":
+        raise ValueError("Use the exact road-material parent of the village dressing")
+    if town["sha"](terrain)!=town["TERRAIN_HASH"] or town["sha"](baseline/"garden-crops.glb")!=GARDEN_HASH:
+        raise ValueError("Village source terrain or planting parent differs")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    ground=town["terrain_probe"](terrain)
+    bpy.data.orphans_purge(do_recursive=True)
+    layout=json.loads((root/SOURCE/"layout.json").read_bytes())
+    survey=json.loads((root/"assets/models/world/source/bellwether-shell-v4/authoring-receipt.json").read_bytes())
+    b04=next(b for b in survey["buildings"] if b["id"]=="B04")
+    goods=runpy.run_path(str(HERE/"author-bellwether-market-work.py"))["author"](root,ground)
+    house=household(layout,ground,b04["actualFloorY"])
+    trees,plants=beds_and_trees(layout,ground)
+    plants.append(roadside_grasses(root,ground))
+    facades=runpy.run_path(str(HERE/"author-bellwether-house-wall-variation.py"))["author"](root,ground)
+    solids=goods+house+trees+facades
+    normalise(solids)
+    def faces(parts):
+        return sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in parts)
+    groups={n:faces(v) for n,v in (("marketAndDelivery",goods),("houses",house),("wallPanels",facades),("treeWood",trees),("softPlanting",plants))}
+    output.mkdir(parents=True)
+    master=output/"village-life.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(master),compress=True)
+    hard,soft=output/"street-work.glb",output/"village-planting.glb"
+    export(solids,"BellwetherStreetWork",hard)
+    export(plants,"BellwetherVillagePlanting",soft)
+    geometry=output/"bellwether-tavern-v1.glb"
+    added,_,_=town["join_town"](graded/geometry.name,hard,geometry)
+    garden=output/"garden-crops.glb"
+    foliage,_,_=town["join_town"](baseline/garden.name,soft,garden,node_name="BellwetherGardenCrops")
+    if added!=sum(groups[k] for k in ("marketAndDelivery","houses","wallPanels","treeWood")) or foliage!=groups["softPlanting"]:
+        raise ValueError("Exported face count differs from the editable components")
+    solid_spec=manifest(graded/"asset.manifest.json",output/"asset.manifest.json",geometry)
+    plant_spec=manifest(baseline/"garden-crops.manifest.json",output/"garden-crops.manifest.json",garden)
+    header=output/"geometry.generated.h"
+    header.write_text("#pragma once\n#include <cstddef>\n\nnamespace horde::gameplay::bellwether {\n"
+                      f"inline constexpr std::size_t kVillageLifeSolidTriangles={added};\n"
+                      f"inline constexpr std::size_t kVillageLifePlantTriangles={foliage};\n}}\n",encoding="utf8",newline="\n")
+    outputs=[master,header,geometry,garden,output/"asset.manifest.json",output/"garden-crops.manifest.json"]
+    dependencies=[Path(__file__),HERE/"author-bellwether-market-work.py",root/SOURCE/"layout.json",
+                  root/"assets/models/world/source/bellwether-market-work-v1/layout.json",
+                  HERE/"author-bellwether-house-wall-variation.py",
+                  root/"assets/models/world/source/bellwether-house-wall-variation-v1/layout.json",
+                  root/"assets/models/world/source/bellwether-route-joins-v1/layout.json"]
+    town["save_json"](output/"authoring-receipt.json",dict(blender=bpy.app.version_string,
+           terrainSha256=town["sha"](terrain),gradedTownSha256=town["sha"](graded/geometry.name),
+           gardenParentSha256=GARDEN_HASH,components=groups,town=solid_spec,garden=plant_spec,
+           sources={p.relative_to(root).as_posix():town["sha"](p) for p in dependencies},
+           files={p.name:town["sha"](p) for p in outputs}))
+    print("VILLAGE_LIFE",groups,solid_spec,plant_spec)
+
+
+if __name__=="__main__":
+    main(*(Path(a).resolve() for a in sys.argv[sys.argv.index("--")+1:]))

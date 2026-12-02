@@ -19,8 +19,10 @@
 #include <algorithm>
 #include <cstring>
 #include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <map>
+#include <utility>
 #include "gameplay/traversal/BellwetherStock.h"
 
 namespace {
@@ -137,7 +139,7 @@ int main(int argc,char** argv) {
     assets::StaticRtVertex v{};v.position[0]=-40;v.normal[1]=1;v.tangent[0]=1;v.tangent[3]=1;
     world.vertices.push_back(v);v.position[0]=-39;world.vertices.push_back(v);
     v.position[2]=1;world.vertices.push_back(v);world.indices={0,1,2};world.primitives.push_back({0,0,3,0,0});
-    world.bounds={{{-40,0,0}},{{-39,0,1}}};const auto before=world;
+    world.bounds={{{-40,0,0}},{{-39,0,1}}};
     std::string error;const auto root=std::filesystem::path(HORDE_RT_SOURCE_DIR)/"assets";
     const auto terrainRoot=root/"models/world/runtime/chapter-terrain-v1";
     assets::AssetManifest terrainManifest;
@@ -151,6 +153,16 @@ int main(int argc,char** argv) {
         std::cerr<<error<<'\n';
         return 1;
     }
+    // The standalone shell fixture starts with only the historic stone rows.
+    // Provide the exact chapter material rows the production scene admits
+    // before the Bellwether earth primitives are mapped into the world owner.
+    for(std::size_t i=0;i<terrainMesh.materials.size();++i) {
+        auto material=terrainMesh.materials[i];
+        material.textureGroup=static_cast<std::int32_t>(4+i);
+        material.deferTextureAllocation=true;
+        world.materials.push_back(std::move(material));
+    }
+    const auto before=world;
     // Use the actual RT vertices and the same native support query as walking.
     // The end segments taper beneath the main river. Interior samples cover
     // the bed, the retaining banks and the short drop through the wheel bay.
@@ -272,6 +284,18 @@ int main(int argc,char** argv) {
               kSquareWaymarkerSignTriangles==752u && kSquareWaymarkerCaskTriangles==1100u &&
               kSquareWaymarkerLampTriangles==120u,
             "the south square fingerpost and paired cask keep their authored solid triangle budgets");
+        {
+            // Cross the delivery cart bed and the two wash posts at player height.
+            // Starting at the centre of a closed object would miss its outside faces.
+            for(const auto& mark:std::array<std::array<float,3>,3>{{
+                    {85.8f,122.2f,.64f},{43.95f,114.95f,.80f},{48.5f,113.35f,.80f}}}) {
+                const auto base=originalTerrain->Query(mark[0],mark[1]);
+                check(base.found && !support->NonWalkableVolumeClear(
+                          mark[0],mark[1]-.70f,mark[0],mark[1]+.70f,
+                          base.worldY+mark[2]-.10f,base.worldY+mark[2]+.10f,.06f),
+                      "the cart and household wash posts have solid contact in the rendered yard");
+            }
+        }
         const auto tile=std::find_if(world.materials.begin(),world.materials.end(),
             [](const auto& material){return material.name=="HordeVillageRoofTiles";});
         const auto linen=std::find_if(world.materials.begin(),world.materials.end(),
@@ -286,12 +310,19 @@ int main(int argc,char** argv) {
         {
             using namespace horde::gameplay::traversal;
             constexpr float radius=horde::gameplay::kPlayerCollisionRadius;
-            for(const auto [x,z]:kHouseBStations) {
+            for(std::size_t station=0;station<kHouseBStations.size();++station) {
+                const auto [x,z]=kHouseBStations[station];
                 const auto point=support->Query(x,z);
+                const auto expected=station==0?horde::gameplay::simulation::SupportSurface::Earth:
+                    horde::gameplay::simulation::SupportSurface::Stone;
+                if(!point.found || !point.walkable || point.surface!=expected)
+                    std::cerr<<"House B support witness at "<<x<<','<<z<<" surface="
+                             <<static_cast<unsigned>(point.surface)<<" expected="
+                             <<static_cast<unsigned>(expected)<<'\n';
                 check(point.found && point.walkable &&
-                      point.surface==horde::gameplay::simulation::SupportSurface::Stone &&
+                      point.surface==expected &&
                       support->NonWalkableVolumeClear(x,z,x,z,point.worldY+.12f,point.worldY+1.78f,radius),
-                      "House B has continuous stone support and player clearance from the lane to the room");
+                      "House B keeps its stone doorstep and capsule clearance from the earth lane to the room");
             }
             const auto [houseX,houseZ]=kHouseBStations.back();
             check(std::abs(support->Query(houseX,houseZ).worldY-kHouseBFloorY)<.01f &&
@@ -313,34 +344,46 @@ int main(int argc,char** argv) {
                   support->NonWalkableVolumeClear(churchLampX,churchLampZ,keeperX,keeperZ,
                       churchLampY-.006f,churchLampY+.006f,.015f),
                   "the wall ledge holds the daybook and the oil cup has a clear light path to its keeper");
+            using SupportSurface=horde::gameplay::simulation::SupportSurface;
+            struct GroundWitness {float x,z;SupportSurface surface;};
             constexpr std::array pathCentres{
-                BellwetherStation{41.f,87.9f},        // Lower road
-                BellwetherStation{45.f,74.75f},       // Church lane
-                BellwetherStation{61.7f,53.2f},      // Wayside spur
-                BellwetherStation{92.8f,128.45f},    // Mill lane
-                BellwetherStation{109.f,125.72f},    // River fork
-                BellwetherStation{68.f,131.7f},      // West lane
-                BellwetherStation{43.58f,131.9f},    // Household turning off the garden lane
-                BellwetherStation{41.7f,127.95f},    // Wash place
-                BellwetherStation{45.74f,120.3f},    // East doorstep
-                BellwetherStation{62.1f,130.45f},    // Dealer aisle
-                BellwetherStation{74.75f,120.f},      // Service yard
-                BellwetherStation{88.25f,141.75f},   // Smith lane
+                GroundWitness{41.f,87.9f,SupportSurface::Earth},        // Lower cart road
+                GroundWitness{45.f,74.75f,SupportSurface::Earth},       // Church foot lane
+                GroundWitness{61.7f,53.2f,SupportSurface::Earth},       // Wayside spur
+                GroundWitness{92.8f,128.45f,SupportSurface::Earth},     // Mill cart lane
+                GroundWitness{109.f,125.72f,SupportSurface::Earth},     // River fork
+                GroundWitness{68.f,131.7f,SupportSurface::Earth},       // West cart lane
+                GroundWitness{43.58f,131.9f,SupportSurface::Stone},     // Household garden branch
+                GroundWitness{41.7f,127.95f,SupportSurface::Stone},     // Wash place
+                GroundWitness{45.74f,120.3f,SupportSurface::Stone},    // East doorstep
+                GroundWitness{62.1f,130.45f,SupportSurface::Earth},    // Dealer aisle
+                GroundWitness{74.75f,120.f,SupportSurface::Earth},     // Service yard
+                GroundWitness{88.25f,141.75f,SupportSurface::Earth},   // Smith cart lane
+                GroundWitness{74.35f,136.86f,SupportSurface::Earth},   // Market passage
             };
-            for(const auto [x,z]:pathCentres) {
-                const auto original=originalTerrain->Query(x,z);
-                const auto laid=support->Query(x,z);
+            for(const auto witness:pathCentres) {
+                const auto original=originalTerrain->Query(witness.x,witness.z);
+                const auto laid=support->Query(witness.x,witness.z);
+                if(!original.found || !laid.found || !laid.walkable || laid.surface!=witness.surface ||
+                   std::abs((laid.worldY-original.worldY)-.018f)>=.002f)
+                    std::cerr<<"Lane witness at "<<witness.x<<','<<witness.z<<" surface="
+                             <<static_cast<unsigned>(laid.surface)<<" expected="
+                             <<static_cast<unsigned>(witness.surface)<<" lift="
+                             <<(laid.worldY-original.worldY)<<'\n';
                 check(original.found && laid.found && laid.walkable &&
-                    laid.surface==horde::gameplay::simulation::SupportSurface::Stone &&
-                    std::abs((laid.worldY-original.worldY)-.018f)<.002f,
-                    "each mapped lane presents stone contact fitted to the original ground");
+                    laid.surface==witness.surface && std::abs((laid.worldY-original.worldY)-.018f)<.002f,
+                    "mapped lane material classification follows the fitted town ground without moving its support");
             }
             for(const auto [x,z]:std::array{BellwetherStation{63.4f,70.7f},
                                            BellwetherStation{64.3f,75.2f}}) {
                 const auto contact=support->Query(x,z);
+                if(!contact.found || !contact.walkable ||
+                   contact.surface!=horde::gameplay::simulation::SupportSurface::Stone)
+                    std::cerr<<"Church-lane witness at "<<x<<','<<z<<" surface="
+                             <<static_cast<unsigned>(contact.surface)<<'\n';
                 check(contact.found && contact.walkable &&
                     contact.surface==horde::gameplay::simulation::SupportSurface::Stone,
-                    "the church lane connects across the existing stone approach at the terrain cut");
+                    "the church approach retains its authored stone surface across the terrain cut");
             }
             const auto centre=kBellwetherWellCentre;
             const auto view=kBellwetherWellView;
@@ -406,9 +449,9 @@ int main(int argc,char** argv) {
                   follow(forestArrival.front(),{lookout.x,lookout.z}),
                   "lookout dirt joins the stone road without interrupting capsule movement");
             for(std::size_t i=1;i<forestArrival.size();++i)
-                check(follow(forestArrival[i-1],forestArrival[i],true) &&
-                      follow(forestArrival[i],forestArrival[i-1],true),
-                      "the visible stone route carries the walking capsule from the dirt join to the village in both directions");
+                check(follow(forestArrival[i-1],forestArrival[i]) &&
+                      follow(forestArrival[i],forestArrival[i-1]),
+                      "the mapped earth-and-stone route carries the walking capsule from the dirt join to the village in both directions");
             for (std::size_t i=1;i<kHouseBStations.size();++i) {
                 const auto& a=kHouseBStations[i-1];
                 const auto& b=kHouseBStations[i];
@@ -471,8 +514,9 @@ int main(int argc,char** argv) {
             const auto viewContact=support->Query(view[0],view[1]);
             const auto fetchingContact=support->Query(fetching.x,fetching.z);
             const auto terrainAtFetching=originalTerrain->Query(fetching.x,fetching.z);
-            check(viewContact.found && viewContact.walkable && viewContact.surface==
-                      horde::gameplay::simulation::SupportSurface::Stone &&
+            if(fetchingContact.found && fetchingContact.surface!=SupportSurface::Stone)
+                std::cerr<<"Well fetching support surface="<<static_cast<unsigned>(fetchingContact.surface)<<'\n';
+            check(viewContact.found && viewContact.walkable &&
                   fetchingContact.found && fetchingContact.walkable && fetchingContact.surface==
                       horde::gameplay::simulation::SupportSurface::Stone && terrainAtFetching.found &&
                   std::abs(fetchingContact.worldY-terrainAtFetching.worldY)<.025f &&
@@ -528,8 +572,8 @@ int main(int argc,char** argv) {
                 BellwetherStation{74.65f,143.15f},
             };
             for(std::size_t i=1;i<marketPassage.size();++i)
-                check(follow(marketPassage[i-1],marketPassage[i],true) &&
-                      follow(marketPassage[i],marketPassage[i-1],true),
+                check(follow(marketPassage[i-1],marketPassage[i]) &&
+                      follow(marketPassage[i],marketPassage[i-1]),
                       "the worn lane clears the market stalls and passes through the actual wall opening in both directions");
             const BellwetherStation supplyTurn{87.32f,138.05f}, supplyBend{92.5f,137.74f},
                                     supplyYard{94.7f,138.17f};
@@ -1053,12 +1097,51 @@ int main(int argc,char** argv) {
         // The gables, tiled slopes and soffits form closed roofs across three material ranges.
         double masonryAndClayVolume=0.;
         unsigned tiledTriangles=0;
+        // The three backed B03/B04 panels and upper tie use four source finish
+        // rows (two rows merge to TombEarthenware at runtime). Select them by
+        // their authored planes and bounds so later village additions in the
+        // same material primitives cannot be mistaken for panel faces.
+        struct PanelTriangle { std::array<std::array<double,3>,3> p; };
+        std::array<std::vector<PanelTriangle>,4> panelFaces;
+        const auto panelForFace=[](const PanelTriangle& face) {
+            const auto within=[](const auto& p,double x0,double x1,double y0,double y1,double z0,double z1) {
+                return p[0]>=x0-.00005 && p[0]<=x1+.00005 && p[1]>=y0-.00005 && p[1]<=y1+.00005 &&
+                       p[2]>=z0-.00005 && p[2]<=z1+.00005;
+            };
+            const auto all=[&](double x0,double x1,double y0,double y1,double z0,double z1) {
+                return std::all_of(face.p.begin(),face.p.end(),[&](const auto& p){return within(p,x0,x1,y0,y1,z0,z1);});
+            };
+            const auto plane=[](const PanelTriangle& f,unsigned axis,double a,double b) {
+                return std::all_of(f.p.begin(),f.p.end(),[&](const auto& p) {
+                    return std::min(std::abs(p[axis]-a),std::abs(p[axis]-b))<.00005;
+                });
+            };
+            if(all(29.08,34.60,-5.88961,-2.71960,90.154,90.199) && plane(face,2,90.155,90.198))return 0;
+            if(all(43.3015,43.346,-9.72853,-9.22852,112.35,116.30) && plane(face,0,43.302,43.345))return 1;
+            if(all(43.3015,43.346,-9.72853,-9.22852,120.05,123.95) && plane(face,0,43.302,43.345))return 2;
+            if(all(43.335,43.425,-7.62853,-7.50852,112.20,124.20))return 3;
+            return -1;
+        };
+        constexpr std::size_t originalLinenTriangles=732u;
+        bool originalLinenFound=false;
+        double originalLinenVolume=0.;
         for(std::size_t j=1;j<world.primitives.size();++j) {
             const auto& p=world.primitives[j];
             if(world.nodeTransforms[p.nodeTransformIndex].name!="BellwetherSolid")continue;
             const auto& finish=world.materials[p.materialIndex].name;
+            for(std::size_t k=0;k<p.indexCount;k+=3u) {
+                PanelTriangle face{};
+                for(unsigned corner=0;corner<3;++corner) {
+                    const auto& v=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k+corner]].position;
+                    face.p[corner]={v[0],v[1],v[2]};
+                }
+                const auto panel=panelForFace(face);
+                if(panel>=0)panelFaces[static_cast<std::size_t>(panel)].push_back(face);
+            }
             double volume=0;
-            for(std::size_t k=0;k<p.indexCount;k+=3) {
+            const std::size_t sweepCount=finish=="HordePrivyLinen"?
+                std::min(static_cast<std::size_t>(p.indexCount),originalLinenTriangles*3u):p.indexCount;
+            for(std::size_t k=0;k<sweepCount;k+=3) {
                 const auto& a=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k]].position;
                 const auto& b=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k+1]].position;
                 const auto& c=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k+2]].position;
@@ -1083,14 +1166,65 @@ int main(int argc,char** argv) {
                     double(a[1])*(double(b[2])*c[0]-double(b[0])*c[2])+
                     double(a[2])*(double(b[0])*c[1]-double(b[1])*c[0]))/6;
             }
+            if(finish=="HordePrivyLinen") {
+                originalLinenFound=p.indexCount>=originalLinenTriangles*3u;
+                originalLinenVolume=volume;
+            }
             if(finish=="MedievalWall02" || finish=="TombEarthenware" || finish=="HordeVillageRoofTiles")
                 masonryAndClayVolume+=volume;
-            else check(volume>.005,"closed town fittings have outward native winding");
+            else if(finish!="HordePrivyLinen") {
+                if(volume<=.005)std::cerr<<"nonpositive closed fitting volume material="<<finish<<" volume="<<volume<<'\n';
+                check(volume>.005,"closed town fittings have outward native winding");
+            }
+        }
+        check(originalLinenFound && originalLinenVolume>.005,
+              "the 732 original single-material linen awning triangles retain their outward native volume");
+        constexpr std::array<std::size_t,4> expectedPanelFaces{60u,20u,20u,12u};
+        std::size_t wallPanelTriangleCount=0;
+        for(std::size_t i=0;i<panelFaces.size();++i)
+            { wallPanelTriangleCount+=panelFaces[i].size(); check(panelFaces[i].size()==expectedPanelFaces[i],
+                  "each authored braced or framed wall panel retains its exact face inventory");
+            }
+        check(wallPanelTriangleCount==112u,"the wall variation retains exactly 112 triangles across four material rows");
+        using WeldedPoint=std::array<std::int64_t,3>;
+        using WeldedEdge=std::pair<WeldedPoint,WeldedPoint>;
+        const auto weldPoint=[](const std::array<double,3>& p) {
+            return WeldedPoint{std::llround(p[0]*100000.),std::llround(p[1]*100000.),std::llround(p[2]*100000.)};
+        };
+        struct EdgeUse { std::size_t face; bool forward; };
+        constexpr std::array<const char*,4> panelLabels{"B04 braced bays","B03 south frame","B03 north frame","B03 upper tie"};
+        for(std::size_t panel=0;panel<panelFaces.size();++panel) {
+            const auto& faces=panelFaces[panel];
+            std::map<WeldedEdge,std::vector<EdgeUse>> edges;
+            for(std::size_t face=0;face<faces.size();++face)for(unsigned edge=0;edge<3;++edge) {
+                auto from=weldPoint(faces[face].p[edge]);
+                auto to=weldPoint(faces[face].p[(edge+1u)%3u]);
+                const bool forward=from<to;
+                if(!forward)std::swap(from,to);
+                edges[{from,to}].push_back({face,forward});
+            }
+            bool closed=true;
+            for(const auto& [edge,uses]:edges) {
+                (void)edge;
+                closed &= uses.size()==2u && uses[0].forward!=uses[1].forward;
+            }
+            double volume=0.;
+            for(const auto& face:faces) {
+                const auto& a=face.p[0]; const auto& b=face.p[1]; const auto& c=face.p[2];
+                volume+=(a[0]*(b[1]*c[2]-b[2]*c[1])+
+                    a[1]*(b[2]*c[0]-b[0]*c[2])+
+                    a[2]*(b[0]*c[1]-b[1]*c[0]))/6.;
+            }
+            check(closed,(std::string(panelLabels[panel])+" closes across its authored material rows").c_str());
+            check(volume>.005,(std::string(panelLabels[panel])+" has positive welded-component volume").c_str());
         }
         check(tiledTriangles==32 && masonryAndClayVolume>.005,
               "only the eight pitched main roofs use tiles and the combined masonry and clay encloses positive volume");
-        check(assets::ConsolidateWorldBakedMaterialFamilies(world,error) && world.primitives.size()==5,
-            "the original finishes, roof tiles and market linen consolidate by material");
+        const bool consolidated=assets::ConsolidateWorldBakedMaterialFamilies(world,error);
+        if(!consolidated || world.primitives.size()!=6)
+            std::cerr<<"world material consolidation: "<<error<<" primitives="<<world.primitives.size()<<'\n';
+        check(consolidated && world.primitives.size()==6,
+            "the original finishes, route earth, roof tiles and market linen consolidate by material");
         const auto withoutCrops=world.indices.size();
         check(!AppendBellwetherGardenCrops(root,world,error) && world.indices.size()==withoutCrops,
               "garden foliage cannot allocate a replacement for a missing alder family");
@@ -1102,13 +1236,15 @@ int main(int argc,char** argv) {
         const auto alderRow=world.materials.size()-1;
         world.primitives.front().materialIndex=static_cast<std::uint32_t>(alderRow);
         const auto withCrops=withoutCrops+3*kBellwetherFoliageTriangles;
-        check(AppendBellwetherGardenCrops(root,world,error) && world.indices.size()==withCrops &&
+        const bool cropsAdded=AppendBellwetherGardenCrops(root,world,error);
+        if(!cropsAdded)std::cerr<<"garden crop admission: "<<error<<'\n';
+        check(cropsAdded && world.indices.size()==withCrops &&
               world.primitives.back().materialIndex==alderRow && world.materials.size()==alderRow+1 &&
               world.triangleRegions.back()==assets::StaticTriangleRegion::Shared,
               "garden crop geometry joins the existing atlas family as shared world detail without contact");
         check(!AppendBellwetherGardenCrops(root,world,error) && world.indices.size()==withCrops &&
-              assets::ConsolidateWorldBakedMaterialFamilies(world,error) && world.primitives.size()==5,
-              "garden foliage rejects duplicate admission and shares an existing consolidated primitive");
+              assets::ConsolidateWorldBakedMaterialFamilies(world,error) && world.primitives.size()==6,
+              "garden foliage rejects duplicate admission while route earth remains one consolidated material range");
     }
     auto missing=before;missing.materials[1].name="Missing";
     auto fallback=originalTerrain;

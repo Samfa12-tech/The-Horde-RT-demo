@@ -1,0 +1,42 @@
+{
+  "blender": "5.2.0 LTS",
+  "terrainSha256": "f031a850a7e8e661cebe64dadd221e514cf466ac80b9e9ab757b393fecf65a2d",
+  "gradedTownSha256": "07d4054ea222c3f013faba17dcd8f6ef281718f8ade67d9e2bd1596ff02acf00",
+  "gardenParentSha256": "f55c859abd1d8a7c86028ae98f8534873d371ebc011a679bae963b8244beeae3",
+  "components": {
+    "marketAndDelivery": 772,
+    "houses": 308,
+    "wallPanels": 112,
+    "treeWood": 72,
+    "softPlanting": 20280
+  },
+  "town": {
+    "vertices": 124773,
+    "triangles": 58130,
+    "primitives": 8,
+    "materials": 7
+  },
+  "garden": {
+    "vertices": 33486,
+    "triangles": 22992,
+    "primitives": 1,
+    "materials": 1
+  },
+  "sources": {
+    "tools/author-bellwether-village-life.py": "33fc67f8189bafd61a675883a1ec518dd65b2c6664166ab076a59e3aca7e2b51",
+    "tools/author-bellwether-market-work.py": "617cb3979d99636ca9efe0293e0d7d382aa873a3839b0ae7e70e0402b039d4a1",
+    "assets/models/world/source/bellwether-village-life-v1/layout.json": "b7ba0141a6c79a6cd89168094f72682af1775e604e77c0e3a6711e5ed00b947a",
+    "assets/models/world/source/bellwether-market-work-v1/layout.json": "fd8b08a8542a4043461c4d68a7b0e942461b306c1162044f36fd1da2d3d9b07e",
+    "tools/author-bellwether-house-wall-variation.py": "92d2624db00ef7f8b6b35249b9010b2f5945a8b833f4325ae36ad50c7980f8ae",
+    "assets/models/world/source/bellwether-house-wall-variation-v1/layout.json": "7c36e3740544f73105c851a249ed55b7389d50ffc4feb077b716a92f694398ee",
+    "assets/models/world/source/bellwether-route-joins-v1/layout.json": "d722df386b771de78677dcfa388b32ad586ed340147d21b384468241f9465cfe"
+  },
+  "files": {
+    "village-life.blend": "d974c97c3febe69bc061daa0541f8126d52593c7e2f7fdd30018c828b2b97cd3",
+    "geometry.generated.h": "28a84e78826f45e89db3aed65f673ffd493f48ddb9baad57c70639091c74300b",
+    "bellwether-tavern-v1.glb": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+    "garden-crops.glb": "449c22fde4b745df4ae555a8b626c55cf5ab52e0cc4f0f4535dcf2fefa1f7c03",
+    "asset.manifest.json": "551f4c3e8a13884ae60997ab2322c50fd41593a3bdcdc57a9a5e1698484772ed",
+    "garden-crops.manifest.json": "4a61a13446f4a559b2598d3e4b4e46fa5210451b4b63dd0ac34fa84b1202a43c"
+  }
+}

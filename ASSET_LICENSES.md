@@ -1367,6 +1367,13 @@ The south taproom casement, shuttered bay, interior worktable and oil cup
 are original Horde geometry. They reuse the existing Bellwether stone,
 timber, metal, linen and clay finishes. [Taproom source and provenance](assets/models/world/source/bellwether-tavern-frontage-v1/authoring-receipt.json)
 
+The village work yards, shop counter, wash line, delivery cart, market goods,
+garden trees and verge planting are original Horde geometry. They reuse
+the existing town and alder finishes. The street surfaces use the admitted
+chapter ground materials. The historical and game photographs are research
+references. All distributed models and textures derive from the project
+sources identified here. [Village source and references](assets/models/world/source/bellwether-village-life-v1/README.md)
+
 ## Bellwether lantern archival audition — 28 November 2026
 
 The [Mureka archive receipt](docs/evidence/2026-11-28-bellwether-owner-intake/lantern-archive.json)

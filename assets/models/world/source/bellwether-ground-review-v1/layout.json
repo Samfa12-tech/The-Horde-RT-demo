@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "feature": "Bellwether worn earth, cart tracks, and broken stone shoulders",
+  "coordinateSystem": "Horde world X/Z metres; source routes are survey mapped",
+  "routeSources": [
+    "assets/models/world/source/bellwether-route-joins-v1/layout.json",
+    "assets/models/world/source/bellwether-working-square-v1/layout.json"
+  ],
+  "routeMaterialPolicy": "Only exact triangles emitted by the pinned route-join and working-square recipes receive ChapterTrailDampSand. Every other walkable face remains town stone.",
+  "protectedRectangles": [
+    {"name":"B01 south ramp and porch", "bounds":[80.75,83.85,118.45,124.20]}
+  ],
+  "stoneThresholds": [
+    {"name":"tavern south ramp", "centre":[82.3,123.7], "radius":1.15},
+    {"name":"well and public lane", "centre":[77.8,130.55], "radius":0.72},
+    {"name":"square lower entry", "centre":[82.3,131.7], "radius":0.52},
+    {"name":"market to store passage", "centre":[74.62,143.23], "radius":0.60},
+    {"name":"store doorstep", "centre":[63.55,154.18], "radius":0.70},
+    {"name":"smith yard gate", "centre":[93.15,151.64], "radius":0.58},
+    {"name":"church lane landing", "centre":[71.7,75.28], "radius":0.55},
+    {"name":"wayside spur landing", "centre":[102.9,34.3], "radius":0.55},
+    {"name":"mill landing", "centre":[115.6,113.05], "radius":0.60},
+    {"name":"dealer yard entry", "centre":[39.5,136.23], "radius":0.55}
+  ],
+  "surfaceTreatment": {
+    "routeMaterial": "ChapterTrailDampSand",
+    "preservedMaterial": "HordeTownStone",
+    "pathGeometryOffsetMetres": 0.019
+  }
+}

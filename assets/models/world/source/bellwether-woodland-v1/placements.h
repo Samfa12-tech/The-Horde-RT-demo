@@ -13,7 +13,7 @@ struct Tree {
 };
 
 // East and north metres from the Bellwether terrain survey.
-inline constexpr std::array<Tree,32> kBellwetherCopses{{
+inline constexpr std::array<Tree,36> kBellwetherCopses{{
     // South woodland.
     {Species::Alder,-42.f,-27.f,.35f,1.02f,true},
     {Species::Pine,-47.f,-32.f,2.12f,1.08f,false},
@@ -50,6 +50,12 @@ inline constexpr std::array<Tree,32> kBellwetherCopses{{
     {Species::Pine,-60.f,-52.f,5.24f,1.12f,false},
     {Species::Pine,-79.f,-34.f,3.71f,1.19f,false},
     {Species::Pine,-65.f,-50.f,0.83f,1.08f,false},
+    // Trees on the back edges of the crofts frame the lower lane and river
+    // without planting the common, the church junction or their entrances.
+    {Species::Alder,-22.f,9.f,2.14f,.87f,true},
+    {Species::Alder,-20.f,14.f,4.87f,1.01f,true},
+    {Species::Pine,-9.f,82.f,1.71f,1.04f,true},
+    {Species::Alder,40.f,-11.f,4.51f,.93f,true},
 }};
 
 inline constexpr std::size_t kTreeTriangles=[] {
@@ -70,7 +76,7 @@ struct Understory {
 
 // Registered engine X/Z metres. The small pockets follow plot edges and
 // glimpses of the woodland from the lanes. Keep the surveyed paths open.
-inline constexpr std::array<Understory,39> kSouthUnderstory{{
+inline constexpr std::array<Understory,47> kSouthUnderstory{{
     // West entrance and both sides of the market passage.
     {68.10f,134.43f,.18f,.78f}, {67.95f,136.75f,3.18f,1.03f},
     {68.82f,138.22f,5.57f,.99f}, {70.02f,138.91f,1.98f,.87f},
@@ -95,6 +101,11 @@ inline constexpr std::array<Understory,39> kSouthUnderstory{{
     {89.36f,125.65f,4.36f,.79f}, {92.14f,125.46f,1.04f,.87f},
     {94.64f,125.17f,2.07f,1.02f}, {97.03f,142.72f,5.01f,.95f},
     {100.39f,141.29f,3.32f,.97f},
+    // The quieter edges along the approach road, church bank and mill meadow.
+    {41.60f,83.65f,.74f,.94f}, {43.17f,84.05f,4.28f,.78f},
+    {53.20f,108.05f,2.63f,.88f}, {54.80f,109.45f,5.84f,1.03f},
+    {56.80f,71.70f,2.93f,1.08f}, {54.55f,73.55f,5.17f,.82f},
+    {111.35f,128.90f,1.08f,.92f}, {113.70f,130.70f,4.86f,1.05f},
 }};
 
 inline constexpr std::size_t kUnderstoryTriangles=kSouthUnderstory.size()*588;

@@ -1,0 +1,81 @@
+{
+  "coordinateSystem": "Bellwether engine metres: X east, Y up, Z south; the panel plane is placed outside the existing masonry wall.",
+  "materialRows": [
+    "HordeTavernTimber",
+    "HordeTownStone",
+    "HordeTownRoofClay",
+    "HordePrivyLinen"
+  ],
+  "panels": [
+    {
+      "name": "B04 braced shopfront bays",
+      "building": "B04",
+      "side": "north",
+      "u": [29.08, 34.60],
+      "yAboveFloor": [0.88, 4.05],
+      "bracedBays": true,
+      "infill": "HordeTownRoofClay",
+      "frameWidth": 0.13,
+      "backOffset": 0.002,
+      "frontOffset": 0.045
+    },
+    {
+      "name": "B03 south wash panel",
+      "building": "B03",
+      "side": "east",
+      "u": [112.35, 116.30],
+      "yAboveFloor": [0.68, 1.18],
+      "infill": "HordeTownRoofClay",
+      "frameWidth": 0.13,
+      "backOffset": 0.002,
+      "frontOffset": 0.045
+    },
+    {
+      "name": "B03 north garden panel",
+      "building": "B03",
+      "side": "east",
+      "u": [120.05, 123.95],
+      "yAboveFloor": [0.68, 1.18],
+      "infill": "HordePrivyLinen",
+      "frameWidth": 0.13,
+      "backOffset": 0.002,
+      "frontOffset": 0.045
+    }
+  ],
+  "ties": [
+    {
+      "name": "B03 upper window belt",
+      "building": "B03",
+      "side": "east",
+      "u": [112.20, 124.20],
+      "yAboveFloor": [2.78, 2.90],
+      "frontOffset": [0.035, 0.125]
+    }
+  ],
+  "preserved": {
+    "exposedPlinthMetres": 0.68,
+    "b04Windows": [[27.625, 28.875, 2.96, 3.91], [34.82, 36.28, 1.46, 2.80]],
+    "b03Windows": [[113.94, 115.26, 1.44, 2.70], [121.01, 122.57, 1.36, 2.57]],
+    "b03DoorClearZ": [116.64, 119.76],
+    "interiorFacesChanged": false
+  },
+  "geometryBudget": {
+    "solidTriangles": 112,
+    "b04PanelTriangles": 60,
+    "eachB03PanelTriangles": 20,
+    "b03BeltTriangles": 12,
+    "perMaterialTriangles": {
+      "HordeTavernTimber": 90,
+      "HordeTownStone": 6,
+      "HordeTownRoofClay": 10,
+      "HordePrivyLinen": 6
+    }
+  },
+  "sourcePins": {
+    "bellwether-shell-v2/authoring-receipt.json": "29b28ad491fd198c58aecd562d058ed1e3a5264fcab0ab4c97de732c3ee89ad1",
+    "bellwether-house-frontages-v1/layout.json": "4b2685efffb25ace37d3c647ba7d960db196da5e14da32049e4dd9d2431eb07e",
+    "bellwether-house-frontages-v1/authoring-receipt.json": "93b58c881e24891c6fd743d584d105b62b62d6c468e3b4a8c34c5b594f4e61a2",
+    "bellwether-house-frontages-v1/house-frontages.blend": "3a0b8beb44506d753f9d557cf8bd6a7208be2e5fb45eec32d0b48a7d924c6ae5",
+    "shared-coordinate-layout.json": "0a4da29bf8d988145c0f7b3f1c7afaf415a5da9b14c34bbd53bd1e00e3a86e59"
+  }
+}
