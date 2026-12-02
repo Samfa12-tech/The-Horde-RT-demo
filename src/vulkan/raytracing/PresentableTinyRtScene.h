@@ -50,6 +50,9 @@
 
 #include "gameplay/SwordCombat.h"
 #include "graphics/RtPresentationTransform.h"
+#include "graphics/TemporalGeometryHistory.h"
+#include "vulkan/raytracing/RtReconstruction.h"
+#include "vulkan/raytracing/RtReconstructionPoseHistory.h"
 #include "gameplay/ShowcaseGameplay.h"
 #include "gameplay/items/HeldItemKinematics.h"
 #include "gameplay/items/HeldItemState.h"
@@ -417,7 +420,8 @@ public:
                     VkPipelineCache pipelineCache = VK_NULL_HANDLE,
                     RtBundleCompiledPipelineCache* compiledPipelineCache = nullptr,
                     std::span<const horde::scene::SkinnedClipBinding> skeletonClipBindings = {},
-                    bool pathTracing = false);
+                    bool pathTracing = false,
+                    RtReconstructionGuideMode reconstructionGuides = RtReconstructionGuideMode::Off);
 
     void Destroy();
 #if defined(_DEBUG)
@@ -1066,6 +1070,12 @@ public:
     // command buffer. One frame in flight: pending TLAS definitions never become
     // the UPDATE baseline merely because a BUILD was recorded.
     void NotifyFrameSubmitted() noexcept;
+    void SetReconstructionProvider(RtReconstruction* provider) noexcept;
+    void InvalidateReconstructionHistory() noexcept;
+    void NotifyReconstructionPresented(bool success) noexcept;
+    [[nodiscard]] std::uint64_t ReconstructedFramesPresented() const noexcept {
+        return reconstructionOutput_ ? reconstructionOutput_->presentCount : 0;
+    }
 
     // Before this frame binds any scene descriptor. The callback must prove
     // the preceding graphics submission complete and reset all older recorded
@@ -1248,8 +1258,29 @@ private:
         VkMemoryPropertyFlags memoryFlags = 0u;
         VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
     };
-    // Focused transaction seam for failure/ownership tests; production callbacks
-    // allocate, bind only storage-image binding1, then retire the old image.
+    struct ReconstructionOutput {
+        VkExtent2D output{}, input{};
+        VkDescriptorSetLayout setLayout{};
+        VkDescriptorPool pool{};
+        VkDescriptorSet set{};
+        VkPipelineLayout layout{};
+        VkPipeline pipeline{};
+        std::array<OutputImageResources,2> history{};
+        OutputImageResources display{};
+        horde::graphics::temporal::Camera previous{}, pending{};
+        std::uint64_t tick=0, pendingTick=0, presentCount=0;
+        std::uint32_t phase=0, writeIndex=0;
+        std::array<float,2> jitter{};
+        double lastTime=0, pendingTime=0;
+        bool valid=false, recorded=false, submitted=false, reset=true, displayPresented=false;
+    };
+    std::unique_ptr<ReconstructionOutput> reconstructionOutput_;
+    RtReconstruction* reconstructionProvider_=nullptr; // Device owner outlives the scene.
+    void DestroyReconstructionOutput() noexcept;
+    bool PrepareReconstructionFrame(const RtSceneFrameInputs&,VkExtent2D,std::string&);
+    bool RecordReconstruction(VkCommandBuffer,float exposure,std::string&);
+    // The failure/ownership tests use this seam. Production callbacks allocate
+    // the replacement, bind storage-image binding 1, then retire the old image.
     struct OutputResizeApi
     {
         void* user = nullptr;
@@ -1262,10 +1293,21 @@ private:
     bool CreateOutputImage(VkExtent2D extent, OutputImageResources& out,
                            std::string& diagnostic);
     bool CreateStorageFormatImage(VkExtent2D extent, VkFormat format,
-                                  OutputImageResources& out, std::string& diagnostic);
-    bool CreateReconstructionGuideImages(VkExtent2D extent, std::string& diagnostic);
-    void DestroyReconstructionGuideImages(
-        std::array<OutputImageResources, 4u>& images) const noexcept;
+                                  OutputImageResources& out, std::string& diagnostic,
+                                  VkImageUsageFlags extraUsage = 0u);
+    using ReconstructionGuideImages = std::array<OutputImageResources, kRtReconstructionGuideCapacity>;
+    bool CreateReconstructionGuideImages(VkExtent2D extent, ReconstructionGuideImages& images,
+                                         std::string& diagnostic);
+    void DestroyReconstructionGuideImages(ReconstructionGuideImages& images) const noexcept;
+    [[nodiscard]] std::size_t GuideImageCount() const noexcept;
+    bool UploadReconstructionGuideFrame(const RtReconstructionCamera& current,
+                                        const RtReconstructionCamera& previous,
+                                        std::array<float, 2u> jitter, bool historyValid,
+                                        std::string& diagnostic);
+    bool CreateReconstructionGuideFrameBuffer(std::string& diagnostic);
+    void StageReconstructionPoseHistory(
+        std::span<const VkAccelerationStructureInstanceKHR> instances, bool usesSkinnedPlayer,
+        bool usesViewmodel, bool usesOrdinaryKit, bool worldPoseChanged, bool viewPoseChanged) noexcept;
     void DestroyOutputImage(OutputImageResources& image) const noexcept;
     OutputImageResources OutputImage() const noexcept;
     void AdoptOutputImage(const OutputImageResources& image) noexcept;
@@ -1534,8 +1576,11 @@ private:
     bool presentationUsesBgra_ = false;
     bool scaledBlitSupported_ = false;
     bool reconstructionGuidesEnabled_ = false;
+    RtReconstructionGuideMode reconstructionGuideMode_ = RtReconstructionGuideMode::Off;
     bool reconstructionGuideFrameRecorded_ = false;
-    std::array<OutputImageResources, 4u> reconstructionGuideImages_{};
+    ReconstructionGuideImages reconstructionGuideImages_{};
+    Buffer reconstructionGuideFrameBuffer_{};
+    RtReconstructionPoseHistory reconstructionPoseHistory_{};
 
     VkImage storageImage_ = VK_NULL_HANDLE;
     VkDeviceMemory storageImageMemory_ = VK_NULL_HANDLE;

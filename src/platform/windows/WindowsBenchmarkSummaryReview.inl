@@ -7,7 +7,8 @@ bool WindowsBenchmarkSummaryInteractive(const VulkanSurfaceContext& context) noe
 {
     // The opening-menu owner runs the scripted course without gameplay input,
     // but is still a human-requested interactive result, unlike CLI automation.
-    return (!context.unattendedBenchmark || context.openingBenchmarkOwner) && !context.graphicsPreviewCapture &&
+    return gWindowsReconstruction == RtReconstructionMode::Off &&
+        (!context.unattendedBenchmark || context.openingBenchmarkOwner) && !context.graphicsPreviewCapture &&
         !context.outputResizeValidation && !context.nativeMotionValidation;
 }
 

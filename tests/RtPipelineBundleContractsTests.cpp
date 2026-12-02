@@ -50,14 +50,14 @@ int main()
     ok &= Require(ResolveCompiledRtPipelineBundlePreflight(generatedPath, pathFailure,
                       RtExecutionBackend::RayTracingPipeline, true) &&
                       generatedPath.request.pathTracing &&
-                      generatedPath.strategies[0].canonicalKey == "windows_path_trace_opaque" &&
-                      generatedPath.strategies[1].canonicalKey == "windows_path_trace_dielectric" &&
+                      generatedPath.strategies[0].canonicalKey == "windows_path_trace" &&
+                      generatedPath.strategies[1].canonicalKey == "windows_path_trace" &&
                       generatedPath.strategies[0].words.data() == generatedPath.strategies[1].words.data() &&
-                      generatedPath.descriptorIo.bindingCount == 31u &&
-                      generatedPath.descriptorIo.storageImageDescriptorCount == 5u &&
-                      generatedPath.descriptorIo.descriptorWriteCount == 31u &&
+                      generatedPath.descriptorIo.bindingCount == 37u &&
+                      generatedPath.descriptorIo.storageImageDescriptorCount == 10u &&
+                      generatedPath.descriptorIo.descriptorWriteCount == 37u &&
                       !generatedPath.descriptorIo.diagnosticIo.allocateBuffer,
-                  "explicit Windows path tracing must resolve its embedded raygen and four private linear-guide images on both material routes");
+                  "explicit Windows path tracing must resolve its embedded raygen and extended guide layout");
 #else
     ok &= Require(!ResolveCompiledRtPipelineBundlePreflight(generatedPath, pathFailure,
                       RtExecutionBackend::RayTracingPipeline, true) && !pathFailure.empty(),
@@ -66,6 +66,48 @@ int main()
     ok &= Require(!ResolveCompiledRtPipelineBundlePreflight(generatedPath, pathFailure,
                       RtExecutionBackend::RayQueryCompute, true) && !pathFailure.empty(),
                   "path tracing must not replace the independent RayQueryCompute backend");
+
+    for (const auto mode : {RtReconstructionGuideMode::Temporal, RtReconstructionGuideMode::Dlss}) {
+        const auto guides = TryMakeRtDescriptorIoContract(RtInstrumentation::Shipping, mode);
+        const std::size_t guideCount = mode == RtReconstructionGuideMode::Temporal ? 3u : 9u;
+        ok &= Require(guideCount == RtReconstructionGuideCount(mode),
+                      "portable temporal rendering must only reserve HDR, depth, and packed motion guides");
+        ok &= Require(guides && guides->bindingCount == 28u + guideCount &&
+                          guides->storageImageDescriptorCount == 1u + guideCount &&
+                          guides->storageBufferDescriptorCount == 16u &&
+                          guides->descriptorWriteCount == guides->bindingCount,
+                      "guide layouts must reserve the exact image count and one frame buffer");
+        if (!guides) continue;
+        for (std::size_t index = 0u; index < guideCount; ++index) {
+            const auto image = guides->bindings[27u + index];
+            ok &= Require(image.binding == kRtReconstructionGuideFirstBinding + index &&
+                              image.kind == RtDescriptorResourceKind::StorageImage,
+                          "guide images must retain their storage-image bindings");
+        }
+        const auto input = guides->bindings[guides->bindingCount - 1u];
+        ok &= Require(input.binding == kRtReconstructionGuideFrameBinding &&
+                          input.kind == RtDescriptorResourceKind::StorageBuffer,
+                      "both guide layouts must use the same frame buffer binding");
+    }
+
+    for (const auto backend : {RtExecutionBackend::RayTracingPipeline, RtExecutionBackend::RayQueryCompute}) {
+        RtPipelineBundlePreflight guided{};
+        std::string failure;
+#if HORDE_RT_COMPILED_GUIDE_MODE
+        constexpr auto compiledMode = static_cast<RtReconstructionGuideMode>(HORDE_RT_COMPILED_GUIDE_MODE);
+        ok &= Require(ResolveCompiledRtPipelineBundlePreflight(guided, failure, backend, false, compiledMode) &&
+                          guided.request.reconstructionGuides == compiledMode &&
+                          guided.strategies[1].key.executionBackend == backend &&
+                          guided.strategies[1].key.material == RtMaterialStrategy::GenericDielectric &&
+                          guided.strategies[0].words.data() == guided.strategies[1].words.data() &&
+                          guided.descriptorIo.storageImageDescriptorCount == 1u + RtReconstructionGuideCount(compiledMode),
+                      failure.empty() ? "guided ordinary rendering must resolve its real hardware stage" : failure);
+#else
+        ok &= Require(!ResolveCompiledRtPipelineBundlePreflight(
+                          guided, failure, backend, false, RtReconstructionGuideMode::Temporal) && !failure.empty(),
+                      "an ordinary build must decline optional guide requests");
+#endif
+    }
 
     const auto shipping = TryMakeRtDescriptorIoContract(RtInstrumentation::Shipping);
     const auto diagnostic = TryMakeRtDescriptorIoContract(RtInstrumentation::Diagnostic);

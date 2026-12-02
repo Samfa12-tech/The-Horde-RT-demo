@@ -4,6 +4,13 @@ import android.content.SharedPreferences;
 
 /** Thin graphics-only storage adapter. GPU application belongs to the shared native owner. */
 final class GraphicsPreferences {
+    static final String TEMPORAL = "temporalUpscaling";
+    static boolean temporalForLaunch(SharedPreferences preferences, android.content.Intent intent,
+                                     boolean allowDebugOverride) {
+        final boolean saved = preferences.getBoolean(TEMPORAL, false);
+        return allowDebugOverride && intent != null
+                ? intent.getBooleanExtra("horde.debug.temporal", saved) : saved;
+    }
     static final String PENDING = "graphics_pending";
     static final String FIRE = "fire_detail";
     static final String CAP = "graphics_preview_cap";

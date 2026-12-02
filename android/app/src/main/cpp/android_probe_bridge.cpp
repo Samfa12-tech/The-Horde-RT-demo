@@ -370,6 +370,7 @@ std::atomic<int> gMotionStatus{0}; // 0 none, 1 requested, 2 active, 3 complete,
 std::atomic<bool> gMotionReleaseRequested{false};
 std::atomic<bool> gMotionValidationRequested{false};
 #endif
+std::atomic<bool> gTemporalReconstructionForLaunch{false};
 
 struct AndroidDeviceContext
 {
@@ -839,6 +840,18 @@ horde::graphics::GraphicsScene GraphicsSceneForProfile(
     return profile == RtSceneProfile::GraphicsPreview ? horde::graphics::GraphicsScene::Preview :
         profile == RtSceneProfile::EntryMenu ? horde::graphics::GraphicsScene::EntryMenu :
         horde::graphics::GraphicsScene::Showcase;
+}
+
+horde::vulkan::raytracing::RtReconstructionGuideMode AndroidReconstructionGuides(
+    const SwapchainContext& context, horde::vulkan::raytracing::RtSceneProfile profile)
+{
+    using namespace horde::vulkan::raytracing;
+    if (!gTemporalReconstructionForLaunch.load(std::memory_order_acquire) ||
+        profile != RtSceneProfile::Showcase || context.environmentSurvey)
+        return RtReconstructionGuideMode::Off;
+    std::lock_guard lock(gOpeningBenchmarkMutex);
+    return gOpeningBenchmarkOwner.WantsShowcase() ? RtReconstructionGuideMode::Off :
+        RtReconstructionGuideMode::Temporal;
 }
 
 horde::vulkan::raytracing::RtSceneProfile DesiredProfile(
@@ -3945,7 +3958,8 @@ bool InitialiseRtSceneForSwapchain(SwapchainContext& context)
                                     context.executionBackend, context.sceneProfile, context.graphicsSettings.glassEnabled,
                                     context.pipelineCache,
                                     context.compiledPipelineCache != nullptr
-                                        ? &context.compiledPipelineCache->cache : nullptr, revivalBindings);
+                                        ? &context.compiledPipelineCache->cache : nullptr, revivalBindings, false,
+                                    AndroidReconstructionGuides(context,context.sceneProfile));
     // Bounded per-attempt CPU evidence; never emit frame-by-frame timings.
     // Log each attempt here so a subsequent rollback cannot overwrite it.
     const auto& measurements = context.rtScene.InitialiseMeasurements();
@@ -5685,6 +5699,12 @@ bool RenderFrame(SwapchainContext& context, bool& rtFramePresented, bool& resour
         evidenceFrame ? &observation : nullptr,
         horde::telemetry::RtStage::PresentCall);
     const VkResult presentResult = vkQueuePresentKHR(context.graphicsQueue, &presentInfo);
+    if (useRtFrame) context.rtScene.NotifyReconstructionPresented(
+        presentResult == VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR);
+    if (useRtFrame && presentResult == VK_SUCCESS && context.rtScene.ReconstructedFramesPresented() == 1)
+        __android_log_print(ANDROID_LOG_INFO,kTag,
+            "HORDE_RECONSTRUCTION_PRESENTED mode=temporal output=%ux%u",
+            context.swapchainExtent.width,context.swapchainExtent.height);
     // This observation precedes optional timing/reporting and recreation work:
     // a later failure must retain an actually accepted RT-produced present.
     if (!context.environmentSurvey && useRtFrame && !context.capabilities.rtScene.presented &&
@@ -6158,6 +6178,7 @@ void SwapchainRenderLoop()
     std::chrono::steady_clock::time_point lastDeveloperOverlayPublish{};
 #endif
     const bool initiallyPaused = SynchronizeLifecyclePauseOnOwnerThread();
+    bool previousReconstructionPause=initiallyPaused;
     if (!InitialiseRtEvidenceOnOwnerThread(gSwapchainContext, initiallyPaused))
     {
         PublishCompatibilityFailure(gSwapchainContext.surfaceGeneration,horde::reporting::CompatibilityStage::RenderLoop);
@@ -6198,6 +6219,7 @@ void SwapchainRenderLoop()
             SuspendCampaignOnOwner(gSwapchainContext);
             CancelActiveInAppBenchmark(gSwapchainContext);
 #if HORDE_RT_BELLWETHER_RESIDENT_CANDIDATE
+            gSwapchainContext.rtScene.InvalidateReconstructionHistory();
             CancelBellwetherDoorwayMeasurement(gSwapchainContext, "surface suspended");
 #endif
             ClearPlatformGameplayEvents();
@@ -6251,6 +6273,10 @@ void SwapchainRenderLoop()
         OpeningBenchmarkSceneReadyOnOwner(gSwapchainContext);
         if (gSwapchainContext.rtFrameEvidenceInitialised)
         {
+            if (previousReconstructionPause != measurementPaused) {
+                gSwapchainContext.rtScene.InvalidateReconstructionHistory();
+                previousReconstructionPause = measurementPaused;
+            }
             (void)gSwapchainContext.rtFrameEvidence.SetPaused(measurementPaused);
         }
         if (measurementPaused &&
@@ -8330,6 +8356,16 @@ Java_com_samfa12_hordelanternrt_ProbeBridge_getGraphicsSnapshot(JNIEnv* env, jcl
     auto result = env->NewLongArray(static_cast<jsize>(std::size(values)));
     if (result) env->SetLongArrayRegion(result, 0, static_cast<jsize>(std::size(values)), values);
     return result;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_samfa12_hordelanternrt_ProbeBridge_setTemporalReconstructionForLaunch(JNIEnv*, jclass, jboolean enabled)
+{
+#if HORDE_RT_ANDROID_TEMPORAL
+    gTemporalReconstructionForLaunch.store(enabled == JNI_TRUE, std::memory_order_release);
+#else
+    (void)enabled;
+#endif
 }
 
 extern "C" JNIEXPORT void JNICALL

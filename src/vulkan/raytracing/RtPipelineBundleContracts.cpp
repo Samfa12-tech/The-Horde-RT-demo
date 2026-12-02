@@ -4,6 +4,10 @@
 #if HORDE_RT_WINDOWS_PATH_TRACING
 #include "PathTraceRayGen.generated.h"
 #endif
+#if HORDE_RT_COMPILED_GUIDE_MODE
+#include "GuidedRayGen.generated.h"
+#include "GuidedRayQuery.generated.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -23,7 +27,7 @@ constexpr std::uint32_t kExecutionModelRayGenerationKhr = 5313u;
 constexpr std::uint32_t kExecutionModelGlCompute = 5u;
 constexpr std::uint32_t kDecorationBinding = 33u;
 
-constexpr std::array<RtDescriptorResourceKind, 32u> kDescriptorKinds{
+constexpr std::array<RtDescriptorResourceKind, 28u> kDescriptorKinds{
     RtDescriptorResourceKind::AccelerationStructure,
     RtDescriptorResourceKind::StorageImage,
     RtDescriptorResourceKind::StorageBuffer,
@@ -52,10 +56,6 @@ constexpr std::array<RtDescriptorResourceKind, 32u> kDescriptorKinds{
     RtDescriptorResourceKind::CombinedImageSampler,
     RtDescriptorResourceKind::StorageBuffer,
     RtDescriptorResourceKind::StorageBuffer,
-    RtDescriptorResourceKind::StorageImage,
-    RtDescriptorResourceKind::StorageImage,
-    RtDescriptorResourceKind::StorageImage,
-    RtDescriptorResourceKind::StorageImage,
 };
 
 constexpr std::array<std::uint32_t, 28u> kDiagnosticBindingRoster{
@@ -159,7 +159,7 @@ struct ReflectedModuleContract {
     std::size_t diagnosticsBindings = 0u;
     std::size_t atomicInstructions = 0u;
     std::size_t hardwareRayQueries = 0u;
-    std::array<std::uint32_t, 32u> descriptorBindings{};
+    std::array<std::uint32_t, kRtReconstructionGuideFrameBinding + 1u> descriptorBindings{};
     std::size_t descriptorBindingCount = 0u;
 };
 
@@ -216,7 +216,7 @@ bool MatchesDescriptorBindingRoster(
         reflected.descriptorBindingCount > descriptorIo.bindingCount) {
         return false;
     }
-    std::array<std::uint32_t, 32u> actual = reflected.descriptorBindings;
+    auto actual = reflected.descriptorBindings;
     std::array<std::uint32_t, std::tuple_size_v<decltype(RtDescriptorIoContract::bindings)>> expected{};
     std::size_t expectedCount = 0u;
     for (std::size_t index = 0u; index < descriptorIo.bindingCount; ++index) {
@@ -294,7 +294,7 @@ std::string_view ToString(RtDiagnosticAvailability availability) noexcept
 }
 
 std::optional<RtDescriptorIoContract> TryMakeRtDescriptorIoContract(
-    RtInstrumentation instrumentation) noexcept
+    RtInstrumentation instrumentation, RtReconstructionGuideMode guides) noexcept
 {
     if (instrumentation != RtInstrumentation::Shipping &&
         instrumentation != RtInstrumentation::Diagnostic) {
@@ -326,6 +326,19 @@ std::optional<RtDescriptorIoContract> TryMakeRtDescriptorIoContract(
             ++contract.combinedImageSamplerDescriptorCount;
         }
     }
+    const auto guideCount = static_cast<std::uint32_t>(RtReconstructionGuideCount(guides));
+    if (guides != RtReconstructionGuideMode::Off) {
+        if (guideCount == 0u) return std::nullopt;
+        for (std::uint32_t index = 0u; index < guideCount; ++index) {
+            contract.bindings[contract.bindingCount++] =
+                {kRtReconstructionGuideFirstBinding + index, RtDescriptorResourceKind::StorageImage};
+        }
+        contract.bindings[contract.bindingCount++] =
+            {kRtReconstructionGuideFrameBinding, RtDescriptorResourceKind::StorageBuffer};
+        contract.storageImageDescriptorCount += guideCount;
+        ++contract.storageBufferDescriptorCount;
+        contract.descriptorWriteCount = contract.bindingCount;
+    }
     return contract;
 }
 
@@ -337,7 +350,8 @@ bool ValidateRtPipelineBundlePreflight(
 {
     preflight = {};
     failureKey.clear();
-    if (request.pathTracing || !TryMakeRtPipelineBundleRequest(request.instrumentation, request.quality,
+    if (request.pathTracing || request.reconstructionGuides != RtReconstructionGuideMode::Off ||
+        !TryMakeRtPipelineBundleRequest(request.instrumentation, request.quality,
                                         request.executionBackend)) {
         failureKey = "invalid_rt_pipeline_bundle_request";
         return false;
@@ -383,54 +397,82 @@ bool ResolveCompiledRtPipelineBundlePreflight(
     RtPipelineBundlePreflight& preflight,
     std::string& failureKey,
     const horde::vulkan::RtExecutionBackend executionBackend,
-    const bool pathTracing)
+    const bool pathTracing,
+    const RtReconstructionGuideMode guides)
 {
     preflight = {};
     failureKey.clear();
-    if (pathTracing) {
+    if (pathTracing || guides != RtReconstructionGuideMode::Off) {
+        auto request = RtPipelineVariantProvider::Compiled(executionBackend).request();
+        request.pathTracing = pathTracing;
+        request.reconstructionGuides = guides;
+        std::span<const std::uint32_t> words;
+        std::string_view key, path, spirvHash, wordsHash;
+        auto layout = guides;
+        if (pathTracing) {
 #if HORDE_RT_WINDOWS_PATH_TRACING
-        if (executionBackend != RtExecutionBackend::RayTracingPipeline) {
-            failureKey = "Windows path tracing requires the Vulkan ray tracing pipeline backend.";
-            return false;
-        }
-        const RtPipelineBundleRequest request{RtInstrumentation::Shipping,
-            DielectricQuality::High, executionBackend, true};
-        const std::span<const std::uint32_t> words{kPathTraceSpirv};
-        auto descriptorIo = TryMakeRtDescriptorIoContract(request.instrumentation);
-        if (descriptorIo) {
-            for (const std::uint32_t binding : {28u, 29u, 30u, 31u}) {
-                descriptorIo->bindings[descriptorIo->bindingCount++] =
-                    {binding, RtDescriptorResourceKind::StorageImage};
-                ++descriptorIo->storageImageDescriptorCount;
-                ++descriptorIo->descriptorWriteCount;
+            if (executionBackend != RtExecutionBackend::RayTracingPipeline ||
+                (guides != RtReconstructionGuideMode::Off && RtReconstructionGuideCount(guides) == 0u)) {
+                failureKey = "Windows path tracing requires the Vulkan ray tracing pipeline backend.";
+                return false;
             }
+            request.instrumentation = RtInstrumentation::Shipping;
+            request.quality = DielectricQuality::High;
+            layout = RtReconstructionGuideMode::Dlss;
+            words = kPathTraceSpirv;
+            key = "windows_path_trace";
+            path = "generated/pathtrace/PathTraceRayGen.generated.h";
+            spirvHash = kPathTraceSpirvSha256;
+            wordsHash = kPathTraceWordsSha256;
+#else
+            failureKey = "This executable was built without the optional Windows path tracing mode.";
+            return false;
+#endif
+        } else {
+#if HORDE_RT_COMPILED_GUIDE_MODE
+            constexpr auto compiledLayout = static_cast<RtReconstructionGuideMode>(HORDE_RT_COMPILED_GUIDE_MODE);
+            if (guides != compiledLayout &&
+                !(guides == RtReconstructionGuideMode::Temporal && compiledLayout == RtReconstructionGuideMode::Dlss)) {
+                failureKey = "This executable lacks the requested reconstruction guide shader profile.";
+                return false;
+            }
+            layout = compiledLayout;
+            if (executionBackend == RtExecutionBackend::RayTracingPipeline) {
+                words = kGuidedRayGenSpirv;
+                key = "reconstruction_generic_dielectric_raygen";
+                path = "generated/reconstruction/GuidedRayGen.generated.h";
+                spirvHash = kGuidedRayGenSpirvSha256;
+                wordsHash = kGuidedRayGenWordsSha256;
+            } else if (executionBackend == RtExecutionBackend::RayQueryCompute) {
+                words = kGuidedRayQuerySpirv;
+                key = "reconstruction_generic_dielectric_rayquery";
+                path = "generated/reconstruction/GuidedRayQuery.generated.h";
+                spirvHash = kGuidedRayQuerySpirvSha256;
+                wordsHash = kGuidedRayQueryWordsSha256;
+            }
+#else
+            failureKey = "This executable was built without the optional reconstruction guide shaders.";
+            return false;
+#endif
         }
+        const auto descriptorIo = TryMakeRtDescriptorIoContract(request.instrumentation, layout);
         ReflectedModuleContract reflected{};
+        const bool diagnostic = request.instrumentation == RtInstrumentation::Diagnostic;
         if (!descriptorIo || !ReflectModule(words, executionBackend, reflected) ||
-            reflected.hardwareRayQueries < 2u ||
-            reflected.diagnosticsBindings != 0u || reflected.atomicInstructions != 0u ||
+            reflected.hardwareRayQueries < 2u || reflected.diagnosticsBindings != (diagnostic ? 1u : 0u) ||
+            (reflected.atomicInstructions != 0u) != diagnostic ||
             !MatchesDescriptorBindingRoster(reflected, *descriptorIo) ||
-            Sha256Words(words) != kPathTraceSpirvSha256) {
-            failureKey = "The generated Windows path tracing shader failed RT ABI validation.";
+            Sha256Words(words) != spirvHash) {
+            failureKey = "The generated reconstruction shader failed RT ABI validation.";
             return false;
         }
-        // Both material strategies use the same path tracer. The bundle keeps
-        // its ordinary resource and dispatch ownership contract on both routes.
         preflight.request = request;
         preflight.descriptorIo = *descriptorIo;
-        preflight.strategies = {{
-            {{request.instrumentation, request.quality, RtMaterialStrategy::OpaqueFast, executionBackend},
-                words, "windows_path_trace_opaque", "generated/pathtrace/PathTraceRayGen.generated.h",
-                kPathTraceSpirvSha256, kPathTraceWordsSha256, words.size(), 0u, false},
-            {{request.instrumentation, request.quality, RtMaterialStrategy::GenericDielectric, executionBackend},
-                words, "windows_path_trace_dielectric", "generated/pathtrace/PathTraceRayGen.generated.h",
-                kPathTraceSpirvSha256, kPathTraceWordsSha256, words.size(), 0u, false}
-        }};
+        const RtPipelineVariantArtifact guided{
+            {request.instrumentation, request.quality, RtMaterialStrategy::GenericDielectric, executionBackend},
+            words, key, path, spirvHash, wordsHash, words.size(), reflected.atomicInstructions, diagnostic};
+        preflight.strategies = {guided, guided};
         return true;
-#else
-        failureKey = "This executable was built without the optional Windows path tracing mode.";
-        return false;
-#endif
     }
     const auto& provider = RtPipelineVariantProvider::Compiled(executionBackend);
     const RtPipelineBundleRequest request = provider.request();

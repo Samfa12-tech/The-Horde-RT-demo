@@ -6,11 +6,14 @@
 #include "rt_dielectric_transport.glsl"
 #include "rt_atmosphere.glsl"
 #include "rt_indoor_dust.glsl"
+#ifdef HORDE_RT_RECON_GUIDES
+#include "rt_reconstruction_guides.glsl"
+#endif
 
 #ifdef HORDE_RT_PATH_TRACE
 vec3 integratePathFrame(vec3 origin, vec3 forward, vec3 right, vec3 up,
-                        vec2 screen, vec2 footprint, uint primaryMask,
-                        out HitInfo primary, out vec3 firstDirection);
+                        vec2 screen, uint primaryMask, out HitInfo primary,
+                        out vec3 firstDirection, inout float reactive);
 #endif
 
 void main()
@@ -22,7 +25,13 @@ void main()
         return;
     }
 #endif
+#ifdef HORDE_RT_RECON_GUIDES
+    vec2 samplePixel = vec2(HORDE_RT_PIXEL_ID.xy) + vec2(0.5) + reconstructionFrame.jitterAndHistory.xy;
+    vec2 uv = samplePixel / vec2(HORDE_RT_PIXEL_EXTENT.xy);
+    float reactive = clamp(controls.damageFlash, 0.0, 1.0);
+#else
     vec2 uv = (vec2(HORDE_RT_PIXEL_ID.xy) + vec2(0.5)) / vec2(HORDE_RT_PIXEL_EXTENT.xy);
+#endif
     uint outputMode = uint(controls.outputRedBlueSwap + 0.5);
     uint presentationTransform = (outputMode >> 1u) & 7u;
     uint rotation = presentationTransform & 3u;
@@ -57,11 +66,9 @@ void main()
     uint primaryMask = (uv.y > playerPrimaryStart ? 0x27u : 0x23u) |
                        kPlayerViewmodelPrimaryMask | kPlayerBodyRemainderPrimaryMask;
 #ifdef HORDE_RT_PATH_TRACE
-    vec2 uprightExtent = vec2(HORDE_RT_PIXEL_EXTENT.xy);
-    if (rotation == 1u || rotation == 3u) uprightExtent = uprightExtent.yx;
     HitInfo primary;
     vec3 color = integratePathFrame(origin, forward, right, up, screen,
-        vec2(2.0 * aspect, -1.48) / uprightExtent, primaryMask, primary, rayDirection);
+        primaryMask, primary, rayDirection, reactive);
 #else
     HitInfo primary = traceScene(origin, rayDirection, 10000.0, primaryMask,
                                  0.002, controls.waterQuality < 0.5, true);
@@ -83,27 +90,34 @@ void main()
     vec3 color = shadePrimary(primary, rayDirection);
     vec4 fireVolume = integrateFireEmitters(
         origin, rayDirection, primary.hit ? primary.t : 10000.0, false);
+#ifdef HORDE_RT_RECON_GUIDES
+    reactive = max(reactive, clamp(max(length(fireVolume.rgb), 1.0 - fireVolume.a) * 2.0, 0.0, 1.0));
+#endif
     color = color * fireVolume.a + fireVolume.rgb;
 #endif
     vec4 lichMist = lichGroundMist(origin, rayDirection, primary.t);
     color = color * lichMist.a + lichMist.rgb;
+#ifdef HORDE_RT_RECON_GUIDES
+    vec3 electricity = staffElectricity(origin, rayDirection, primary.t);
+    color += electricity;
+    reactive = max(reactive, clamp(max(length(electricity) * 2.0, 1.0 - lichMist.a), 0.0, 1.0));
+    vec3 beforeDust = color;
+#else
     color += staffElectricity(origin, rayDirection, primary.t);
+#endif
     float uprightHeight=float((rotation==1u||rotation==3u) ? HORDE_RT_PIXEL_EXTENT.x : HORDE_RT_PIXEL_EXTENT.y);
     color=composeIndoorDust(color,uv,origin,rayDirection,primary.hit ? primary.t : 10000.0,uprightHeight);
+#ifdef HORDE_RT_RECON_GUIDES
+    reactive = max(reactive, clamp(length(color - beforeDust) * 2.0, 0.0, 1.0));
+#endif
 
     vec2 centered = uv * 2.0 - 1.0;
     float vignette = 1.0 - smoothstep(0.28, 1.22, length(centered * vec2(0.82, 1.08)));
     color = color * (0.62 + 0.38 * vignette);
     color += vec3(0.46, 0.012, 0.004) * controls.damageFlash * (0.28 + 0.72 * (1.0 - vignette));
 #ifdef HORDE_RT_RECON_GUIDES
-    ivec2 guidePixel = ivec2(HORDE_RT_PIXEL_ID.xy);
-    imageStore(reconstructionHdrImage, guidePixel, vec4(max(color, vec3(0.0)), 1.0));
-    imageStore(reconstructionDepthImage, guidePixel,
-        vec4(primary.hit ? max(dot(primary.position - origin, forward), 0.0) : 10000.0, 0.0, 0.0, 1.0));
-    imageStore(reconstructionNormalImage, guidePixel,
-        primary.hit ? vec4(normalize(primary.normal), clamp(primary.roughness, 0.0, 1.0)) : vec4(0.0));
-    imageStore(reconstructionAlbedoImage, guidePixel,
-        primary.hit ? vec4(max(primary.base, vec3(0.0)), 1.0) : vec4(0.0));
+    writeReconstructionGuides(primary, color, rayDirection, origin, forward, right, up, aspect,
+                              presentationTransform, reactive);
 #endif
     color = linearToSrgb(toneMapAces(max(color, vec3(0.0)) * controls.outputExposure));
     // The RT storage image is RGBA, while common Android/Windows swapchains are BGRA and receive a raw image copy.

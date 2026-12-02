@@ -52,6 +52,7 @@ if (!(bellwetherPlaytestValue in ['true', 'false'])) {
     throw new GradleException('hordeBellwetherPlaytest must be true or false.')
 }
 def bellwetherPlaytest = bellwetherPlaytestValue == 'true'
+def temporalUpscaling = providers.gradleProperty('hordeTemporalUpscaling').orElse('false').get().toBoolean()
 def bellwetherCandidateValue = providers.gradleProperty('hordeBellwetherCandidate').orElse('false').get()
 if (!(bellwetherCandidateValue in ['true', 'false'])) {
     throw new GradleException('hordeBellwetherCandidate must be true or false.')
@@ -989,6 +990,7 @@ android {
         versionCode hordeVersionCode.intValue()
         versionName hordeVersionName
         buildConfigField 'boolean', 'PRIVATE_REVIVAL', 'false'
+        buildConfigField 'boolean', 'TEMPORAL_UPSCALING', temporalUpscaling.toString()
         buildConfigField 'boolean', 'FLASK_CANDIDATE', 'false'
         buildConfigField 'boolean', 'BELLWETHER_RESIDENT_CANDIDATE', 'false'
         buildConfigField 'boolean', 'BELLWETHER_ARTIFICER_CANDIDATE', 'false'
@@ -1014,6 +1016,7 @@ android {
             cmake {
                 cppFlags '-std=c++20'
                 arguments '-DANDROID_STL=c++_static'
+                arguments "-DHORDE_RT_ANDROID_TEMPORAL=${temporalUpscaling ? 'ON' : 'OFF'}"
                 arguments '-DHORDE_RT_ANDROID_BENCHMARK_VALIDATION=OFF', '-DHORDE_RT_MIN_RENDER_SCALE_PERCENT=25'
             }
         }

@@ -127,6 +127,10 @@ public:
     [[nodiscard]] const RtDescriptorIoContract& DescriptorIo() const noexcept {
         return preflight_.descriptorIo;
     }
+    [[nodiscard]] bool UsesSharedGuidePipeline() const noexcept {
+        return preflight_.request.pathTracing ||
+               preflight_.request.reconstructionGuides != RtReconstructionGuideMode::Off;
+    }
     [[nodiscard]] RtDiagnosticAvailability DiagnosticAvailability() const noexcept {
         return diagnosticAvailability_;
     }

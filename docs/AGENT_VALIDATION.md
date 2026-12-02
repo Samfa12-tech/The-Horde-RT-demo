@@ -165,6 +165,40 @@ the baseline and candidate at matched scene, extent, settings and viewpoint.
 Check both selected shader keys and successful RT presentation. Path tracing
 capture, interactive movement, and sustained GPU timing are separate checks.
 
+### Windows reconstruction
+
+Configure an isolated Windows Debug build with `-DHORDE_RT_WINDOWS_TEMPORAL=ON`
+for `--temporal`. It uses the selected render scale and reconstructs to the
+current swapchain extent. For a 2× hidden capture, launch
+`--temporal --capture-showcase <evidence-directory> --capture-hidden --capture-render-scale 50`.
+Capture the same checkpoint at native resolution for comparison. Retain the
+dispatch and output extents alongside the screenshot.
+
+For private RTX validation, configure `-DHORDE_RT_WINDOWS_DLSS=ON` and set
+`HORDE_RT_NGX_SDK_ROOT` in CMake to the absolute NVIDIA NGX SDK directory that
+contains `include/` and the static-CRT libraries in `lib/Windows_x86_64/x64/`.
+Set the process environment
+variable `HORDE_RT_NGX_RUNTIME_DIR` to the private runtime directory containing
+the matching `nvngx_dlss.dll` and `nvngx_dlssd.dll`. These files stay in the
+private SDK location. The Windows app accepts `--dlss-sr` or `--dlss-rr`,
+which ask NGX for the Quality input extent for the current output. With the
+path-tracing build option enabled, `--path-tracing` can be combined with either
+DLSS mode.
+
+Check the selected Vulkan adapter, the `HORDE_NGX created` input and output
+extents, the `HORDE_NGX presented` record, and the captured output. A feature
+creation probe proves support and setup commands independently of an evaluated
+in-game frame. The `HORDE_NGX session` line reports the total successfully
+presented vendor frames and the number of history resets they used.
+
+For AMD FSR, use `--fsr-quality` or `--fsr-balanced` in a private FSR-enabled build. Record the SDK-selected provider, input and output sizes, and successful presentation on the adapter under test. [FSR build and launch](WINDOWS_FSR_PRIVATE_PLAYTEST.md)
+
+### Android temporal reconstruction
+
+Add `-PhordeTemporalUpscaling=true` to the private Bellwether Gradle build. In Graphics, set **Upscaling on next launch** to **Temporal** and relaunch. **Linear** is the default. A private Debug cold launch also accepts the boolean intent extra `--ez horde.debug.temporal true`. Both initial scene creation and ordinary campaign loads use the launch selection. The standard opening benchmark requests its original graphics path.
+
+Compare Linear and Temporal on the same handset, APK and `bellwether-track-v1` route at 640×360 input and 1280×720 output. Check the completed frames' `reconstruction` column, frame timing, warm thermal state and moving geometry around the fire. For a host regression check, install the Python `vulkan` package and run `python tools/validate-temporal-gpu.py`. Use `--device NVIDIA` to select an adapter. Supply `--glslang <glslangValidator>` from Vulkan SDK 1.4.350.0 to compare freshly compiled GLSL with the embedded compute shader before checking its output against the numerical reference. [Android package evidence](evidence/2026-12-03-reconstruction/android.json)
+
 ### Validation storage
 
 Reuse the corresponding CMake preset or existing configured build directory

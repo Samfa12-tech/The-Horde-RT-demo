@@ -143,6 +143,7 @@ public final class ProbeBridge {
     // transition count,sample count, then loop-ms/transition pairs (at most128).
     public static native double[] getGraphicsPreviewPerformance();
     public static native void setRenderScale(float scale);
+    public static native void setTemporalReconstructionForLaunch(boolean enabled);
     public static native void setWaterQuality(int quality);
     public static native void setRtSceneTuning(float waterfallWidthScale,
                                                 boolean roofOverrideEnabled, float roofOpen,

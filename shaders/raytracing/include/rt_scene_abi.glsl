@@ -3,8 +3,15 @@ layout(set = 0, binding = 1, rgba8) uniform writeonly image2D outputImage;
 #ifdef HORDE_RT_RECON_GUIDES
 layout(set = 0, binding = 28, rgba16f) uniform writeonly image2D reconstructionHdrImage;
 layout(set = 0, binding = 29, r32f) uniform writeonly image2D reconstructionDepthImage;
-layout(set = 0, binding = 30, rgba16f) uniform writeonly image2D reconstructionNormalImage;
-layout(set = 0, binding = 31, rgba16f) uniform writeonly image2D reconstructionAlbedoImage;
+layout(set = 0, binding = 30, rgba16f) uniform writeonly image2D reconstructionTemporalMotionImage;
+#ifdef HORDE_RT_DLSS_GUIDES
+layout(set = 0, binding = 31, rgba16f) uniform writeonly image2D reconstructionNormalImage;
+layout(set = 0, binding = 32, rgba16f) uniform writeonly image2D reconstructionAlbedoImage;
+layout(set = 0, binding = 33, rgba16f) uniform writeonly image2D reconstructionSpecularImage;
+layout(set = 0, binding = 34, r32f) uniform writeonly image2D reconstructionProjectedDepthImage;
+layout(set = 0, binding = 35, rg16f) uniform writeonly image2D reconstructionDlssMotionImage;
+layout(set = 0, binding = 36, r32f) uniform writeonly image2D reconstructionSpecularHitDistanceImage;
+#endif
 #endif
 
 struct SkeletonVertex
@@ -42,6 +49,40 @@ layout(std430, set = 0, binding = 10) readonly buffer SecondSkeletonVertices
 } secondSkeleton;
 
 #include "rt_scene_abi.generated.glsl"
+
+#ifdef HORDE_RT_RECON_GUIDES
+struct ReconstructionInstance
+{
+    vec4 rowX;
+    vec4 rowY;
+    vec4 rowZ;
+    uvec4 validity;
+};
+// Three scalar members keep a 12-byte std430 stride without scalar block layout.
+struct ReconstructionPosition { float x; float y; float z; };
+layout(std430, set = 0, binding = 37) readonly buffer ReconstructionFrame
+{
+    vec4 previousOrigin;
+    vec4 previousForward;
+    vec4 previousRight;
+    vec4 previousUp;
+    vec4 jitterAndHistory;
+    ReconstructionInstance instances[kRtTlasInstanceCapacity];
+    ReconstructionPosition positions[];
+} reconstructionFrame;
+
+vec3 reconstructionPreviousWorld(ReconstructionInstance previous, vec3 local)
+{
+    vec4 point = vec4(local, 1.0);
+    return vec3(dot(previous.rowX, point), dot(previous.rowY, point), dot(previous.rowZ, point));
+}
+
+vec3 reconstructionPreviousVertex(uint index)
+{
+    ReconstructionPosition position = reconstructionFrame.positions[index];
+    return vec3(position.x, position.y, position.z);
+}
+#endif
 
 layout(push_constant) uniform SceneControls
 {
@@ -115,6 +156,10 @@ struct HitInfo
     float attenuationDistance;
     vec3 attenuationColor;
     uint materialFlags;
+#ifdef HORDE_RT_RECON_GUIDES
+    vec3 reconstructionPreviousPosition;
+    bool reconstructionPositionValid;
+#endif
 #ifdef HORDE_RT_PATH_TRACE
     vec3 pathEmission;
     bool pathFrontFace;
@@ -125,6 +170,16 @@ struct HitInfo
     float dielectricSpawnMinimumNormalBias;
 #endif
 };
+
+#ifdef HORDE_RT_DLSS_GUIDES
+float reconstructionSpecularHitDistance = 0.0;
+
+void recordReconstructionReflection(HitInfo primary, HitInfo reflected)
+{
+    if (reflected.hit && reconstructionSpecularHitDistance == 0.0)
+        reconstructionSpecularHitDistance = length(reflected.position - primary.position);
+}
+#endif
 
 const vec3 kMoonDirection = vec3(-0.180027, 0.930140, -0.320048);
 const int kMaterialDryStone = 0;

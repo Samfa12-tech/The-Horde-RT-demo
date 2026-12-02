@@ -36,8 +36,22 @@ option(HORDE_RT_WINDOWS_ACCEPTANCE "Require isolated state for an interactive Wi
 option(HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE "Enable the isolated private Bellwether package in Windows Release" OFF)
 option(HORDE_RT_WINDOWS_BELLWETHER_RELEASE "Enable Bellwether in the ordinary Windows 1.8 package" OFF)
 option(HORDE_RT_WINDOWS_PATH_TRACING "Include the opt-in Vulkan path tracing mode in the Windows game" OFF)
+option(HORDE_RT_WINDOWS_TEMPORAL "Include the optional temporal reconstruction shaders for Windows validation" OFF)
+option(HORDE_RT_WINDOWS_DLSS "Include NVIDIA DLSS for private Windows Vulkan validation" OFF)
+option(HORDE_RT_WINDOWS_FSR "Include AMD FSR upscaling for private Windows Vulkan validation" OFF)
 option(HORDE_RT_ACTOR_WORKER_EXPERIMENT "Opt-in exclusive CPU actor preparation experiment; not admitted for shipping" OFF)
 option(HORDE_RT_FRAME_STAGE_PROBE "Opt-in GPU AS/dispatch/transfer observation; no shader changes" OFF)
+
+if(HORDE_RT_WINDOWS_DLSS AND
+   (NOT WIN32 OR NOT HORDE_RT_BUILD_VULKAN_TARGETS OR NOT HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW OR
+    HORDE_RT_WINDOWS_BELLWETHER_RELEASE))
+    message(FATAL_ERROR "Windows DLSS requires the private Windows Vulkan game build.")
+endif()
+if(HORDE_RT_WINDOWS_FSR AND
+   (NOT WIN32 OR NOT HORDE_RT_BUILD_VULKAN_TARGETS OR NOT HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW OR
+    HORDE_RT_WINDOWS_BELLWETHER_RELEASE))
+    message(FATAL_ERROR "Windows FSR requires the private Windows Vulkan game build.")
+endif()
 
 if((HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE OR HORDE_RT_WINDOWS_BELLWETHER_RELEASE) AND
    (NOT WIN32 OR NOT HORDE_RT_BUILD_VULKAN_TARGETS OR NOT HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW OR
@@ -476,6 +490,11 @@ if(HORDE_RT_BUILD_VULKAN_TARGETS)
     target_link_libraries(horde_rt_probe_core PUBLIC Vulkan::Vulkan horde_gameplay_simulation horde_world_streaming)
     horde_rt_attach_raygen_artifacts(horde_rt_probe_core)
     horde_rt_apply_raygen_policy(horde_rt_probe_core Windows)
+    if(WIN32 AND (HORDE_RT_WINDOWS_DLSS OR HORDE_RT_WINDOWS_FSR))
+        horde_rt_attach_reconstruction_guides(horde_rt_probe_core "${PROJECT_SOURCE_DIR}" Windows)
+    elseif(WIN32 AND HORDE_RT_WINDOWS_TEMPORAL)
+        horde_rt_attach_reconstruction_guides(horde_rt_probe_core "${PROJECT_SOURCE_DIR}" WindowsTemporal)
+    endif()
     if(WIN32 AND HORDE_RT_WINDOWS_PATH_TRACING)
         include(cmake/HordeRtPathTracing.cmake)
         horde_rt_attach_windows_path_tracing(horde_rt_probe_core)
@@ -616,8 +635,19 @@ if(HORDE_RT_BUILD_VULKAN_TARGETS AND HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW AN
         HORDE_RT_DISPLAY_VERSION="${HORDE_RT_DISPLAY_VERSION}"
         HORDE_RT_PACKAGE_VERSION="${HORDE_RT_PACKAGE_VERSION}"
         HORDE_RT_BUILD_ID="${HORDE_RT_BUILD_ID}"
+        HORDE_RT_WINDOWS_TEMPORAL=$<OR:$<BOOL:${HORDE_RT_WINDOWS_TEMPORAL}>,$<BOOL:${HORDE_RT_WINDOWS_DLSS}>,$<BOOL:${HORDE_RT_WINDOWS_FSR}>>
+        HORDE_RT_WINDOWS_DLSS=$<BOOL:${HORDE_RT_WINDOWS_DLSS}>
+        HORDE_RT_WINDOWS_FSR=$<BOOL:${HORDE_RT_WINDOWS_FSR}>
         $<$<CONFIG:Debug>:HORDE_RT_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}">
     )
+    if(HORDE_RT_WINDOWS_DLSS)
+        include(cmake/HordeRtWindowsDlss.cmake)
+        horde_rt_attach_private_windows_dlss(horde_rt_diagnostic_window)
+    endif()
+    if(HORDE_RT_WINDOWS_FSR)
+        include(cmake/HordeRtWindowsFsr.cmake)
+        horde_rt_attach_private_windows_fsr(horde_rt_diagnostic_window)
+    endif()
     if(HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE)
         target_compile_definitions(horde_rt_diagnostic_window PRIVATE
             $<$<CONFIG:Release>:HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE=1>)
@@ -898,6 +928,11 @@ if(BUILD_TESTING)
     target_compile_definitions(horde_rt_pipeline_bundle_contracts_tests PRIVATE
         HORDE_RT_SELECTED_INSTRUMENTATION=0 HORDE_RT_SELECTED_DIELECTRIC_QUALITY=0)
     horde_rt_attach_raygen_artifacts(horde_rt_pipeline_bundle_contracts_tests)
+    if(WIN32 AND (HORDE_RT_WINDOWS_DLSS OR HORDE_RT_WINDOWS_FSR))
+        horde_rt_attach_reconstruction_guides(horde_rt_pipeline_bundle_contracts_tests "${PROJECT_SOURCE_DIR}" Windows 0 0)
+    elseif(WIN32 AND HORDE_RT_WINDOWS_TEMPORAL)
+        horde_rt_attach_reconstruction_guides(horde_rt_pipeline_bundle_contracts_tests "${PROJECT_SOURCE_DIR}" WindowsTemporal 0 0)
+    endif()
     if(WIN32 AND HORDE_RT_WINDOWS_PATH_TRACING AND TARGET horde_rt_windows_path_trace_shader)
         horde_rt_attach_windows_path_tracing(horde_rt_pipeline_bundle_contracts_tests)
     endif()

@@ -691,6 +691,10 @@ public class MainActivity extends Activity {
         hudRoot.requestApplyInsets();
         lastAppliedConfiguration = new Configuration(getResources().getConfiguration());
         preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (BuildConfig.TEMPORAL_UPSCALING) {
+            ProbeBridge.setTemporalReconstructionForLaunch(
+                    GraphicsPreferences.temporalForLaunch(preferences, getIntent(), BuildConfig.DEBUG));
+        }
         if (!openingBenchmarkRecoveryLaunch) {
             publishChapterVoicePreference();
             applyCombatTeachingOptions(CombatTeachingPreferences.read(preferences));
@@ -5069,6 +5073,13 @@ public class MainActivity extends Activity {
         graphicsTelemetry.setText("Checking RT settings");
         graphicsTelemetry.setPadding(dp(6), dp(2), dp(6), dp(2));
         addGraphicsSectionLabel(panel, "Resolution and scene");
+        if (BuildConfig.TEMPORAL_UPSCALING) {
+            final boolean temporal = preferences.getBoolean(GraphicsPreferences.TEMPORAL, false);
+            addGraphicsButton(panel, "Upscaling on next launch: " + (temporal ? "Temporal" : "Linear"), () -> {
+                preferences.edit().putBoolean(GraphicsPreferences.TEMPORAL, !temporal).apply();
+                showGraphicsPage();
+            });
+        }
         addSlider(panel, getString(R.string.render_scale),
                 GraphicsPreviewOptions.resolutionSliderPosition(graphicsDraft.scale, GraphicsPreferences.MIN_RENDER_SCALE_PERCENT),
                 0, GraphicsPreviewOptions.resolutionSliderMaximum(GraphicsPreferences.MIN_RENDER_SCALE_PERCENT), value -> {

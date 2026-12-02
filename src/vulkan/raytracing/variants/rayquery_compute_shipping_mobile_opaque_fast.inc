@@ -1,5 +1,5 @@
 // RayQuery compute variant key: rayquery_compute_shipping_mobile_opaque_fast
-// RayQuery compute dependency SHA-256: d5d6a296a501ddf6bcdd9d60cba73acccdd7dd309a6cc2242afeca4523f0a095
+// RayQuery compute dependency SHA-256: 58eda41400d9d20fd14f2108c682cecfd7ac4887d100585d2a0a6bfd388c8a4d
     0x07230203u, 0x00010500u, 0x0008000bu, 0x0001ecdeu, 0x00000000u, 0x00020011u, 0x00000001u, 0x00020011u,
     0x00000032u, 0x00020011u, 0x00001178u, 0x0006000au, 0x5f565053u, 0x5f52484bu, 0x5f796172u, 0x72657571u,
     0x00000079u, 0x0006000bu, 0x00000001u, 0x4c534c47u, 0x6474732eu, 0x3035342eu, 0x00000000u, 0x0003000eu,

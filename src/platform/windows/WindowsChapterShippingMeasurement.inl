@@ -88,7 +88,7 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
     if(doorway)csv<<",fire_count,fire_ids,tlas_instances,blas_owners,kit_mask,window_mask,resident_mask,record_keeper_mask,tavern_door_mask";
     if(residentRoundTrip)csv<<",returns,resident_slot0_id,resident_slot1_id";
     if(westRoundTrip)csv<<",stock_head_instances,stock_pose_mask";
-    if(benchmarkTrack)csv<<",backend,internal_width,internal_height,output_width,output_height";
+    if(benchmarkTrack)csv<<",backend,internal_width,internal_height,output_width,output_height,reconstruction";
     csv<<'\n';
     struct Restore {
         VulkanSurfaceContext& ctx;bool paused,active;int sfx,voice,music;
@@ -255,7 +255,8 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
             }
             const auto& dimensions=*sample.scene.dimensions;
             csv<<','<<RtExecutionModeName(sample.scene.pipeline.executionMode)<<','<<dimensions.internalWidth
-               <<','<<dimensions.internalHeight<<','<<dimensions.outputWidth<<','<<dimensions.outputHeight;
+               <<','<<dimensions.internalHeight<<','<<dimensions.outputWidth<<','<<dimensions.outputHeight
+               <<','<<horde::graphics::ReconstructionName(dimensions.reconstruction);
         }
         csv<<'\n';
         if(samples%120==0 || tag.phase!=lastPhase) {

@@ -1,0 +1,217 @@
+{
+  "squareClass": "Matched private Debug camera. The contact sheet scales each display result to the same size. Modes use different input extents. These frames verify composition and execution, not sustained speed or a quality ranking.",
+  "square": {
+    "temporal": {
+      "executableSha256": "d1b1c76409128bcaf57896ffc3c65a643acb29ccc70937ec07621bbf7cdc32a6",
+      "pngSha256": "1c65546a1bfb4905bcafc46adc62791be0e85eada19ea5df30fc277186bf06ca",
+      "camera": {
+        "x": 82.307816,
+        "z": 131.69989,
+        "yaw": -0.35,
+        "pitch": 0.02
+      },
+      "input": [
+        480,
+        270
+      ],
+      "output": [
+        960,
+        540
+      ],
+      "recordedMode": "temporal",
+      "presented": true
+    },
+    "dlss-sr": {
+      "executableSha256": "d1b1c76409128bcaf57896ffc3c65a643acb29ccc70937ec07621bbf7cdc32a6",
+      "pngSha256": "81b0aeeae5a5bf8fa316911311b76e8ccf3c1606ddb4224149971d2249f7cda7",
+      "camera": {
+        "x": 82.307816,
+        "z": 131.69989,
+        "yaw": -0.35,
+        "pitch": 0.02
+      },
+      "input": [
+        640,
+        360
+      ],
+      "output": [
+        960,
+        540
+      ],
+      "recordedMode": "dlss-sr",
+      "presented": true
+    },
+    "dlss-rr": {
+      "executableSha256": "d1b1c76409128bcaf57896ffc3c65a643acb29ccc70937ec07621bbf7cdc32a6",
+      "pngSha256": "0dd4035609d46e84779641805403515edf06769ba1dede946c9e74a520cee69e",
+      "camera": {
+        "x": 82.307816,
+        "z": 131.69989,
+        "yaw": -0.35,
+        "pitch": 0.02
+      },
+      "input": [
+        640,
+        360
+      ],
+      "output": [
+        960,
+        540
+      ],
+      "recordedMode": "dlss-rr",
+      "presented": true
+    },
+    "fsr": {
+      "executableSha256": "DFA8C5E988A01ADEF259A3F9385E198B0F5ABB9587FE25C10260BAE2C72AB40F",
+      "pngSha256": "12e765af3676b3a1e6416b623209ec1f02f166bcd1788998b019f240f6ec6512",
+      "camera": {
+        "x": 82.307816,
+        "z": 131.69989,
+        "yaw": -0.35,
+        "pitch": 0.02
+      },
+      "input": [
+        640,
+        360
+      ],
+      "output": [
+        960,
+        540
+      ],
+      "recordedMode": "fsr",
+      "presented": true
+    }
+  },
+  "combinedReleaseHearth": {
+    "sr": {
+      "executableSha256": "0bda30c7cadb2631a600fd1261082760a7113851329a1749a9caaa7c6357a081",
+      "client": [
+        1232,
+        803
+      ],
+      "backend": "RayTracingPipeline",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "driver": "621.47",
+      "presented": true,
+      "exitCode": 0,
+      "reconstructionLog": [
+        "HORDE_NGX created mode=dlss-sr preset=quality input=821x535 output=1232x803",
+        "HORDE_NGX presented mode=dlss-sr input=821x535 output=1232x803",
+        "HORDE_NGX session mode=dlss-sr presented=64 history_resets=3"
+      ]
+    },
+    "rr": {
+      "executableSha256": "0bda30c7cadb2631a600fd1261082760a7113851329a1749a9caaa7c6357a081",
+      "client": [
+        1232,
+        803
+      ],
+      "backend": "RayTracingPipeline",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "driver": "621.47",
+      "presented": true,
+      "exitCode": 0,
+      "reconstructionLog": [
+        "HORDE_NGX created mode=dlss-rr preset=quality input=821x535 output=1232x803",
+        "HORDE_NGX presented mode=dlss-rr input=821x535 output=1232x803",
+        "HORDE_NGX session mode=dlss-rr presented=75 history_resets=3"
+      ]
+    },
+    "fsr": {
+      "executableSha256": "0bda30c7cadb2631a600fd1261082760a7113851329a1749a9caaa7c6357a081",
+      "client": [
+        1232,
+        803
+      ],
+      "backend": "RayTracingPipeline",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "driver": "621.47",
+      "presented": true,
+      "exitCode": 0,
+      "reconstructionLog": [
+        "HORDE_WINDOWS_RECONSTRUCTION requested=AMD FSR",
+        "HORDE_FSR_PROVIDER version=\"3.1.6\" id=17700776140660019206 quality=Balanced render=724x472 output=1232x803",
+        "HORDE_FSR_PRESENTED version=\"3.1.6\" frames=1"
+      ]
+    },
+    "temporal": {
+      "executableSha256": "0bda30c7cadb2631a600fd1261082760a7113851329a1749a9caaa7c6357a081",
+      "client": [
+        1232,
+        803
+      ],
+      "backend": "RayTracingPipeline",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "driver": "621.47",
+      "presented": true,
+      "exitCode": 0,
+      "reconstructionLog": [
+        "HORDE_WINDOWS_RECONSTRUCTION requested=Temporal"
+      ]
+    }
+  },
+  "movingRr": {
+    "executableSha256": "81cff23f5c0519a44dee5cc0cf406c6d3b09dec6e36780534e3b7aa43e2e4486",
+    "presented": 1560,
+    "resetCount": 15,
+    "matchedCaptureCount": 33,
+    "maxMeasuredKitPoseDisplacementInputPixels": 43.5768,
+    "hostVisiblePoseHistoryAddedBytes": 925248,
+    "previousCpuPoseCacheBytes": 925248
+  },
+  "validation": {
+    "portableNumericalCasesPerAdapter": 13,
+    "adapters": [
+      "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "Intel UHD Graphics (headless compute only)"
+    ],
+    "maxFp16AbsoluteError": 0.000371094,
+    "maxRgba8Error": 0,
+    "sr": "Passed Khronos validation in the sampled run.",
+    "rr": "Two first-submit layout errors on NGX-owned RG16F scratch images from feature creation.",
+    "fsr": "Ten validation warnings on AMD SDK intermediate storage-image formats on the RTX FSR 3.1.6 Balanced pass."
+  },
+  "limits": [
+    "Physical Radeon ML provider selection and performance unverified.",
+    "No physical Android temporal run while the handset was disconnected."
+  ],
+  "finalPlaytest": {
+    "executableSha256": "da640f51fe2a1cd687e67db9ae651bab49e375b83b39fb8ee5571c4075e670aa",
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "driver": "621.47",
+    "configuration": "Release, Shipping/High. The final change isolated private reconstruction from the standard benchmark and its submission flow.",
+    "method": "Started each mode with render scale set to 100 percent, selected Standard then Custom, verified whether Run was enabled, and loaded the copied tavern through the ordinary game menu. No benchmark was submitted.",
+    "cases": {
+      "native": {
+        "standardRunnable": true,
+        "customRunnable": true,
+        "presented": true,
+        "exitCode": 0,
+        "ownerSlotsUnchanged": true,
+        "reconstructionLog": []
+      },
+      "temporal": {
+        "standardRunnable": false,
+        "customRunnable": true,
+        "presented": true,
+        "exitCode": 0,
+        "ownerSlotsUnchanged": true,
+        "reconstructionLog": [
+          "HORDE_WINDOWS_RECONSTRUCTION requested=Temporal"
+        ]
+      },
+      "fsr-quality": {
+        "standardRunnable": false,
+        "customRunnable": true,
+        "presented": true,
+        "exitCode": 0,
+        "ownerSlotsUnchanged": true,
+        "reconstructionLog": [
+          "HORDE_WINDOWS_RECONSTRUCTION requested=AMD FSR",
+          "HORDE_FSR_PROVIDER version=\"3.1.6\" id=17700776140660019206 quality=Quality render=821x535 output=1232x803",
+          "HORDE_FSR_PRESENTED version=\"3.1.6\" frames=1"
+        ]
+      }
+    }
+  }
+}

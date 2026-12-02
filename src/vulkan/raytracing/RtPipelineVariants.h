@@ -1,6 +1,7 @@
 #pragma once
 
 #include "vulkan/RtExecutionBackend.h"
+#include "vulkan/raytracing/RtReconstructionGuides.h"
 
 #include <optional>
 #include <string>
@@ -26,6 +27,7 @@ struct RtPipelineBundleRequest {
 
     RtExecutionBackend executionBackend = RtExecutionBackend::RayTracingPipeline;
     bool pathTracing = false;
+    RtReconstructionGuideMode reconstructionGuides = RtReconstructionGuideMode::Off;
 
     constexpr bool operator==(const RtPipelineBundleRequest&) const = default;
 };

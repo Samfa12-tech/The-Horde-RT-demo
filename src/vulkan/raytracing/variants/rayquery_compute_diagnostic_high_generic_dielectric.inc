@@ -1,5 +1,5 @@
 // RayQuery compute variant key: rayquery_compute_diagnostic_high_generic_dielectric
-// RayQuery compute dependency SHA-256: aab12f6af2fef10d367b27d54f30eaea319eae3baeffb09fb0c65b8c8d75a009
+// RayQuery compute dependency SHA-256: 5ce5ab0c018ade68b13ec75a2f0c5dcb5314eb53da57489a6837eaf2e89765d2
     0x07230203u, 0x00010500u, 0x0008000bu, 0x000035acu, 0x00000000u, 0x00020011u, 0x00000001u, 0x00020011u,
     0x00000032u, 0x00020011u, 0x00001178u, 0x0006000au, 0x5f565053u, 0x5f52484bu, 0x5f796172u, 0x72657571u,
     0x00000079u, 0x0006000bu, 0x00000001u, 0x4c534c47u, 0x6474732eu, 0x3035342eu, 0x00000000u, 0x0003000eu,

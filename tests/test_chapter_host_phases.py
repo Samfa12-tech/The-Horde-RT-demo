@@ -320,6 +320,17 @@ def verify_bellwether_track_extents():
 
         android = analyze(rows_for((640, 360, 1280, 720), False), False, 'android.json')
         assert android['platform'] == 'Android' and android['internal'] == [640, 360] and android['output'] == [1280, 720]
+        mobile = rows_for((640, 360, 1280, 720), False)
+        for row in mobile:
+            row['reconstruction'] = 'temporal'
+        assert analyze(mobile, False, 'android-temporal.json')['reconstruction'] == 'temporal'
+        mobile[-1]['reconstruction'] = 'off'
+        try:
+            analyze(mobile, False, 'android-mixed.json')
+        except ValueError as error:
+            assert 'changed' in str(error), error
+        else:
+            raise AssertionError('A run that changed reconstruction during measurement passed')
         windows = analyze(rows_for((1920, 1080, 1920, 1080), True), True, 'windows.json')
         assert windows['platform'] == 'Windows' and windows['internal'] == [1920, 1080] and windows['output'] == [1920, 1080]
 

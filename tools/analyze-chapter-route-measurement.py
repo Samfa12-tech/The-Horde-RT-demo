@@ -769,6 +769,10 @@ def analyze_bellwether_track(name, analysis_name):
             'internal_width', 'internal_height', 'output_width', 'output_height'))
         if current[2] not in ('RayTracingPipeline', 'RayQueryCompute', 'raytracing-pipeline', 'rayquery-compute'):
             raise ValueError(f'Frame {serial} has an unsupported RT backend')
+        reconstruction = row.get('reconstruction', 'off')  # Historical track v1 predates the resolve.
+        if reconstruction not in ('off', 'temporal', 'fsr', 'dlss-sr', 'dlss-rr'):
+            raise ValueError(f'Frame {serial} has an unknown reconstruction mode')
+        current += (reconstruction,)
         if identity and current != identity:
             raise ValueError(f'Frame {serial} changed graphics extent or frame owner')
         if not re.fullmatch(r'[0-9a-f]{64}', row['shader_sha256']):
@@ -779,6 +783,8 @@ def analyze_bellwether_track(name, analysis_name):
         internal=[width, height], output=[output_width, output_height],
         measuredShaderSha256s=sorted({row['shader_sha256'] for name in phases[1:-1] for row in groups[name]}),
         warmupSamples=len(groups['warmup-outbound']), sections={})
+    if 'reconstruction' in rows[0]:
+        result['reconstruction'] = identity[-1]
     cycle = 'wholeFrameCycleCpuMs_ns' if windows else 'cpu_cycle_ns'
     for name in phases[1:-1]:
         frames = groups[name]

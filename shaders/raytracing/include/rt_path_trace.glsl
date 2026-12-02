@@ -85,13 +85,14 @@ vec3 evaluatePathBsdf(PathBsdf bsdf, vec3 worldDirection, out float pdf)
            fresnel * glossyPdf * gLight;
 }
 
-vec3 samplePathBsdf(PathBsdf bsdf, inout uint rng)
+vec3 samplePathBsdf(PathBsdf bsdf, inout uint rng, out bool glossy)
 {
     float lobe = pathRandom(rng);
     vec2 u = pathRandomPair(rng);
     float angle = 2.0 * kPathPi * u.y;
     vec2 disc = sqrt(u.x) * vec2(cos(angle), sin(angle));
-    if (lobe >= bsdf.glossyProbability)
+    glossy = lobe < bsdf.glossyProbability;
+    if (!glossy)
         return bsdf.basis * vec3(disc, sqrt(max(0.0, 1.0 - dot(disc, disc))));
 
     // Sample the visible GGX normal distribution in stretched space. Its
@@ -228,7 +229,8 @@ vec3 pathMiss(vec3 direction, bool seeSourceDiscs)
     return mix(sky, dawn, finale ? smoothstep(0.0, 1.0, controls.finaleDawnReveal) : 0.0);
 }
 
-vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng, out HitInfo firstHit)
+vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng, out HitInfo firstHit,
+                   inout float reactive)
 {
     PathMedium media[kPathMediumLimit];
     int mediumDepth = 0;
@@ -236,6 +238,7 @@ vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng
     vec3 radiance = vec3(0.0);
     vec3 throughput = vec3(1.0);
     bool previousWasDelta = true;
+    bool primaryReflected = false;
     bool waterReceiverSegment = false;
     for (int depth = 0; depth < kPathSurfaceLimit; ++depth)
     {
@@ -243,6 +246,7 @@ vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng
         HitInfo hit = traceScene(origin, direction, 10000.0, primary ? primaryMask : kPathWorldMask,
                                  minimum, controls.waterQuality < 0.5 || waterReceiverSegment, primary);
         if (primary) firstHit = hit;
+        if (depth == 1 && primaryReflected) recordReconstructionReflection(firstHit, hit);
         if (waterReceiverSegment)
         {
             throughput *= exp(-vec3(0.060, 0.018, 0.008) * min(hit.t, 12.0));
@@ -259,6 +263,8 @@ vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng
             // Keep real emitter volumes visible along the camera, reflection
             // and transmission segments using their existing quality budget.
             vec4 fire = integrateFireEmitters(origin, direction, hit.t, !primary);
+            if (primary)
+                reactive = max(reactive, clamp(max(length(fire.rgb), 1.0 - fire.a) * 2.0, 0.0, 1.0));
             radiance += throughput * fire.rgb;
             throughput *= fire.a;
         }
@@ -294,6 +300,7 @@ vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng
         vec3 nextOutward = outward;
         if (mirror)
         {
+            if (primary) primaryReflected = true;
             nextDirection = normalize(reflect(direction, geometric));
             // The dark authored albedo is the substrate, below the mirror's
             // separate high-reflectance coating.
@@ -346,6 +353,7 @@ vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng
             }
             if (pathRandom(rng) < fresnel)
             {
+                if (primary) primaryReflected = true;
                 nextDirection = reflect(direction, interfaceNormal);
                 if (dot(nextDirection, geometric) <= 0.0) nextDirection = reflect(direction, geometric);
             }
@@ -384,7 +392,9 @@ vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng
         }
         else
         {
-            nextDirection = samplePathBsdf(bsdf, rng);
+            bool glossy;
+            nextDirection = samplePathBsdf(bsdf, rng, glossy);
+            if (primary) primaryReflected = glossy;
             if (dot(nextDirection, geometric) <= 0.0) break;
             float pdf;
             vec3 response = evaluatePathBsdf(bsdf, nextDirection, pdf);
@@ -411,30 +421,19 @@ vec3 integratePath(vec3 origin, vec3 direction, uint primaryMask, inout uint rng
 }
 
 vec3 integratePathFrame(vec3 origin, vec3 forward, vec3 right, vec3 up,
-                        vec2 screen, vec2 footprint, uint primaryMask,
-                        out HitInfo primary, out vec3 firstDirection)
+                        vec2 screen, uint primaryMask, out HitInfo primary,
+                        out vec3 firstDirection, inout float reactive)
 {
     uvec2 pixel = HORDE_RT_PIXEL_ID.xy;
     uint seed = pixel.x * 12601891u ^ pixel.y * 34175653u ^ 0x9787d047u;
-    // Antithetic sub-pixel locations and distinct transport streams. Seeds are
-    // stable in a still frame, avoiding random flicker or stale moving geometry.
-#ifdef HORDE_RT_RECON_GUIDES
-    // Reconstruction guide inputs need one known camera sample position per
-    // pixel. Until a temporal jitter sequence is supplied by the host, use
-    // the pixel center for both radiance paths so the shared first hit and
-    // linear color have an honest zero jitter offset.
-    vec2 jitter = vec2(0.0);
-#else
-    vec2 jitter = (pathRandomPair(seed) - 0.5) * footprint;
-#endif
+    // The transport streams share the jittered camera ray and its guides.
     vec3 color = vec3(0.0);
     for (int sampleIndex = 0; sampleIndex < kPathSamples; ++sampleIndex)
     {
         uint rng = seed ^ (uint(sampleIndex + 1) * 0x9e3779b9u);
-        vec2 view = screen + (sampleIndex == 0 ? jitter : -jitter);
-        vec3 direction = normalize(forward * 1.22 + right * view.x + up * view.y);
+        vec3 direction = normalize(forward * 1.22 + right * screen.x + up * screen.y);
         HitInfo firstHit;
-        color += integratePath(origin, direction, primaryMask, rng, firstHit);
+        color += integratePath(origin, direction, primaryMask, rng, firstHit, reactive);
         if (sampleIndex == 0)
         {
             primary = firstHit;

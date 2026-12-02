@@ -441,6 +441,10 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
     h.attenuationDistance = 0.0;
     h.attenuationColor = vec3(1.0);
     h.materialFlags = 0u;
+#ifdef HORDE_RT_RECON_GUIDES
+    h.reconstructionPreviousPosition = vec3(0.0);
+    h.reconstructionPositionValid = false;
+#endif
 #ifdef HORDE_RT_PATH_TRACE
     h.pathEmission = vec3(0.0);
     h.pathFrontFace = true;
@@ -503,6 +507,30 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
         h.primitive = rayQueryGetIntersectionPrimitiveIndexEXT(query, true);
         h.instance = int(rayQueryGetIntersectionInstanceCustomIndexEXT(query, true));
         h.position = origin + direction * h.t;
+#ifdef HORDE_RT_RECON_GUIDES
+        ReconstructionInstance reconstructionPrevious;
+        uint reconstructionMode = 0u;
+        if (ignorePlayerNearFace && reconstructionFrame.jitterAndHistory.z > 0.5)
+        {
+            uint lane = rayQueryGetIntersectionInstanceIdEXT(query, true);
+            if (lane < kRtTlasInstanceCapacity)
+            {
+                reconstructionPrevious = reconstructionFrame.instances[lane];
+                reconstructionMode = reconstructionPrevious.validity.x;
+                if (reconstructionMode == 1u)
+                {
+                    h.reconstructionPreviousPosition = h.position;
+                    h.reconstructionPositionValid = true;
+                }
+                else if (reconstructionMode == 2u)
+                {
+                    vec3 local = rayQueryGetIntersectionWorldToObjectEXT(query, true) * vec4(h.position, 1.0);
+                    h.reconstructionPreviousPosition = reconstructionPreviousWorld(reconstructionPrevious, local);
+                    h.reconstructionPositionValid = true;
+                }
+            }
+        }
+#endif
 #ifdef HORDE_RT_PATH_TRACE
         h.pathFrontFace = rayQueryGetIntersectionFrontFaceEXT(query, true);
 #endif
@@ -520,6 +548,23 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
                 uint i2 = primitiveMetadata.vertexOffset + rtStaticIndices.values[triangleIndex + 2u];
                 vec2 bary = rayQueryGetIntersectionBarycentricsEXT(query, true);
                 vec3 weights = vec3(1.0 - bary.x - bary.y, bary.x, bary.y);
+#ifdef HORDE_RT_RECON_GUIDES
+                if (reconstructionMode == 3u)
+                {
+                    // Same primitive and barycentrics on the previous submitted pose.
+                    // Packed vertex indices are translated to this actor's private slab.
+                    uvec3 local = uvec3(i0, i1, i2) - reconstructionPrevious.validity.y;
+                    if (all(lessThan(local, uvec3(reconstructionPrevious.validity.w))))
+                    {
+                        uvec3 prior = local + reconstructionPrevious.validity.z;
+                        vec3 point = reconstructionPreviousVertex(prior.x) * weights.x +
+                            reconstructionPreviousVertex(prior.y) * weights.y +
+                            reconstructionPreviousVertex(prior.z) * weights.z;
+                        h.reconstructionPreviousPosition = reconstructionPreviousWorld(reconstructionPrevious, point);
+                        h.reconstructionPositionValid = true;
+                    }
+                }
+#endif
                 StaticRtVertex v0, v1, v2;
                 loadPbrTriangle(instanceMetadata, i0, i1, i2, v0, v1, v2);
                 vec2 uv = v0.uv0.xy * weights.x + v1.uv0.xy * weights.y +

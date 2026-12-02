@@ -1,7 +1,9 @@
 #include "scene/assets/SkinnedPbrActorWorker.h"
 #include "scene/CompanionPose.h"
 #include "scene/CompanionAnimationAsset.h"
+#include "graphics/TemporalGeometryHistory.h"
 #include "vulkan/raytracing/PlayerRenderSlot.h"
+#include "vulkan/raytracing/RtReconstructionPoseHistory.h"
 #include <chrono>
 #include <cstring>
 #include <cstdlib>
@@ -78,6 +80,86 @@ std::uint64_t Ns(Clock::time_point start)
 {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
 }
+
+void VerifyKitHistory(SkinnedPbrActor& actor)
+{
+    using namespace horde::vulkan::raytracing;
+    using namespace horde::graphics::temporal;
+    constexpr auto slot = static_cast<std::size_t>(RtReconstructionPoseSlot::Kit);
+    constexpr std::uint32_t lane = 27u;
+    constexpr std::uint32_t packedVertexBase = 10300u;
+    std::string error;
+    Check(actor.Pose(SkinnedClip::Walking, 0.12f, error), error.c_str());
+    const auto before = actor.Asset().vertices;
+    const auto topology = actor.Asset().indices;
+    const auto& asset = actor.Asset();
+    const RtReconstructionPoseKey key{918u, lane, 25u, 925u, 5u, 14u,
+        static_cast<std::uint32_t>(asset.primitives.size()), packedVertexBase, 235u,
+        static_cast<std::uint32_t>(before.size())};
+    RtReconstructionPoseHistory::Capacities capacities{};
+    capacities[0] = 64u; // Exercise a nonzero pose slab offset.
+    capacities[slot] = key.vertexCount;
+    RtReconstructionPoseHistory history;
+    history.Allocate(capacities);
+    history.Stage(slot, key, asset.vertices, true);
+    Check(!history.FindPrevious(lane), "a recorded pose alone cannot become reconstruction history");
+    history.CommitSubmitted();
+    Check(actor.Pose(SkinnedClip::Walking, 0.32f, error) && actor.Asset().indices == topology, error.c_str());
+    history.Stage(slot, key, asset.vertices, true);
+    const auto prior = history.FindPrevious(lane);
+    Check(prior && prior->positions.size() == before.size() && prior->needsUpload &&
+        prior->packedVertexBase == packedVertexBase && prior->positionOffset == capacities[0],
+        "the same Kit TLAS lane and topology recover its exact submitted pose and private offset");
+
+    // Select a moving triangle from the real game rig. The expected position
+    // comes from the independently retained previous CPU skin, not its history slab.
+    constexpr std::array<float, 3u> weights{{0.24f, 0.31f, 0.45f}};
+    const auto asVector = [](const auto& p) { return Vec3{p[0], p[1], p[2]}; };
+    const Camera camera{{0, 1, 3}, {0, 0, -1}, {1, 0, 0}, {0, 1, 0}, 960u, 540u};
+    float largestShiftPixels = 0.0f;
+    for (const auto& primitive : asset.primitives) {
+        for (std::size_t index = 0; index < primitive.indexCount; index += 3u) {
+            Vec3 actual{}, expected{}, current{};
+            for (std::size_t corner = 0u; corner < 3u; ++corner) {
+                const auto localIndex = primitive.vertexOffset + topology[primitive.indexOffset + index + corner];
+                const auto packed = packedVertexBase + localIndex;
+                const auto historyIndex = packed - prior->packedVertexBase;
+                Check(historyIndex < prior->positions.size(), "packed ray triangle stays within Kit's pose slab");
+                actual = actual + asVector(prior->positions[historyIndex]) * weights[corner];
+                expected = expected + asVector(before[localIndex].position) * weights[corner];
+                current = current + asVector(asset.vertices[localIndex].position) * weights[corner];
+            }
+            Check(actual.x == expected.x && actual.y == expected.y && actual.z == expected.z,
+                  "prior triangle barycentrics reproduce the previous authored Kit deformation exactly");
+            const auto previousProjection = Project(camera, actual);
+            const auto currentProjection = Project(camera, current);
+            if (previousProjection && currentProjection && Inside(*previousProjection) && Inside(*currentProjection)) {
+                const float dx = (previousProjection->u - currentProjection->u) * float(camera.width);
+                const float dy = (previousProjection->v - currentProjection->v) * float(camera.height);
+                largestShiftPixels = std::max(largestShiftPixels, std::hypot(dx, dy));
+            }
+        }
+    }
+    Check(largestShiftPixels > 0.25f, "the Kit walk produces nonzero projected motion with an unchanged camera and TLAS transform");
+    std::cout << "Kit reconstruction correspondence at 960x540, largest fixed-camera triangle displacement: "
+              << largestShiftPixels << " pixels\n";
+
+    history.MarkUploaded(slot);
+    Check(!history.FindPrevious(lane)->needsUpload, "a submitted pose is transferred once");
+    auto other = key;
+    other.indexBase += 3u;
+    history.Stage(slot, other, asset.vertices, true);
+    Check(!history.FindPrevious(lane), "reused TLAS lane rejects a changed triangle registration");
+    other = key;
+    other.stableObject += 1u;
+    history.Stage(slot, other, asset.vertices, true);
+    Check(!history.FindPrevious(lane), "reused TLAS lane rejects another actor");
+    history.Stage(slot, key, asset.vertices, true);
+    history.AbandonStaged();
+    history.Stage(slot, key, asset.vertices, false);
+    Check(!history.FindPrevious(lane), "abandoned skin update cannot be used as a submitted pose");
+}
+
 int Contracts()
 {
     SkinnedPbrActor serial, threaded;
@@ -175,6 +257,7 @@ int Contracts()
                 Check(result.success && result.identity==r.identity && Same(turnSerial,turnThreaded),
                     "current turn palette, vertices and grounded bounds match byte-for-byte after joining");
             }
+    VerifyKitHistory(turnSerial);
     std::cout << checks << " actor worker contracts passed\n";
     return 0;
 }

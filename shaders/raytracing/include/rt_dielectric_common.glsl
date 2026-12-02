@@ -194,6 +194,9 @@ vec3 shadeThinWater(HitInfo h, vec3 rayDirection)
         HitInfo reflectedHit = traceScene(h.position + geometricNormal * 0.006,
                                           reflectionDirection, 12.0, 0x37u,
                                           0.002, false, false);
+#ifdef HORDE_RT_DLSS_GUIDES
+        recordReconstructionReflection(h, reflectedHit);
+#endif
         float reflectedLocalDistance = reflectedHit.hit ? reflectedHit.t : 12.0;
         reflectedHit.t += h.t;
         reflected = shadeOpaqueSecondary(reflectedHit, reflectionDirection);
@@ -355,7 +358,12 @@ vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
         HitInfo bounceHit = traceScene(offsetRayOrigin(h, bounceDirection), bounceDirection,
                                        wantsPlayerReflection ? 12.0 : 4.0, bounceMask, 0.002, false, false);
         if (wantsPlayerReflection)
+        {
+#ifdef HORDE_RT_DLSS_GUIDES
+            recordReconstructionReflection(h, bounceHit);
+#endif
             bounce = bounceSample(bounceHit, bounceDirection, true);
+        }
         else
         {
             // This is the same closest hardware intersection for both effects.

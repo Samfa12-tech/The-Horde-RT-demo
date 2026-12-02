@@ -3,6 +3,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $owner = Get-Content -LiteralPath (Join-Path $root 'src/platform/windows/DiagnosticWindow.cpp') -Raw
 $review = Get-Content -LiteralPath (Join-Path $root 'src/platform/windows/WindowsBenchmarkSummaryReview.inl') -Raw
 $review += "`n" + (Get-Content -LiteralPath (Join-Path $root 'src/platform/windows/WindowsBenchmarkSummaryReviewUi.inl') -Raw)
+$profile = Get-Content -LiteralPath (Join-Path $root 'src/platform/windows/WindowsBenchmarkProfile.inl') -Raw
+$chooser = Get-Content -LiteralPath (Join-Path $root 'src/platform/windows/WindowsOpeningBenchmarkMenu.inl') -Raw
 $script:checks = 0
 function Check([bool]$condition, [string]$message) {
     if (-not $condition) { throw $message }
@@ -37,6 +39,9 @@ $start = Section $owner 'void StartBenchmark(' 'void LogBenchmarkCancellation('
 $cancel = Section $owner 'void CancelBenchmark(' 'void CompleteBenchmark('
 $arm = Section $review 'void ArmWindowsBenchmarkSummary(' 'void FreezeWindowsBenchmarkSummary('
 $freeze = Section $review 'void FreezeWindowsBenchmarkSummary(' 'constexpr wchar_t kSummaryReviewWindowClass'
+$interactive = Section $review 'bool WindowsBenchmarkSummaryInteractive(' 'horde::telemetry::BenchmarkSummaryConfiguration WindowsBenchmarkSummaryConfiguration('
+$measured = Section $profile 'bool ReadBenchmarkProfileActual(' 'bool PumpBenchmarkProfileMessages('
+$apply = Section $profile 'bool ApplyWindowsBenchmarkProfile(' 'bool RestoreWindowsBenchmarkProfile('
 $configuration = Section $review 'horde::telemetry::BenchmarkSummaryConfiguration WindowsBenchmarkSummaryConfiguration(' 'void ArmWindowsBenchmarkSummary('
 $prepare = Section $review 'void PrepareWindowsSummaryReview(' 'LRESULT CALLBACK WindowsSummaryReviewWindowProc('
 $controls = Section $review 'bool CreateWindowsSummaryReviewControls(' 'void PrepareWindowsSummaryReview('
@@ -56,6 +61,15 @@ Check ($review.Contains('(!context.unattendedBenchmark || context.openingBenchma
     $review.Contains('!context.outputResizeValidation && !context.nativeMotionValidation') -and
     $arm.Contains('if (!WindowsBenchmarkSummaryInteractive(context)) return') -and
     $freeze.Contains('!WindowsBenchmarkSummaryInteractive(context)')) 'CLI observer/capture modes perform no optional summary work; an explicit opening-menu benchmark retains its interactive review.'
+Check ($interactive.Contains('return gWindowsReconstruction == RtReconstructionMode::Off &&') -and
+    $arm.Contains('if (!WindowsBenchmarkSummaryInteractive(context)) return') -and
+    $freeze.Contains('!WindowsBenchmarkSummaryInteractive(context)')) 'A reconstruction launch can save local reports but never arms or freezes a shareable Windows benchmark summary.'
+Check ($measured.Contains('(fixed && (s.scene.dimensions->reconstruction != graphics::ReconstructionMode::Off ||') -and
+    $profile.Contains('ReadBenchmarkProfileActual(c, actual, !c.benchmarkProfileCustom)') -and
+    $profile.Contains('CaptureBenchmarkProfileCompletion(c, clear, true, !c.benchmarkProfileCustom,')) 'Standard activation and measurement reject reconstructed frames even when the submitted extents are equal.'
+Check ($apply.IndexOf('if (!c.benchmarkProfileCustom && gWindowsReconstruction != RtReconstructionMode::Off)') -ge 0 -and
+    $apply.IndexOf('if (!c.benchmarkProfileCustom && gWindowsReconstruction != RtReconstructionMode::Off)') -lt $apply.IndexOf('c.benchmarkProfileActive = true') -and
+    $chooser.Contains('(custom || (standard && native && !c.fullscreen))')) 'Standard reconstruction attempts are rejected before profile activation, while the opening chooser retains Custom.'
 Check ($owner.IndexOf('ArmWindowsBenchmarkSummary(context)') -gt $owner.IndexOf('context.benchmarkEvidence.ArmMeasurement(state.sceneEpoch, state.measurementGeneration)') -and
     $arm.Contains('RtBenchmarkRunStatus::Measuring') -and $arm.Contains('arm.configuration.sceneEpoch != context.benchmarkEvidence.SceneEpoch()') -and
     $arm.Contains('arm.configuration.measurementGeneration != context.benchmarkEvidence.MeasurementGeneration()')) 'The arming snapshot must name the real successful measured scope rather than warm-up seeds.'

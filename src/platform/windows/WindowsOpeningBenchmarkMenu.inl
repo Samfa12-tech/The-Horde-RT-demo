@@ -31,14 +31,17 @@ void RefreshOpeningBenchmarkChooser(VulkanSurfaceContext& c)
 {
     const bool standard=c.benchmarkChoice==OpeningBenchmarkChoice::WindowsProvisional;
     const bool custom=c.benchmarkChoice==OpeningBenchmarkChoice::Custom;
+    const bool native=gWindowsReconstruction == RtReconstructionMode::Off;
     SetWindowTextA(GetDlgItem(c.windowHandle,kBenchmarkStandardChoiceId),
         standard?"SELECTED: WINDOWS STANDARD - PROVISIONAL":"WINDOWS STANDARD - PROVISIONAL");
     SetWindowTextA(GetDlgItem(c.windowHandle,kBenchmarkCustomChoiceId),
         custom?"SELECTED: CUSTOM - UNRANKED":"CUSTOM - UNRANKED");
-    std::string text="BENCHMARK | LOCAL REPORT ONLY\r\n\r\n"
+    std::string text="BENCHMARK | LOCAL REPORT ONLY\r\n\r\n";
+    text+=native ?
         "Standard: provisional 1920 x 1080 internal and output, High RT, DRS off. "
-        "High water/fire, Current shadows, glass/mist on, Low dust.\r\n"
-        "Custom: your current graphics and window size. Both remain unranked.\r\n"
+        "High water/fire, Current shadows, glass/mist on, Low dust.\r\n" :
+        "Standard requires reconstruction off. Choose Custom for a local report.\r\n";
+    text+="Custom: your current graphics and window size. Both remain unranked.\r\n"
         "The scripted course speeds up or slows down with rendering speed. Normal gameplay does not.\r\n"
         "Your settings are restored afterwards. Esc cancels a run.";
     if(c.fullscreen)text+="\r\nStandard currently requires windowed mode; Custom keeps fullscreen.";
@@ -46,7 +49,7 @@ void RefreshOpeningBenchmarkChooser(VulkanSurfaceContext& c)
         text+="\r\n\r\n"+c.openingBenchmark->status;
     SetWindowTextA(GetDlgItem(c.windowHandle,kBenchmarkChoiceInfoId),text.c_str());
     EnableWindow(GetDlgItem(c.windowHandle,kBenchmarkChoiceRunId),
-        (standard || custom) && !(standard && c.fullscreen) && OpeningBenchmarkEligibilityFor(c).Eligible());
+        (custom || (standard && native && !c.fullscreen)) && OpeningBenchmarkEligibilityFor(c).Eligible());
 }
 
 void LayoutOpeningBenchmarkChooser(HWND window,int width,int height)

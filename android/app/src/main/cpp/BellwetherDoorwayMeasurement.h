@@ -53,7 +53,7 @@ public:
 #endif
         frames_ << "phase,station,returns,elapsed_ns,present_return_ns,scene_epoch,generation,record_serial,"
                    "submission_serial,tick,completion_serial,present_serial,gpu_serial,gpu_ns,cpu_cycle_ns,"
-                   "backend,shader_sha256,internal_width,internal_height,output_width,output_height,glass_enabled,"
+                   "backend,shader_sha256,internal_width,internal_height,output_width,output_height,reconstruction,glass_enabled,"
                    "fire_count,fire_ids,tlas_instances,blas_owners,device_local_bytes,host_visible_bytes,"
                    "kit_mask,window_mask,resident_mask,record_keeper_mask,tavern_door_mask";
         if (ResidentRoundTrip()) frames_ << ",resident_slot0_id,resident_slot1_id";
@@ -218,7 +218,7 @@ public:
                 << sample.gpu.completedSubmissionSerial << ',' << sample.gpu.durationNanoseconds << ',' << cycle.durationNanoseconds << ','
                 << RtExecutionModeName(sample.scene.pipeline.executionMode) << ',' << RtFixedTextView(sample.scene.pipeline.active.sha256) << ','
                 << dimensions.internalWidth << ',' << dimensions.internalHeight << ',' << dimensions.outputWidth << ','
-                << dimensions.outputHeight << ',' << (tag.glassEnabled ? 1 : 0) << ','
+                << dimensions.outputHeight << ',' << horde::graphics::ReconstructionName(dimensions.reconstruction) << ',' << (tag.glassEnabled ? 1 : 0) << ','
                 << sample.scene.fireLighting->count << ',';
         for (std::uint32_t i = 0; i < sample.scene.fireLighting->count; ++i) {
             if (i) frames_ << ';';

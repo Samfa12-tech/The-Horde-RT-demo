@@ -4,13 +4,13 @@ Owner observed20% and requires acceptable image quality before choosing it.
 It remains diagnostic only. No default change or substantial upscaler
 implementation is admitted by the [phone timing checkpoint](../evidence/2026-10-22-outdoor-scale/README.md).
 
-## December 1.8 follow-up
+## Private 1.8 reconstruction checkpoint, 3 December
 
-Android's Bellwether benchmark uses 640×360 RT input and 1280×720 output. Windows measures its native client resolution. Neither game build evaluates DLSS Super Resolution or Ray Reconstruction. The optional Windows path tracer writes linear HDR colour, view depth, world normal and roughness, and base albedo. The ordinary Android RT path still has no per-pixel motion output or temporal resolve. [Benchmark protocol](../AGENT_VALIDATION.md#private-bellwether-benchmark-track) · [Guide image writes](../../shaders/raytracing/include/rt_frame.glsl)
+On the RTX 5050 Laptop GPU, the private Windows game loaded the tavern and presented frames through DLSS Super Resolution, DLSS Ray Reconstruction, AMD FSR and the portable temporal upscaler. A moving Ray Reconstruction test presented 1,560 frames across 15 history resets. The earlier standalone Streamline probe failed to obtain an NGX context. The working game integration uses NGX directly. Two first-submit layout errors remain in NGX scratch images with Ray Reconstruction, and FSR 3.1.6 Balanced produced ten format warnings in AMD's intermediate passes. [Windows checks](../evidence/2026-12-03-reconstruction/windows.json) · [Bellwether Square comparison](../evidence/2026-12-03-reconstruction/bellwether-square.jpg)
 
-A private Streamline 2.14.16 probe on the RTX 5050 Laptop GPU loaded the SDK and created a Vulkan device on driver 621.47. Before device registration the adapter check returned success for Super Resolution. After registration both feature checks returned 32 and the plug-in reported a missing NGX context. The probe used application ID zero and evaluated no frame. A successful in-game evaluation and matched moving images are still required. [NVIDIA integration guide](https://github.com/NVIDIA-RTX/Streamline/blob/main/docs/ProgrammingGuideDLSS.md)
+Windows offers FSR Quality and Balanced. The SDK chooses the provider for the active adapter and reports its version. The RTX laptop selected FSR 3.1.6. Provider selection and moving performance on physical Radeon hardware remain open. [Private FSR playtest](../WINDOWS_FSR_PRIVATE_PLAYTEST.md)
 
-Both platforms need correctly oriented previous-frame sampling coordinates, including the terrain-relative eye height and camera bob. The shared CPU geometry-history fixture exercises those conventions. A GPU implementation still needs depth, motion for moving residents and held equipment, and rules for when to discard history. Compare fine roof edges during a turn and newly revealed hearth stone beside the animated flame. Arm ASR is one possible consumer on Android. [CPU reference](../../src/graphics/TemporalGeometryHistory.h) · [Arm's Vulkan integration](https://github.com/arm/accuracy-super-resolution-generic-library)
+The private Android APK includes a Vulkan temporal upscaler for hardware RT pipeline and ray-query scenes. It combines jittered HDR samples with motion from previous camera and actor poses, rejects incompatible depth history and reduces history on reactive surfaces. Its embedded resolve passed 13 numerical cases on each of two desktop adapters. The next check uses the same physical handset and the same 640×360 to 1280×720 Bellwether track with linear and temporal upscaling. Inspect roof edges, moving residents and newly revealed stone beside the hearth. Compare warm frame timing and thermals. [APK receipt](../evidence/2026-12-03-reconstruction/android.json) · [Benchmark protocol](../AGENT_VALIDATION.md#private-bellwether-benchmark-track)
 
 ## October source
 
@@ -29,7 +29,7 @@ filtering. Environment roughness sampling already uses explicit LOD/trilinear;
 do not describe that existing capability as absent. Filtering alone cannot
 restore missing geometry edges or detail.
 
-## Options to evaluate, not adopted integrations
+## Options considered in October
 
 | Option | Verified support / boundary |
 | --- | --- |
