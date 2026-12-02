@@ -1,0 +1,27 @@
+{
+  "device": "Samsung Galaxy S26 Ultra (SM-S948B)",
+  "apkSha256": "d6c301bd34aadd2d793dd61d3951887ae2bbb0dd14c4809243bc7b996242ad0a",
+  "seedSha256": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+  "overlay": false,
+  "hearth": {
+    "action": "Ordinary Talk to Kit in an isolated copy of the hearth slot",
+    "observedVoiceLineIds": [
+      24,
+      25,
+      26
+    ],
+    "outputRoute": "Built-in speaker (device ID 3)",
+    "mediaVolumeIndex": 4,
+    "mediaVolumeMaximum": 15
+  },
+  "listening": {
+    "witness": "Owner listening report",
+    "question": "Clarity of Kit at the hearth and the Salvager by the mill at the current speaker volume",
+    "answer": "Both clear",
+    "locations": [
+      "hearth",
+      "mill-side river landing"
+    ]
+  },
+  "limits": "The instrumented conversation logged only hearth cues. The mill-side clarity judgement is the owner report. The external microphone capture was inconclusive and is not included."
+}

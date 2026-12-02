@@ -5277,3 +5277,16 @@ The Galaxy S26 Ultra (SM-S948B, Android 17/API 37, Adreno 840) ran the separate 
 Each of two fresh processes provided three completed, presented frames at the first staffed-hearth hold. At 33% scale the grid sampled 465 pixels per frame. The frames recorded 1,818, 1,821 and 1,818 admitted visibility calls respectively in each run. **Zero of the 10,914 calls met the additional rejection.** A single lighting call can issue multiple shadow samples. These observations cover the fixed grid and pose; they leave other locations and settings open. The shipping shader retains its existing path.
 
 The analyzer verifies the ticket, pixel, active shader, room state, completion and presentation serials against the raw records. Extract the witness archive to a fresh directory and pass its `first` and `repeat` subdirectories to `tools/analyze-chapter-route-measurement.py --android-bellwether-hearth-clock` after the opaque observer shader hash in the receipt. The observer was removed. The ordinary private APK and all three pre-existing campaign records retained their hashes. [Package identities and result](evidence/2026-12-02-bellwether-fire-response/receipt.json) · [Route rows and raw samples](evidence/2026-12-02-bellwether-fire-response/hearth-witnesses.zip)
+
+### 2 December 2026 — Short and long Home returns at Bellwether's hearth
+
+The Galaxy S26 Ultra (SM-S948B, Adreno 840) loaded two byte-identical copies of the earned hearth autosave in separate private test slots. Both runs used the same installed ARM64 APK, Shipping/Mobile shaders, the ordinary HUD and a 475 × 980 hardware RT dispatch into a 1440 × 2971 swapchain. The diagnostics overlay was off. The receipt retains the exact APK hash and the native worktree-build identity.
+
+| Time at Home | New surface request to first RT frame | New surface request to confirmed Pause tap | Compiled pipeline pair |
+| --- | ---: | ---: | --- |
+| 3.309 s | 1.698 s | 1.973 s | Reused |
+| 30.368 s | 18.598 s | 18.899 s | Rebuilt |
+
+The app process survived both returns. On the long return the retained device expired after 15.009 s. Rebuilding its two hardware pipelines took 17.393 s. The accepted tap establishes when control was available in each run. The game could have accepted an earlier tap. Both copied saves retained their starting hash. [Exact package, slot and timing evidence](evidence/2026-12-02-bellwether-acceptance/android-home.json)
+
+The owner reported clear speech for both Kit at the hearth and the Salvager near the mill. In the separate instrumented hearth run, ordinary Talk played line IDs 24–26 over the built-in speaker at media volume 4/15. [Handset routing and listening report](evidence/2026-12-02-bellwether-acceptance/android-dialogue.json)

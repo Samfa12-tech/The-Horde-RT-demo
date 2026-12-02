@@ -1,0 +1,8 @@
+ 26578.973 25875 26298 I HordeRtProbeBridge: HORDE_RT_IDLE_DEVICE_RETAIN generation=1 pipeline_pairs=1 timeout_ms=15000
+ 26593.982 25875 26116 I HordeRtProbeBridge: HORDE_RT_IDLE_DEVICE_RELEASE generation=1 reason=expired
+ 26608.754 25875 25875 I HordeRtProbeBridge: HORDE_SURFACE_REQUEST generation=3
+ 26627.336 25875 26116 I HordeRtProbeBridge: HORDE_RT_INIT_STAGE serial=1 generation=3 name=pipeline-bundle attempted=1 success=1 cpu_wall_ms=17393.091
+ 26627.336 25875 26116 I HordeRtProbeBridge: HORDE_RT_INIT_PIPELINE serial=1 generation=3 strategy=opaque-fast backend=1 result=0 attempted=1 cache_null=0 cpu_wall_ms=3408.088
+ 26627.336 25875 26116 I HordeRtProbeBridge: HORDE_RT_INIT_PIPELINE serial=1 generation=3 strategy=generic-dielectric backend=1 result=0 attempted=1 cache_null=0 cpu_wall_ms=13984.034
+ 26627.352 25875 27199 I HordeRtProbeBridge: HORDE_SURFACE_PRESENTED generation=3
+ 26627.653 25875 25875 I VRI[MainActivity]@aae7719: ViewPostIme pointer 0
