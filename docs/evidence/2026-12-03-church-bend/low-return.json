@@ -1,0 +1,56 @@
+{
+  "result": "Accepted and interpreted the recovered road register after a continuous walk from below the writing ledge.",
+  "scope": "One route-aware controlled Windows Release playthrough using the ordinary foreground HUD and input. Timing was adjusted from visible landmarks; exact live player coordinates and unassisted route discovery were not measured.",
+  "runtime": {
+    "executableSha256": "7559023a19697e75b87064c755eef574ff953826dac3286129b0faaa1a1706fc",
+    "townSha256": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "driver": "621.47",
+    "backend": "RayTracingPipeline",
+    "rtPresented": true,
+    "exitCode": 0
+  },
+  "input": "Loaded an isolated copy of the earned schema-22 register once. Replayed the first eight movement groups from the earlier recovery attempt; approached the lower retaining face and looked up at the keeper. Continued using normal walking, mouse look and one interaction, with no reload or repositioning.",
+  "route": [
+    "Reached the lower side and looked up at the keeper and lamp on the raised writing ledge. There was no interaction prompt.",
+    "Walked west away from the face, then stepped diagonally off the steep bank onto the lower meadow. Followed the bank north outside the rail.",
+    "Went farther north to clear the open end, crossed onto the path and followed the inner edge south beside the bell marker.",
+    "Turned east around the marker, moved right to align with the stone ramp, then walked to the keeper and accepted the register prompt."
+  ],
+  "prompt": "LEFT-CLICK / A TO SHOW THE ROAD REGISTER",
+  "keeperDialogue": "Record keeper: We can trace the first two roads. The Court's route is still sealed.",
+  "isolatedSlot": {
+    "before": {
+      "sha256": "ab26e866546f3e28dd8a9d405ea0fd1562d63b574e623d4c0d5a67b1c17f783e",
+      "schema": 22,
+      "checkpoint": 4,
+      "compass": true,
+      "registerRecovered": true,
+      "registerInterpreted": false
+    },
+    "after": {
+      "sha256": "a78d163ed6db6c79a95257b254d32c700ee9cb84e431d28d33a66e845db6e896",
+      "schema": 22,
+      "checkpoint": 4,
+      "compass": true,
+      "registerRecovered": true,
+      "registerInterpreted": true
+    }
+  },
+  "preservation": {
+    "seedUnchanged": true,
+    "ownerSlotsAndSettingsUnchanged": true,
+    "candidateSlotsUnchanged": true
+  },
+  "evidence": {
+    "file": "low-return.jpg",
+    "sha256": "2fb77406d79b2179f7b8a3f9ff59d6fa28dd7fee6dd69c8e63427ba3c3f29671",
+    "originalFrames": {
+      "1. Below the writing ledge": "577d92b49b8c8526b9ab89e3de5bacded0939c78f1316beebdb4913990bb97a4",
+      "2. On the outer bank beside the rail": "a540202bdab0d2f1fd14f732209dcf440bf828f4173c94a7455609f0eee5257b",
+      "3. Inside the rail after rounding the north end": "6c736ab65506fa1094053a6e35db588897c87e2b157dcb3e96cc32dc29afbd34",
+      "4. Register prompt on the ledge": "a604ec7e2456d28a757cfd42c56b40ddab0dc08a0f16efb84a0088f6c0a436e8"
+    },
+    "privateRunLogSha256": "ffbc827100c9b1b994941039e291d1527ecf2e00ebf09a1929ab1c1e3162602c"
+  }
+}
