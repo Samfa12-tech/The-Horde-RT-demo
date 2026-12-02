@@ -72,6 +72,9 @@
     <string name="read_stock_ledger">Read stock ledger</string>
     <string name="finish_reading_fingerpost">Finish reading</string>
     <string name="talk_to_kit">Talk to Kit</string>
+    <string name="talk_to_kit_left">Talk to Kit\n(on left)</string>
+    <string name="talk_to_kit_right">Talk to Kit\n(on right)</string>
+    <string name="talk_to_kit_behind">Talk to Kit\n(behind you)</string>
     <string name="directions">Directions</string>
     <string name="inspect_archive">Inspect archive</string>
     <string name="open_lower_stone">Open lower stone</string>

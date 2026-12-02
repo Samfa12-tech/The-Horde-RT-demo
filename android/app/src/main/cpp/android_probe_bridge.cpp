@@ -1373,8 +1373,10 @@ void PublishSimulationUiState()
     else if ((contextualControls & (1 << 9)) == 0 &&
              simulation.tavernDoorAction != horde::gameplay::bellwether::DoorAction::None)
         contextualControls |= (static_cast<int>(simulation.tavernDoorAction) << 22) | 1;
-    else if ((contextualControls & (1 << 9)) == 0 && simulation.tavernConversationAvailable)
+    else if ((contextualControls & (1 << 9)) == 0 && simulation.tavernConversationAvailable) {
         contextualControls |= (1 << 14) | 1;
+        contextualControls |= static_cast<int>(simulation.HearthKitBearing()) << 25;
+    }
     else if ((contextualControls & (1 << 9)) == 0 && simulation.kitTreasureTalkAvailable) {
         // Optional action 6 shares the interact-label field with the grate and tally.
         contextualControls |= INT32_MIN | (6 << 25) | 1;

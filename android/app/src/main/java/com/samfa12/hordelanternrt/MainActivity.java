@@ -9384,6 +9384,14 @@ public class MainActivity extends Activity {
     static String contextualInteractText(final Context context, final int state) {
         final int label = contextualInteractLabel(state);
         if (label == 0) return "";
+        if (label == R.string.talk_to_kit) {
+            switch ((state >>> 25) & 3) {
+                case 1: return context.getString(R.string.talk_to_kit_left);
+                case 2: return context.getString(R.string.talk_to_kit_right);
+                case 3: return context.getString(R.string.talk_to_kit_behind);
+                default: return context.getString(label);
+            }
+        }
         if (label == R.string.sell_mill_tally)
             return context.getString(label, (state >>> 28) & 7);
         if (label == R.string.fit_lantern_hinge)

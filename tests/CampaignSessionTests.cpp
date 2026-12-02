@@ -309,6 +309,20 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
           keeper->foot[0]==horde::gameplay::bellwether::kKeeperHearth[0] &&
           staffed.Snapshot().tavernConversationAvailable && staffed.Snapshot().chapterDialogue.line==Line::None,
           "restored hearth offers Talk and waits for the player");
+    for (const auto& [yaw, bearing] : std::array{
+        std::pair{-1.40f, sim::SpeakerBearing::Ahead},   // Canonical hearth save
+        std::pair{-2.76f, sim::SpeakerBearing::Right},
+        std::pair{1.74f, sim::SpeakerBearing::Behind},
+        std::pair{0.06f, sim::SpeakerBearing::Left}}) {  // Shelf on the south-door approach
+        talk.yawRadians=yaw;
+        staffed.StepFixed(talk);
+        Check(staffed.Snapshot().tavernConversationAvailable &&
+              staffed.Snapshot().HearthKitBearing()==bearing &&
+              staffed.Snapshot().playerX==complete.position.x &&
+              staffed.Snapshot().playerZ==complete.position.z &&
+              staffed.Snapshot().chapterDialogue.line==Line::None,
+              "the hearth prompt locates seated Kit without consuming Talk or moving the player");
+    }
     ++talk.commands.interact;staffed.StepFixed(talk);
     Check(!staffed.Snapshot().tavernConversationAvailable && staffed.Snapshot().chapterDialogue.line==Line::TavernIntroduce,
           "normal fixed-step Interact starts Kit's introduction");

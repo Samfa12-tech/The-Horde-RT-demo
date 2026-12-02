@@ -1,0 +1,75 @@
+{
+  "platform": "Windows Debug, ordinary campaign menu and HUD with five admitted residents and 26 voice takes",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "backend": "RayTracingPipeline",
+  "inputAndOutput": [
+    1232,
+    803
+  ],
+  "baseline": "receipt.json",
+  "baselineExecutableSha256": "51e58c435387fa679627edc660eee918c3366c124ba98a2039cae1dc82961af7",
+  "candidateExecutableSha256": "800fc2d75fbade000218c1cac6c137d7cf52d39c48084f3a4972d2f763b76b1d",
+  "copiedSlots": {
+    "slot-1-auto.hrd": "c3dc0611b9d2e15f728f979f5df6a7386ed8b63ec665ef65893e82c2b257ffab",
+    "slot-2-auto.hrd": "0e7c958c2b2f455c4703e514b86d0092d8fef36d8abb258246a4244ed30016a9",
+    "slot-3-auto.hrd": "3e4d905251c900fed6c79c595e36c1d0c9dd975a507c03abd2386387a60b7ef3"
+  },
+  "comparedViews": [
+    {
+      "pose": "chair",
+      "yaw": -1.399999976158142,
+      "before": "LEFT-CLICK / A TO TALK TO KIT",
+      "after": "LEFT-CLICK / A TO TALK TO KIT",
+      "diffBoundsXYXY": null,
+      "differentPixels": 0,
+      "candidatePngSha256": "7fc990ac70f559a26d3a190f4485058c3eeef0c82ae6c2d8abd313b1b48f9b59"
+    },
+    {
+      "pose": "shelf",
+      "yaw": 0.06,
+      "before": "LEFT-CLICK / A TO TALK TO KIT",
+      "after": "LEFT-CLICK / A TO TALK TO KIT (ON YOUR LEFT)",
+      "diffBoundsXYXY": [
+        412,
+        701,
+        820,
+        716
+      ],
+      "differentPixels": 3153,
+      "candidatePngSha256": "3638d02007ca8cdbab468ebe599174090c6cf8ee6e5bf455297d6f320ac521be"
+    },
+    {
+      "pose": "other-side",
+      "yaw": -2.76,
+      "before": "LEFT-CLICK / A TO TALK TO KIT",
+      "after": "LEFT-CLICK / A TO TALK TO KIT (ON YOUR RIGHT)",
+      "diffBoundsXYXY": [
+        404,
+        701,
+        827,
+        716
+      ],
+      "differentPixels": 3203,
+      "candidatePngSha256": "14737b03f7336d8faf8eda9ef9d1197adb15fbd5c573ceb8f1b085a47bf35668"
+    }
+  ],
+  "lookAtSpeaker": "LEFT-CLICK / A TO TALK TO KIT",
+  "lookAwayAgain": "LEFT-CLICK / A TO TALK TO KIT (ON YOUR RIGHT)",
+  "talkWhileLookingAway": "chapter voice admission: line=24 generation=5 accepted=1 left=0.012304 right=0.792351 voiceGain=1.000000",
+  "ownerSlotsUnchanged": true,
+  "seedUnchanged": true,
+  "exitCode": 0,
+  "sharedCampaignFixture": {
+    "checks": 192,
+    "failures": 0,
+    "actions": "Ahead, left, right, behind and fixed-step Interact while looking at the shelf."
+  },
+  "androidHost": {
+    "gradleTestSuite": "com.samfa12.hordelanternrt.ContextualControlsLayoutTest",
+    "testCount": 17,
+    "failures": 0,
+    "gradleBuild": "externalNativeBuildDebug -Pandroid.injected.build.abi=arm64-v8a",
+    "nativeLibrarySha256": "0cf345bb551d4791fac793776f3c57ed8d11c8c89a5b1d0bb1adecf717359fbe",
+    "limits": "Host layout and input tests and a native ARM64 compile. Physical touch, turning and legibility need the handset."
+  }
+}

@@ -3893,8 +3893,16 @@ void UpdateChestPrompt(VulkanSurfaceContext& context)
                     if (snapshot.openLocalReading != LocalReading::None) text = "LEFT-CLICK / A TO FINISH READING";
                     else text = snapshot.localReadingTarget == LocalReading::HouseBStockLedger
                         ? "LEFT-CLICK / A TO READ THE STOCK LEDGER" : "LEFT-CLICK / A TO READ THE FINGERPOST";
+                } else if (snapshot.tavernDirectionsAvailable) {
+                    text = "LEFT-CLICK / A FOR DIRECTIONS";
                 } else {
-                    text = snapshot.tavernDirectionsAvailable ? "LEFT-CLICK / A FOR DIRECTIONS" : "LEFT-CLICK / A TO TALK TO KIT";
+                    using horde::gameplay::simulation::SpeakerBearing;
+                    switch (snapshot.HearthKitBearing()) {
+                    case SpeakerBearing::Ahead:  text = "LEFT-CLICK / A TO TALK TO KIT"; break;
+                    case SpeakerBearing::Left:   text = "LEFT-CLICK / A TO TALK TO KIT (ON YOUR LEFT)"; break;
+                    case SpeakerBearing::Right:  text = "LEFT-CLICK / A TO TALK TO KIT (ON YOUR RIGHT)"; break;
+                    case SpeakerBearing::Behind: text = "LEFT-CLICK / A TO TALK TO KIT (BEHIND YOU)"; break;
+                    }
                 }
                 break;
             }
