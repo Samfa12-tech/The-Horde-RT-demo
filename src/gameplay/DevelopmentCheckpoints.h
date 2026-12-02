@@ -34,7 +34,8 @@ enum class DevelopmentRewardPose : std::uint8_t
 
 enum class BellwetherBranchView : std::uint8_t {
     None, Church, Archive, ArchiveOpen, RegisterRecovered, RegisterHandoff, KitIntroduction,
-    MillYard, RiverLanding, RigLeakTrial, MillArtificer, MillDriveTested, SalvagerShore, RelicDealerVisit
+    MillYard, RiverLanding, RigLeakTrial, MillArtificer, MillDriveTested, SalvagerShore, RelicDealerVisit,
+    ChurchBendLower, ChurchBendTrail
 };
 
 struct DevelopmentCheckpoint
@@ -98,7 +99,7 @@ inline constexpr bool DevelopmentCheckpointRequiresAuthoredChapter(
         checkpoint.bellwetherStations!=0 || checkpoint.bellwetherStaffedView!=BellwetherStaffedView::None;
 }
 
-inline constexpr std::array<DevelopmentCheckpoint, 155u> kDevelopmentCheckpoints{{
+inline constexpr std::array<DevelopmentCheckpoint, 157u> kDevelopmentCheckpoints{{
     {.id=234,.name="attack-ring-yellow-windup",.baseShowcaseCheckpointId=12,
      .cameraX=-3.4f,.cameraZ=-15.2f,.yaw=-1.57079632679f,.pitch=-.05f,.combatFeedbackCapture=1u},
     {.id=235,.name="attack-ring-yellow-contact",.baseShowcaseCheckpointId=12,
@@ -333,6 +334,14 @@ inline constexpr std::array<DevelopmentCheckpoint, 155u> kDevelopmentCheckpoints
      .yaw=-1.57f,.pitch=-.24f,.stagesRescueExterior=true,.exteriorRouteStation=7u,
      .keeperDeathFixedTicks=240u,.bellwetherStations=traversal::kBellwetherChurchJunction+1,
      .bellwetherBranchView=BellwetherBranchView::Church},
+    {.id=360,.name="bellwether-church-bend-lower",.baseShowcaseCheckpointId=11,
+     .cameraX=67.1f,.cameraZ=80.6f,.yaw=.16f,.pitch=.08f,.stagesRescueExterior=true,.exteriorRouteStation=7u,
+     .keeperDeathFixedTicks=240u,.bellwetherStations=traversal::kBellwetherChurchJunction+1,
+     .bellwetherBranchView=BellwetherBranchView::ChurchBendLower},
+    {.id=361,.name="bellwether-church-bend-trail",.baseShowcaseCheckpointId=11,
+     .cameraX=63.0f,.cameraZ=68.7f,.yaw=2.50f,.pitch=-.15f,.stagesRescueExterior=true,.exteriorRouteStation=7u,
+     .keeperDeathFixedTicks=240u,.bellwetherStations=traversal::kBellwetherChurchJunction+1,
+     .bellwetherBranchView=BellwetherBranchView::ChurchBendTrail},
     {.id=341,.name="bellwether-mill-yard",.baseShowcaseCheckpointId=11,
      .cameraX=traversal::kBellwetherMillYardView.x,.cameraZ=traversal::kBellwetherMillYardView.z,
      .yaw=1.76f,.pitch=-.21f,.stagesRescueExterior=true,.exteriorRouteStation=7u,

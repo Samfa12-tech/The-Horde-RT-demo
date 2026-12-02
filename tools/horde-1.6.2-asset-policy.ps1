@@ -44,8 +44,8 @@ function Get-Horde162AssetSpecification {
         [pscustomobject]@{ Path='models/world/runtime/forest-road-clue-v1/horde-road-kerb.glb'; Bytes=2596; Sha256='7bf6a0bafb61d0c32c25ca8f7e730db5d17a72582b1d12097a381be2d29632bc'; Platform='Both'; Kind='Glb' },
         [pscustomobject]@{ Path='models/world/runtime/forest-road-clue-v1/horde-road-waystone.glb'; Bytes=6252; Sha256='7229e9920b0d5892a5f480722fa894a16a667c86059d29967d2a031e3f6edb1b'; Platform='Both'; Kind='Glb' },
         # The house frontages authoring receipt pins the integrated town.
-        [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/asset.manifest.json'; Bytes=710; Sha256='551f4c3e8a13884ae60997ab2322c50fd41593a3bdcdc57a9a5e1698484772ed'; Platform='Both'; Kind='Json' },
-        [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb'; Bytes=6347636; Sha256='430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b'; Platform='Both'; Kind='Glb' },
+        [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/asset.manifest.json'; Bytes=710; Sha256='abc87a0f32ce4ed0199c0610f9bf1249c74c30c00da57e79347916d4c038e0d7'; Platform='Both'; Kind='Json' },
+        [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb'; Bytes=6424128; Sha256='1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf'; Platform='Both'; Kind='Glb' },
         [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/stock-heads.manifest.json'; Bytes=669; Sha256='a1fcc25fbf9c5821c22eb9da2559eb93018d0e5aba6c25b8b1055459c979234f'; Platform='Both'; Kind='Json' },
         [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/stock-heads.glb'; Bytes=62920; Sha256='529841e0f8e4e065a8dc20c69aa4f06d172a6df8e8cbc2b514935eb6dba9af09'; Platform='Both'; Kind='Glb' },
         [pscustomobject]@{ Path='models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json'; Bytes=661; Sha256='053a136c1c0f0ec97056fdc9c1ba7985a3a5ed35d6af0c9209e54f0505f7974c'; Platform='Both'; Kind='Json' },

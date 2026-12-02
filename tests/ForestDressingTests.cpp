@@ -9,7 +9,7 @@
 #include "gameplay/simulation/ForestTreePlacementContract.h"
 #include "scene/ForestDressing.h"
 #include "scene/ForestSurroundings.h"
-#include "../assets/models/world/source/forest-surroundings-v1/native-layout.generated.h"
+#include "ForestSurroundingsTestContract.h"
 #include "../assets/models/world/source/bellwether-woodland-v1/placements.h"
 #include "../assets/models/world/source/bellwether-tavern-v1/staging.generated.h"
 #include "scene/CorridorRegionalWaterClosure.h"
@@ -3355,7 +3355,8 @@ void TestFullSurroundings(bool benchmarkOnly=false)
     Check(r.extraTrees==416 && r.addedTreeTriangles==190784 && r.boundarySectionsContained && r.boundaryContained && r.arrivalPortalRuns==0 &&
           r.fenceRuns+r.naturalBankRuns+r.rockRuns==surroundings_layout::edges.size() && r.openWoodlandRuns==0 && r.terminalFencePosts>0 && r.fenceTriangles==r.fenceRuns*48+r.terminalFencePosts*12 && r.boundaryCollisionTriangles==r.fenceRuns*20+r.terminalFencePosts*8+r.rockTriangles,
           "full study owns exact additional trees and closed rendered boundary and temporary endpoint after mapped arrival approach");
-    Check(r.treeContactTriangles==10648 && r.understoryClumps==120 && r.understoryTriangles==70560 &&
+    Check(r.treeContactTriangles==horde::tests::kForestSurroundingsTreeContactTriangles &&
+          r.understoryClumps==120 && r.understoryTriangles==70560 &&
           r.bellwetherBackdropTrees==0 && r.bellwetherUnderstoryClumps==0,
           "the closed forest study keeps its real lower tree contact and original roster");
     Check(owner.materials.size()==baseline.materials.size() && owner.primitives.size()==baseline.primitives.size() &&

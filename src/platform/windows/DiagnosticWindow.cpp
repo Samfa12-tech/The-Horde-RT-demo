@@ -1640,7 +1640,9 @@ CaptureLaunchOptions ParseCaptureLaunchOptions()
         (residentCheckpoint->bellwetherStaffedView != horde::gameplay::BellwetherStaffedView::None ||
          returnToKit || options.artificerCapture || options.salvagerCapture || options.relicDealerCapture);
     options.recordKeeperCapture = returnToKit || (residentCheckpoint &&
-        residentCheckpoint->bellwetherBranchView == horde::gameplay::BellwetherBranchView::RegisterHandoff);
+        (residentCheckpoint->bellwetherBranchView == horde::gameplay::BellwetherBranchView::RegisterHandoff ||
+         residentCheckpoint->bellwetherBranchView == horde::gameplay::BellwetherBranchView::ChurchBendLower ||
+         residentCheckpoint->bellwetherBranchView == horde::gameplay::BellwetherBranchView::ChurchBendTrail));
     if (options.error.empty() && (options.staffedTavernCapture || options.recordKeeperCapture || !options.chapterResidentFixture.empty()) &&
         ((options.chapterResidentFixture.empty() && !options.measureBellwetherResidentRoundTrip) ||
          !options.requested || !options.captureHidden ||

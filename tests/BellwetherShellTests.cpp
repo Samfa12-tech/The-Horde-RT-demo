@@ -309,6 +309,19 @@ int main(int argc,char** argv) {
               support->TriangleCount()==originalTerrain->TriangleCount()+kBellwetherGroundTriangles,
             "render contact preserves the authored distinction between solids and walkable surfaces");
         {
+            constexpr float radius=horde::gameplay::kPlayerCollisionRadius;
+            constexpr std::array<std::array<float,5>,4> spans{{
+                {61.70f,71.11f,1.f,0.f,-2.13f}, {62.15f,73.63f,1.f,0.f,-2.66f},
+                {63.38f,76.00f,.7f,-.7f,-3.01f}, {65.70f,77.f,0.f,1.f,-2.76f}}};
+            for(const auto& [x,z,dx,dz,y]:spans) {
+                check(!support->NonWalkableVolumeClear(x-dx*.5f,z-dz*.5f,x+dx*.5f,z+dz*.5f,
+                          y-.08f,y+.08f,radius) &&
+                      !support->NonWalkableVolumeClear(x+dx*.5f,z+dz*.5f,x-dx*.5f,z-dz*.5f,
+                          y-.08f,y+.08f,radius),
+                      "authored church return rail faces obstruct crossing each span in both directions");
+            }
+        }
+        {
             using namespace horde::gameplay::traversal;
             constexpr float radius=horde::gameplay::kPlayerCollisionRadius;
             for(std::size_t station=0;station<kHouseBStations.size();++station) {

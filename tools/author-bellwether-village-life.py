@@ -17,7 +17,8 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 town = runpy.run_path(str(HERE / "author-bellwether-mill-works.py"))
-mesh = runpy.run_path(str(HERE / "author-bellwether-mill-crossing.py"))["mesh"]
+crossing = runpy.run_path(str(HERE / "author-bellwether-mill-crossing.py"))
+mesh = crossing["mesh"]
 export = runpy.run_path(str(HERE / "author-bellwether-working-square.py"))["export"]
 SOURCE = Path("assets/models/world/source/bellwether-village-life-v1")
 GARDEN_HASH = "f55c859abd1d8a7c86028ae98f8534873d371ebc011a679bae963b8244beeae3"
@@ -103,6 +104,68 @@ def household(layout, ground, floor):
     top=[(x-1.00+i*.48,y+2.05-.07*math.sin(i*math.pi/3),z+.52) for i in range(4)]
     bottom=[(px+.025*i,py-(1.22-.46*(i==3)),pz+.07+.055*(i%2)) for i,(px,py,pz) in enumerate(top)]
     parts.append(drape("Supply stall flax windbreak",top,bottom,linen))
+    return parts
+
+
+def church_bend(posts, ground):
+    """Frame the outside of the return with the river footway's oak rail profile."""
+    oak = finish("HordeTavernTimber", (.27, .16, .085))
+    stone = finish("HordeTownStone", (.35, .30, .22))
+    flax = finish("HordePrivyLinen", (.70, .64, .47))
+    iron = finish("HordeHearthChar", (.068, .054, .043))
+    edge = [(x, lane_y, z) for x, z, lane_y in posts]
+    parts = crossing["rail"]("Church return oak rail", edge, oak,
+                             omit_posts={(x, z) for x, _, z in edge})
+
+    marker_post = 3
+    for index, (x, y, z) in enumerate(edge):
+        name = f"Church return pier {index + 1}"
+        sole = ground(x, z) - .18
+        stone_top = y + .78 if index in (0, len(edge) - 1) else y - .06
+        parts.append(town["block"](name + " limestone base", x-.19, x+.19, z-.18, z+.18,
+                                   sole, stone_top, stone, .048))
+        if index in (0, len(edge) - 1):
+            parts.append(town["block"](name + " dressed cap", x-.218, x+.218, z-.205, z+.205,
+                                       stone_top-.025, y+1.06, stone, .059))
+        else:
+            top = y + (2.35 if index == marker_post else 1.07)
+            parts.append(town["block"](name + " oak upright", x-.123, x+.123, z-.12, z+.12,
+                                       stone_top-.06, top, oak, .032))
+
+    for start, end in zip(edge, edge[1:]):
+        for a, b in ((start, end), (end, start)):
+            join = Vector(a).lerp(Vector(b), .067)
+            join.y += .85
+            offset = Vector((b[2]-a[2], 0, a[0]-b[0])).normalized() * .079
+            parts.append(beam("Church return drawbore oak peg", join-offset, join+offset,
+                              .032, .029, oak, 6))
+
+    x, lane_y, z = edge[marker_post]
+    centre = Vector((x, lane_y + 1.87, z))
+    across = Vector((.67, 0, -.74)).normalized()
+    normal = Vector((-across.z, 0, across.x))
+
+    def panel(name, outline, near, far, material):
+        corners = len(outline)
+        vertices = [tuple(centre + u*across + Vector((0, v, 0)) + depth*normal)
+                    for depth in (near, far) for u, v in outline]
+        faces = [tuple(reversed(range(corners))), tuple(range(corners, 2*corners))]
+        faces.extend((i, (i+1)%corners, (i+1)%corners+corners, i+corners)
+                     for i in range(corners))
+        parts.append(mesh(name, vertices, faces, material))
+
+    panel("Church bell waymarker oak shield", [(-.42,-.35), (.40,-.35), (.44,-.28),
+          (.43,.28), (.0,.50), (-.43,.28), (-.44,-.28)], -.15, .15, oak)
+    panel("Church bell waymarker weather hood", [(-.49,.26), (0,.53), (.49,.26),
+          (.46,.19), (0,.43), (-.46,.19)], -.205, .205, oak)
+    for side, face in ((-1, "west approach"), (1, "writing ledge")):
+        panel(f"Church bell waymarker {face} flax", [(-.37,-.30), (.35,-.30),
+              (.38,-.25), (.37,.23), (.0,.38), (-.37,.23)], side*.146, side*.177, flax)
+        panel(f"Church bell waymarker {face} bell", [(-.23,-.15), (.23,-.15), (.16,-.07),
+              (.128,.084), (.07,.155), (-.07,.155), (-.128,.084), (-.16,-.07)],
+              side*.173, side*.198, iron)
+        panel(f"Church bell waymarker {face} clapper", [(-.054,-.115), (.054,-.115),
+              (.057,-.203), (0,-.235), (-.057,-.203)], side*.173, side*.198, iron)
     return parts
 
 
@@ -301,14 +364,16 @@ def main(root,baseline,graded,output):
     b04=next(b for b in survey["buildings"] if b["id"]=="B04")
     goods=runpy.run_path(str(HERE/"author-bellwether-market-work.py"))["author"](root,ground)
     house=household(layout,ground,b04["actualFloorY"])
+    church=church_bend(layout["churchReturnRail"],ground)
     trees,plants=beds_and_trees(layout,ground)
     plants.append(roadside_grasses(root,ground))
     facades=runpy.run_path(str(HERE/"author-bellwether-house-wall-variation.py"))["author"](root,ground)
-    solids=goods+house+trees+facades
+    solids=goods+house+trees+facades+church
     normalise(solids)
     def faces(parts):
         return sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in parts)
-    groups={n:faces(v) for n,v in (("marketAndDelivery",goods),("houses",house),("wallPanels",facades),("treeWood",trees),("softPlanting",plants))}
+    groups={n:faces(v) for n,v in (("marketAndDelivery",goods),("houses",house),("wallPanels",facades),
+                                  ("treeWood",trees),("churchReturnRail",church),("softPlanting",plants))}
     output.mkdir(parents=True)
     master=output/"village-life.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(master),compress=True)
@@ -319,7 +384,7 @@ def main(root,baseline,graded,output):
     added,_,_=town["join_town"](graded/geometry.name,hard,geometry)
     garden=output/"garden-crops.glb"
     foliage,_,_=town["join_town"](baseline/garden.name,soft,garden,node_name="BellwetherGardenCrops")
-    if added!=sum(groups[k] for k in ("marketAndDelivery","houses","wallPanels","treeWood")) or foliage!=groups["softPlanting"]:
+    if added!=sum(groups[k] for k in ("marketAndDelivery","houses","wallPanels","treeWood","churchReturnRail")) or foliage!=groups["softPlanting"]:
         raise ValueError("Exported face count differs from the editable components")
     solid_spec=manifest(graded/"asset.manifest.json",output/"asset.manifest.json",geometry)
     plant_spec=manifest(baseline/"garden-crops.manifest.json",output/"garden-crops.manifest.json",garden)
@@ -328,7 +393,7 @@ def main(root,baseline,graded,output):
                       f"inline constexpr std::size_t kVillageLifeSolidTriangles={added};\n"
                       f"inline constexpr std::size_t kVillageLifePlantTriangles={foliage};\n}}\n",encoding="utf8",newline="\n")
     outputs=[master,header,geometry,garden,output/"asset.manifest.json",output/"garden-crops.manifest.json"]
-    dependencies=[Path(__file__),HERE/"author-bellwether-market-work.py",root/SOURCE/"layout.json",
+    dependencies=[Path(__file__),HERE/"author-bellwether-mill-crossing.py",HERE/"author-bellwether-market-work.py",root/SOURCE/"layout.json",
                   root/"assets/models/world/source/bellwether-market-work-v1/layout.json",
                   HERE/"author-bellwether-house-wall-variation.py",
                   root/"assets/models/world/source/bellwether-house-wall-variation-v1/layout.json",

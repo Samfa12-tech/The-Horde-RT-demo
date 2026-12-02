@@ -281,6 +281,7 @@ int main(int argc,char** argv) {
         Check(registerObjective==PauseObjective::BellwetherRegister &&
               registerDirections.find("Show the register to the record keeper at the northern church")!=std::string::npos &&
               registerDirections.find("west side of the church")!=std::string::npos &&
+              registerDirections.find("At the bell sign, follow the rail")!=std::string::npos &&
               registerDirections.find("southwest corner")!=std::string::npos &&
               registerDirections.find("lamp above the writing ledge at the south door")!=std::string::npos,
               "recovered-register directions trace the mapped church-side return to its physical service landmark");

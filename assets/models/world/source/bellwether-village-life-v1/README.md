@@ -4,6 +4,8 @@ The north frontage of the provisions house has a sheltered sorting board and spl
 
 Three separately shaped trees mark the kitchen croft, common and mill bank. Twenty-four planted strips mark parcel edges and working plots, including three short brassica rows and a return hedge at the west kitchen plot. The garden has broad, low greens, the working yards have broken banks of dock and hedge plants, and taller narrow rushes mark the approach to water. These soft plants use folded, opaque geometry in the existing alder material. Short grasses reclaim irregular patches at the shoulders of five lanes and parts of their centres, where cart wheels pass on either side. Tree trunks, wash poles, counters and the cart enter ordinary solid contact.
 
+At the church’s southwest return, a pegged oak rail and chamfered limestone end piers follow the outside of the bend. A peaked oak waymarker carries a dark bell on pale flax on both faces, angled toward the west-flank approach and the writing ledge. The posts are seated into the lower ground, and their tops follow the grade of the upper footway. The rail uses the existing town stone, oak, flax and dark iron finishes.
+
 ## Visual references
 
 The topographic survey sets the ground, buildings, access and drainage. The owner's *Moonlit Village Hub Map* supplies the visual direction for a road framed by households, a working square around the well and a recognisable tavern. [Terrain](../../../../../docs/references/horde-1.7/d37f1638/docs/design/world/connected/02a-bellwether-terrain-1-8.webp) · [Land use and sightlines](../../../../../docs/references/horde-1.7/d37f1638/docs/design/world/connected/02b-bellwether-use-1-8.webp)

@@ -10,6 +10,7 @@
 #include "scene/FlaskRestBasins.h"
 #include "scene/assets/StaticPrimitiveGrouping.h"
 #include "scene/ForestSurroundings.h"
+#include "ForestSurroundingsTestContract.h"
 #include "vulkan/raytracing/RtWorldMaterialPalette.h"
 #include "vulkan/raytracing/RtStaticTextureSelection.h"
 #include "vulkan/raytracing/RtIndexedActorGeometry.h"
@@ -1769,7 +1770,11 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kBellwetherGraveyardGroundTriangles;
         constexpr auto smithTriangles=horde::gameplay::bellwether::kBellwetherSmithSolidTriangles+
             horde::gameplay::bellwether::kBellwetherSmithGroundTriangles;
-        constexpr auto expectedSupportTriangles=143304u+churchyardTriangles+smithTriangles+
+        constexpr auto woodlandTreeContactTriangles=horde::tests::kForestSurroundingsTreeContactTriangles+
+            horde::scene::bellwether_woodland::kTreeContactTriangles;
+        constexpr std::size_t baseSupportExcludingWoodlandTrees=132656u;
+        constexpr auto expectedSupportTriangles=baseSupportExcludingWoodlandTrees+woodlandTreeContactTriangles+
+            churchyardTriangles+smithTriangles+
             horde::gameplay::bellwether::kBellwetherGrateSolidTriangles+
             horde::gameplay::bellwether::kMillTallySolidTriangles+
             horde::gameplay::bellwether::kBellwetherStockSolidTriangles+
@@ -1799,8 +1804,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kHouseFrontageSolidTriangles+
             horde::gameplay::bellwether::kMarketStallsSolidTriangles+
             horde::gameplay::bellwether::kTavernFrontageSolidTriangles+
-            horde::gameplay::bellwether::kVillageLifeSolidTriangles+
-            horde::scene::bellwether_woodland::kTreeContactTriangles;
+            horde::gameplay::bellwether::kVillageLifeSolidTriangles;
         const bool supportFits=support && supportTriangles==expectedSupportTriangles &&
             support->NonWalkableTriangleCount()+horde::scene::kFlaskRestBasinsContactTriangles<=
                 support->NonWalkableCapacity(support->TriangleCount()+support->StepTriangleCount());
@@ -1811,6 +1815,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             << " capacity=" << support->NonWalkableCapacity(support->TriangleCount()+support->StepTriangleCount())
             << " ground=" << support->TriangleCount() << " step=" << support->StepTriangleCount() << '\n';
         bool ok = supportFits && woodland && woodland->report.extraTrees==416u &&
+                  woodland->report.treeContactTriangles==woodlandTreeContactTriangles &&
                   woodland->report.bellwetherBackdropTrees==horde::scene::bellwether_woodland::kBellwetherCopses.size() &&
                   woodland->report.bellwetherUnderstoryClumps==horde::scene::bellwether_woodland::kSouthUnderstory.size() &&
                   woodland->report.addedIndices==woodlandIndices &&

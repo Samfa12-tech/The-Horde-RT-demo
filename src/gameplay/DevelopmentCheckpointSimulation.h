@@ -206,12 +206,16 @@ inline bool StageDevelopmentCheckpointSimulation(
         const bool riverLanding=rigTrial || checkpoint.bellwetherBranchView==BellwetherBranchView::RiverLanding;
         const bool salvager=checkpoint.bellwetherBranchView==BellwetherBranchView::SalvagerShore;
         const bool dealer=checkpoint.bellwetherBranchView==BellwetherBranchView::RelicDealerVisit;
+        const bool bendLower=checkpoint.bellwetherBranchView==BellwetherBranchView::ChurchBendLower;
+        const bool bendTrail=checkpoint.bellwetherBranchView==BellwetherBranchView::ChurchBendTrail;
+        const bool bend=bendLower || bendTrail;
         const bool east=millYard || riverLanding || salvager;
         const auto junction=east?traversal::kBellwetherMillJunction:
             dealer?traversal::kBellwetherWestJunction:traversal::kBellwetherChurchJunction;
         const bool returnsToKit=checkpoint.bellwetherBranchView==BellwetherBranchView::KitIntroduction;
         const bool handoff=checkpoint.bellwetherBranchView==BellwetherBranchView::RegisterHandoff || returnsToKit;
-        if(handoff && !gameSimulation.IsBellwetherResidentReady(traversal::kRecordKeeperResident))return finalize(false);
+        if((handoff || bend) && !gameSimulation.IsBellwetherResidentReady(traversal::kRecordKeeperResident))
+            return finalize(false);
         if(artificer && (gameSimulation.config_.bellwetherSpecialist!=Specialist::Artificer ||
                !gameSimulation.config_.bellwetherTavernKeeperAdmitted))return finalize(false);
         if(salvager && (gameSimulation.config_.bellwetherSpecialist!=Specialist::Salvager ||
@@ -314,7 +318,20 @@ inline bool StageDevelopmentCheckpointSimulation(
         } else {
             for(const auto& station:traversal::kBellwetherNorthApproach)
                 if(!walkStation(station))return finalize(false);
-            if(checkpoint.bellwetherBranchView==BellwetherBranchView::Church) {
+            if(bend) {
+                // Import the exact comparison pose. The lower shelf is a
+                // grounded witness outside the authored walking centreline.
+                input.moveForward=0;input.runHeld=false;
+                input.hasAuthoritativePlayerPose=true;
+                input.authoritativePlayerX=checkpoint.cameraX;
+                input.authoritativePlayerZ=checkpoint.cameraZ;
+                input.yawRadians=checkpoint.yaw;
+                input.pitchRadians=checkpoint.pitch;
+                stepFixed(input,0.f,state.inputPublicationSequence+1);
+                input.hasAuthoritativePlayerPose=false;
+                if(!state.playerGrounded || !gameSimulation.BodyHeightClear(
+                        gameSimulation.posture_.Height())) return finalize(false);
+            } else if(checkpoint.bellwetherBranchView==BellwetherBranchView::Church) {
                 for(const auto& station:traversal::kBellwetherChurchApproach)
                     if(!walkStation(station))return finalize(false);
             } else {
@@ -326,14 +343,15 @@ inline bool StageDevelopmentCheckpointSimulation(
         input.yawRadians=handoff?0.f:checkpoint.yaw;
         input.pitchRadians=handoff?-.12f:checkpoint.pitch;
         for(unsigned tick=0;tick<120;++tick)advance();
-        if(east || dealer || checkpoint.bellwetherBranchView==BellwetherBranchView::Church)
+        if(east || dealer || bend || checkpoint.bellwetherBranchView==BellwetherBranchView::Church)
             return finalize(state.playerGrounded &&
                 state.chapterCompanion.bellwetherArrival==dialogue::BellwetherArrivalStage::Seated &&
                 (!artificer || (state.artificer && state.tavernKeeper && !state.recordKeeper)) &&
                 (!salvager || (state.salvager && state.tavernKeeper && !state.recordKeeper && !state.artificer &&
                     state.salvagerAction==SalvagerAction::StartPractice)) &&
                 (!dealer || (state.relicDealer && state.tavernKeeper && state.relicDealerTradeAvailable)) &&
-                (!(east || dealer) || std::hypot(state.playerX-checkpoint.cameraX,state.playerZ-checkpoint.cameraZ)<.02f));
+                (!bend || state.recordKeeper.has_value()) &&
+                (!(east || dealer || bend) || std::hypot(state.playerX-checkpoint.cameraX,state.playerZ-checkpoint.cameraZ)<.02f));
         if(state.waysideArchiveAction!=ArchiveAction::Inspect)return finalize(false);
         if(checkpoint.bellwetherBranchView==BellwetherBranchView::Archive)return finalize(true);
         // Stage through the same handlers without consuming sequence numbers
