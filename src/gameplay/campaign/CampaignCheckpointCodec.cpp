@@ -10,10 +10,12 @@ namespace {
 static_assert(sizeof(float)==4 && std::numeric_limits<float>::is_iec559);
 constexpr std::array<std::byte,8> kMagic{std::byte{'H'},std::byte{'R'},std::byte{'D'},
     std::byte{'C'},std::byte{'P'},std::byte{'K'},std::byte{'T'},std::byte{0}};
-constexpr std::uint32_t kFormat=1;
+constexpr std::uint32_t kLegacyFormat=1,kSequencedFormat=2;
 constexpr std::size_t kHeaderBytes=20;
+constexpr std::uint32_t kSequenceBytes=8;
 constexpr std::array<std::uint32_t,kKitCompassSchema> kPayloadBytesBySchema{142,143,148,157,165,166,167,168,169,170,171,172,177,178,179,180,181,182,183,184,185,186};
-static_assert(kHeaderBytes+kPayloadBytesBySchema.back()<=kMaxFileBytes);
+static_assert(kVersionPrefixBytes==kHeaderBytes+8);
+static_assert(kHeaderBytes+kPayloadBytesBySchema.back()+kSequenceBytes<=kMaxFileBytes);
 constexpr std::uint32_t PayloadBytes(std::uint32_t schema) {
     return kPayloadBytesBySchema[schema-1];
 }
@@ -28,6 +30,10 @@ std::uint32_t Crc32(std::span<const std::byte> bytes) {
 void U32(std::vector<std::byte>& bytes,std::uint32_t value) {
     for(unsigned i=0;i<4;++i) bytes.push_back(static_cast<std::byte>((value>>(8*i))&255u));
 }
+void U64(std::vector<std::byte>& bytes,std::uint64_t value) {
+    U32(bytes,static_cast<std::uint32_t>(value));
+    U32(bytes,static_cast<std::uint32_t>(value>>32));
+}
 void Float(std::vector<std::byte>& bytes,float value) {U32(bytes,std::bit_cast<std::uint32_t>(value));}
 void Bool(std::vector<std::byte>& bytes,bool value) {bytes.push_back(value?std::byte{1}:std::byte{0});}
 class Reader {
@@ -37,6 +43,10 @@ public:
         std::uint32_t value=0;
         for(unsigned i=0;i<4;++i) value|=std::to_integer<std::uint32_t>(bytes_[offset_++])<<(8*i);
         return value;
+    }
+    std::uint64_t U64() {
+        const auto low=U32();
+        return low|(static_cast<std::uint64_t>(U32())<<32);
     }
     float Float() {return std::bit_cast<float>(U32());}
     unsigned Byte() {return std::to_integer<unsigned>(bytes_[offset_++]);}
@@ -55,11 +65,21 @@ Error VersionError(const Checkpoint& c) {
     return Error::None;
 }
 }
+Error OversizedVersionError(std::span<const std::byte> prefix) {
+    if(prefix.size()<kVersionPrefixBytes || !std::equal(kMagic.begin(),kMagic.end(),prefix.begin())) return Error::TooLarge;
+    Reader header(prefix.subspan(kMagic.size()));
+    const auto format=header.U32();
+    if(format!=kLegacyFormat && format!=kSequencedFormat) return Error::UnsupportedFormat;
+    Reader payload(prefix.subspan(kHeaderBytes));
+    Checkpoint c;c.schema=payload.U32();c.contentRevision=payload.U32();
+    const auto version=VersionError(c);
+    return version==Error::None?Error::TooLarge:version;
+}
 bool Encode(const Checkpoint& c,std::vector<std::byte>& out,Error& error) {
     error=VersionError(c);
     if(error!=Error::None) return false;
     if(!Validate(c)) {error=Error::InvalidCheckpoint;return false;}
-    const auto payloadBytes=PayloadBytes(c.schema);
+    const auto payloadBytes=PayloadBytes(c.schema)+(c.writeSequence?kSequenceBytes:0);
     std::vector<std::byte> payload;payload.reserve(payloadBytes);
     U32(payload,c.schema);U32(payload,c.contentRevision);
     U32(payload,static_cast<std::uint32_t>(c.id));U32(payload,static_cast<std::uint32_t>(c.zone));
@@ -81,7 +101,7 @@ bool Encode(const Checkpoint& c,std::vector<std::byte>& out,Error& error) {
     Bool(payload,p.forestClueConsumed);Bool(payload,p.forestVillageConsumed);
     if(c.schema>=2) Bool(payload,c.halfHeart);
     if(c.schema>=3) {Bool(payload,c.flask.upgraded);U32(payload,c.flask.charges);}
-    if(c.schema>=4) {U32(payload,static_cast<std::uint32_t>(c.savedAtUnixSeconds));U32(payload,static_cast<std::uint32_t>(c.savedAtUnixSeconds>>32));Bool(payload,c.flaskRecorded);}
+    if(c.schema>=4) {U64(payload,c.savedAtUnixSeconds);Bool(payload,c.flaskRecorded);}
     if(c.schema>=5)for(auto health:c.guardHealth)U32(payload,static_cast<std::uint32_t>(health));
     if(c.schema>=kHearthSpeechSchema)payload.push_back(static_cast<std::byte>(p.hearthLinesResolved));
     if(c.schema>=kTavernConversationSchema)payload.push_back(static_cast<std::byte>(p.tavernConversationLinesResolved));
@@ -103,9 +123,10 @@ bool Encode(const Checkpoint& c,std::vector<std::byte>& out,Error& error) {
     if(c.schema>=kBellwetherAnkleSchema)Bool(payload,c.bellwetherAnkleAssessed);
     if(c.schema>=kMillTallySchema)payload.push_back(static_cast<std::byte>(c.treasurePurse.millTally));
     if(c.schema>=kKitCompassSchema)Bool(payload,c.kitCompassOwned);
+    if(c.writeSequence) U64(payload,c.writeSequence);
     std::vector<std::byte> encoded;encoded.reserve(kHeaderBytes+payloadBytes);
     encoded.insert(encoded.end(),kMagic.begin(),kMagic.end());
-    U32(encoded,kFormat);U32(encoded,payloadBytes);U32(encoded,Crc32(payload));
+    U32(encoded,c.writeSequence?kSequencedFormat:kLegacyFormat);U32(encoded,payloadBytes);U32(encoded,Crc32(payload));
     encoded.insert(encoded.end(),payload.begin(),payload.end());
     out=std::move(encoded);error=Error::None;return true;
 }
@@ -115,17 +136,19 @@ bool Decode(std::span<const std::byte> bytes,Checkpoint& out,Error& error) {
     for(std::size_t i=0;i<kMagic.size();++i)
         if(bytes[i]!=kMagic[i]) {error=Error::Malformed;return false;}
     Reader header(bytes.subspan(8,kHeaderBytes-8));
-    if(header.U32()!=kFormat) {error=Error::UnsupportedFormat;return false;}
+    const auto format=header.U32();
+    if(format!=kLegacyFormat && format!=kSequencedFormat) {error=Error::UnsupportedFormat;return false;}
+    const auto metadataBytes=format==kSequencedFormat?kSequenceBytes:0;
     const auto length=header.U32(),crc=header.U32();
     if(length>kMaxFileBytes-kHeaderBytes) {error=Error::TooLarge;return false;}
-    if(std::find(kPayloadBytesBySchema.begin(),kPayloadBytesBySchema.end(),length)==kPayloadBytesBySchema.end() ||
-       bytes.size()!=kHeaderBytes+length) {error=Error::Malformed;return false;}
+    if(length<kVersionPrefixBytes-kHeaderBytes+metadataBytes || bytes.size()!=kHeaderBytes+length)
+        {error=Error::Malformed;return false;}
     const auto payload=bytes.subspan(kHeaderBytes);
     if(Crc32(payload)!=crc) {error=Error::Corrupt;return false;}
     Reader r(payload);Checkpoint c;
     c.schema=r.U32();c.contentRevision=r.U32();
     error=VersionError(c);if(error!=Error::None) return false;
-    if(length!=PayloadBytes(c.schema)) {error=Error::Malformed;return false;}
+    if(length!=PayloadBytes(c.schema)+metadataBytes) {error=Error::Malformed;return false;}
     c.id=static_cast<CheckpointId>(r.U32());c.zone=static_cast<simulation::WorldZoneId>(r.U32());
     c.position={r.Float(),r.Float(),r.Float()};c.yaw=r.Float();c.pitch=r.Float();
     c.vitality=std::bit_cast<std::int32_t>(r.U32());c.defeatedGuards=r.U32();
@@ -142,7 +165,7 @@ bool Decode(std::span<const std::byte> bytes,Checkpoint& out,Error& error) {
     p.forestClueConsumed=r.Bool();p.forestVillageConsumed=r.Bool();
     if(c.schema>=2) c.halfHeart=r.Bool();
     if(c.schema>=3) {c.flask.upgraded=r.Bool();c.flask.charges=r.U32();}
-    if(c.schema>=4) {const auto low=r.U32();c.savedAtUnixSeconds=low|(static_cast<std::uint64_t>(r.U32())<<32);c.flaskRecorded=r.Bool();}
+    if(c.schema>=4) {c.savedAtUnixSeconds=r.U64();c.flaskRecorded=r.Bool();}
     if(c.schema>=5)for(auto& health:c.guardHealth)health=std::bit_cast<std::int32_t>(r.U32());
     if(c.schema>=kHearthSpeechSchema)p.hearthLinesResolved=r.Byte();
     if(c.schema>=kTavernConversationSchema)p.tavernConversationLinesResolved=r.Byte();
@@ -161,6 +184,7 @@ bool Decode(std::span<const std::byte> bytes,Checkpoint& out,Error& error) {
     if(c.schema>=kBellwetherAnkleSchema)c.bellwetherAnkleAssessed=r.Bool();
     if(c.schema>=kMillTallySchema)c.treasurePurse.millTally=static_cast<MillTallyProgress>(r.Byte());
     if(c.schema>=kKitCompassSchema)c.kitCompassOwned=r.Bool();
+    if(format==kSequencedFormat && !(c.writeSequence=r.U64())) {error=Error::Malformed;return false;}
     if(!r.Valid()) {error=Error::Malformed;return false;}
     if(!Validate(c)) {error=Error::InvalidCheckpoint;return false;}
     out=std::move(c);error=Error::None;return true;

@@ -64,7 +64,7 @@ void Reject(std::span<const std::byte> bytes,codec::Error expected) {
 }
 void RoundTrip(const cp::Checkpoint& c) {
     constexpr std::array<std::size_t,cp::kKitCompassSchema+1> lengths{0,162,163,168,177,185,186,187,188,189,190,191,192,197,198,199,200,201,202,203,204,205,206};
-    const auto bytes=Encode(c);Check(bytes.size()==lengths[c.schema] && bytes.size()<=codec::kMaxFileBytes,
+    const auto bytes=Encode(c);Check(bytes.size()==lengths[c.schema]+(c.writeSequence?8:0) && bytes.size()<=codec::kMaxFileBytes,
         "canonical format has a fixed bounded length");
     Check(bytes==Encode(c),"repeated encoding is deterministic");
     auto output=Upper();output.vitality=2;codec::Error error=codec::Error::Malformed;
@@ -483,8 +483,24 @@ int main() {
     for(std::size_t offset=0;offset<8;++offset) {
         auto bad=baseline;bad[offset]^=std::byte{1};Reject(bad,codec::Error::Malformed);
     }
-    for(std::uint32_t version:{0u,2u,0xffffffffu}) {
+    for(std::uint32_t version:{0u,3u,0xffffffffu}) {
         auto bad=baseline;Put(bad,8,version);Reject(bad,codec::Error::UnsupportedFormat);
+    }
+    {
+        auto ordered=cp::Checkpoint{};ordered.writeSequence=0xFEDCBA9876543210ull;
+        RoundTrip(ordered);
+        const auto encoded=Encode(ordered);
+        const auto sequence=FromHex("1032547698badcfe");
+        Check(encoded[8]==std::byte{2} && std::ranges::equal(std::span(encoded).last(8),sequence) &&
+              std::ranges::equal(std::span(encoded).subspan(20,baseline.size()-20),std::span(baseline).subspan(20)),
+            "sequenced envelope appends only the canonical LE64 order to the original schema payload");
+        auto bad=encoded;bad.back()^=std::byte{1};Reject(bad,codec::Error::Corrupt);
+        bad=encoded;std::fill(bad.end()-8,bad.end(),std::byte{0});Rechecksum(bad);Reject(bad,codec::Error::Malformed);
+        bad=baseline;Put(bad,8,2);Reject(bad,codec::Error::Malformed);
+        Reject(std::span(encoded).first(encoded.size()-1),codec::Error::Malformed);
+        codec::Error error{};
+        Check(codec::Decode(baseline,ordered,error) && ordered.writeSequence==0 && Encode(ordered)==baseline,
+            "legacy decode clears stale sequence metadata and round trips original bytes");
     }
     for(std::uint32_t length:{0u,141u,143u,4076u}) {
         auto bad=baseline;Put(bad,12,length);Reject(bad,codec::Error::Malformed);

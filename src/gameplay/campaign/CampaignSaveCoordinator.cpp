@@ -29,6 +29,12 @@ bool ValidRecord(const storage::StoredCheckpoint& record,const std::filesystem::
     Checkpoint decoded;codec::Error error{};std::vector<std::byte> logical;
     return codec::Decode(record.encoded,decoded,error) && codec::Encode(record.checkpoint,logical,error) && logical==record.encoded;
 }
+bool CandidateMatches(Checkpoint candidate,const storage::StoredCheckpoint& stored) {
+    // Storage assigns this field at preparation time under the slot locks.
+    candidate.writeSequence=stored.checkpoint.writeSequence;
+    std::vector<std::byte> logical;codec::Error error{};
+    return codec::Encode(candidate,logical,error) && logical==stored.encoded;
+}
 bool ReadReceipt(const Completion& c,const Description& work) {
     if(c.target.empty() || (!work.boundTarget.empty() && c.target!=work.boundTarget) ||
        c.result.publication!=storage::Publication::Unchanged || c.result.durability!=storage::Durability::None ||
@@ -39,11 +45,15 @@ bool ReadReceipt(const Completion& c,const Description& work) {
 bool WriteReceipt(const Completion& c,const Description& work,bool authorized) {
     if(!authorized || !work.candidate || c.target!=work.boundTarget || !c.observed ||
        !ValidRecord(*c.observed,c.target) || c.result.codecError!=codec::Error::None || c.result.systemError!=0) return false;
-    std::vector<std::byte> expected;codec::Error error{};
-    if(!codec::Encode(*work.candidate,expected,error) || c.observed->encoded!=expected) return false;
+    if(!CandidateMatches(*work.candidate,*c.observed)) return false;
     if(c.result.status==storage::Status::AlreadyCurrent)
-        return work.expected && ValidRecord(*work.expected,work.boundTarget) && work.expected->encoded==expected &&
+        return work.expected && ValidRecord(*work.expected,work.boundTarget) && work.expected->encoded==c.observed->encoded &&
             c.result.publication==storage::Publication::Unchanged && c.result.durability==storage::Durability::None;
+    const auto sequence=c.observed->checkpoint.writeSequence;
+    if(work.expected) {
+        const auto previous=work.expected->checkpoint.writeSequence;
+        if((sequence || previous) && sequence<=previous) return false;
+    }
     return c.result.status==storage::Status::Committed && c.result.publication==storage::Publication::Published &&
         (c.result.durability==storage::Durability::FileFlushed || c.result.durability==storage::Durability::FileAndDirectoryFlushed);
 }
@@ -192,11 +202,8 @@ bool Coordinator::AcceptRead(Token token,bool adopt) {
     auto next=state_;auto target=prepared_->target;next.confirmed=prepared_->observed;
     next.durability=storage::Durability::None;next.acknowledgedRevision=0;
     if(adopt) {next.logicalCheckpoint=prepared_->observed->checkpoint;++next.logicalRevision;}
-    if(next.logicalCheckpoint && next.confirmed) {
-        std::vector<std::byte> logical;codec::Error error{};
-        if(codec::Encode(*next.logicalCheckpoint,logical,error) && logical==next.confirmed->encoded)
-            next.acknowledgedRevision=next.logicalRevision;
-    }
+    if(next.logicalCheckpoint && next.confirmed && CandidateMatches(*next.logicalCheckpoint,*next.confirmed))
+        next.acknowledgedRevision=next.logicalRevision;
     next.preparedRead.reset();next.phase=Phase::Ready;next.error=Error::None;
     state_=std::move(next);boundTarget_=std::move(target);
     baselineReady_=true;prepared_.reset();return true;

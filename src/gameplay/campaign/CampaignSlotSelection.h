@@ -14,6 +14,8 @@ inline std::optional<SaveKind> SelectSlotRecord(const std::array<CatalogueEntry,
     if(!m && !a)return std::nullopt;
     if(!m)return SaveKind::Autosave;
     if(!a)return SaveKind::Manual;
+    const auto ms=manual.checkpoint->writeSequence,as=automatic.checkpoint->writeSequence;
+    if(ms!=as)return ms>as?SaveKind::Manual:SaveKind::Autosave;
     const auto mt=manual.checkpoint->savedAtUnixSeconds,at=automatic.checkpoint->savedAtUnixSeconds;
     // Dated ties favour an explicit manual save. Undated local fixtures favour
     // the latest checkpoint record, with an honest unavailable-date label.

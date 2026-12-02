@@ -39,9 +39,10 @@ void Worker::Run() {
 void Worker::Execute(const Request& request) {
     if(!request.IsCurrent()) return;
     const auto& work=request.Work();const auto name=SaveBasename(work.token.target);
+    const auto peer=SavePeerBasename(work.token.target);
     std::error_code ec;const auto directory=std::filesystem::absolute(directory_,ec).lexically_normal();
     Completion c;c.target=ec?std::filesystem::path{}:directory/std::string(name);
-    if(ec || directory_.empty() || name.empty() || (!work.boundTarget.empty() && c.target!=work.boundTarget)) {
+    if(ec || directory_.empty() || name.empty() || peer.empty() || (!work.boundTarget.empty() && c.target!=work.boundTarget)) {
         c.result={storage::Status::InvalidPath};
         if(work.token.operation==Operation::Read) request.CompleteRead(std::move(c));
         else request.CompleteWriteFailure(std::move(c));
@@ -54,17 +55,14 @@ void Worker::Execute(const Request& request) {
     }
     if(!work.candidate) {c.result={storage::Status::InvalidCandidate};request.CompleteWriteFailure(std::move(c));return;}
     storage::PreparedWrite prepared;
-    c.result=storage::Prepare(directory,name,*work.candidate,work.expected,prepared,faults_);
-    const bool unchanged=c.result.status==storage::Status::AlreadyCurrent;
-    if(c.result.status!=storage::Status::Prepared && !unchanged) {request.CompleteWriteFailure(std::move(c));return;}
+    c.result=storage::Prepare(directory,name,*work.candidate,work.expected,prepared,faults_,peer);
+    if(c.result.status!=storage::Status::Prepared) {request.CompleteWriteFailure(std::move(c));return;}
     // The gate contains the single OS name cutover only. File writes/flushes,
     // handle opening, readback, directory fsync and cleanup occur off-gate.
-    if(!request.TryPublishPrepared([&]{if(!unchanged) prepared.Publish();})) return;
-    if(!unchanged) c.result=prepared.Finish();
-    if(c.result.status==storage::Status::Committed || unchanged) {
-        std::vector<std::byte> bytes;codec::Error error{};
-        if(codec::Encode(*work.candidate,bytes,error)) c.observed=storage::StoredCheckpoint{*work.candidate,std::move(bytes),c.target};
-    }
+    if(!request.TryPublishPrepared([&]{prepared.Publish();})) return;
+    storage::StoredCheckpoint stored;
+    c.result=prepared.Finish(&stored);
+    if(c.result.status==storage::Status::Committed) c.observed=std::move(stored);
     request.CompletePublishedWrite(std::move(c));
 }
 } // namespace horde::gameplay::campaign::async

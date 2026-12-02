@@ -7,12 +7,16 @@
 
 namespace horde::gameplay::campaign::codec {
 inline constexpr std::size_t kMaxFileBytes = 4096;
+inline constexpr std::size_t kVersionPrefixBytes = 28;
 enum class Error {
     None, UnsupportedFormat, UnsupportedSchema, UnsupportedContent,
     Corrupt, Malformed, TooLarge, InvalidCheckpoint
 };
 // Format 1: 8-byte magic "HRDCPKT\0", then LE u32 format version,
 // payload byte count and IEEE CRC32 of the payload (20-byte envelope).
+// Format 2 uses the same envelope and schema payload with a nonzero LE64
+// slot write sequence appended and covered by the payload count and CRC32.
+// Zero sequence encodes as format 1, preserving legacy bytes.
 // Schema1 keeps its exact 142-byte payload. Schema2 appends one canonical bool
 // halfHeart (143 bytes). Schema3 retains that half-heart byte and appends one
 // canonical upgraded bool and LE32 charge count (148 bytes). Schemas1/2 decode
@@ -36,4 +40,7 @@ enum class Error {
 // Failure leaves the caller's output unchanged; error is always assigned.
 bool Encode(const Checkpoint& checkpoint, std::vector<std::byte>& out, Error& error);
 bool Decode(std::span<const std::byte> bytes, Checkpoint& out, Error& error);
+// An oversized file cannot decode. Inspect only its fixed version prefix so
+// storage can distinguish a plausible future record from known invalid bytes.
+Error OversizedVersionError(std::span<const std::byte> prefix);
 } // namespace horde::gameplay::campaign::codec

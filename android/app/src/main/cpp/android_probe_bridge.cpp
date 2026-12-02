@@ -84,6 +84,7 @@
 #include "gameplay/simulation/BoundedTransportQueue.h"
 #include "gameplay/simulation/InputMailbox.h"
 #include "gameplay/campaign/CampaignPlaySession.h"
+#include "gameplay/campaign/CampaignSlotSelection.h"
 #include "platform/android/AndroidCampaignLoadBarrier.h"
 #include "platform/android/AndroidRtLabState.h"
 #include "platform/android/AndroidMusicPlayback.h"
@@ -7998,7 +7999,7 @@ Java_com_samfa12_hordelanternrt_ProbeBridge_requestCampaign(
 extern "C" JNIEXPORT jlongArray JNICALL
 Java_com_samfa12_hordelanternrt_ProbeBridge_getCampaignState(JNIEnv* env,jclass)
 {
-    std::array<jlong,40> state;
+    std::array<jlong,43> state;
     {std::lock_guard lock(gCampaignMutex);state=gCampaignUi;}
     auto result=env->NewLongArray(static_cast<jsize>(state.size()));
     if(result)env->SetLongArrayRegion(result,0,static_cast<jsize>(state.size()),state.data());

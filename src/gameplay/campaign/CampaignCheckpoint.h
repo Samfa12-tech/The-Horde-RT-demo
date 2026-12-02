@@ -38,8 +38,8 @@ struct GuardPose {
     float x = -4.0f, z = -15.2f, yaw = 0.0f;
     bool operator==(const GuardPose&) const = default;
 };
-// Logical values only. No runtime identity, pointer, timer, input or resource
-// state belongs here. Schema/content changes require explicit migration.
+// Logical campaign values and save metadata. No runtime identity, pointer,
+// timer, input or resource state belongs here.
 struct Checkpoint {
     std::uint32_t schema = 1, contentRevision = 1;
     CheckpointId id = CheckpointId::LowerClaimed;
@@ -54,6 +54,8 @@ struct Checkpoint {
     // Schema4: UTC save-request time, stored atomically with the selected record.
     // Zero means unavailable; never substitute filesystem modification time.
     std::uint64_t savedAtUnixSeconds = 0;
+    // Storage envelope order within a slot. Zero means the record predates it.
+    std::uint64_t writeSequence = 0;
     bool flaskRecorded = false; // schema4 preserves the original resource-admission boundary.
     std::uint32_t defeatedGuards = 3;
     // Schema5: exterior saves may retain bypassed tomb guards. Zero belongs to

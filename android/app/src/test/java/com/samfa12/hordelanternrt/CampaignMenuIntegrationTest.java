@@ -265,15 +265,18 @@ public final class CampaignMenuIntegrationTest {
         }
     }
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void threeSlotLoadShowsSelectedDateAndOnlyOneActionPerSlot()throws Exception {
-        Bridge.state=java.util.Arrays.copyOf(Bridge.state,40);Bridge.state[0]=2;
+    public void threeSlotLoadShowsSharedSelectedRecordAndLoadsThatSameRecord()throws Exception {
+        Bridge.state=java.util.Arrays.copyOf(Bridge.state,43);Bridge.state[0]=3;
         Bridge.state[12]=Bridge.state[15]=CampaignMenuState.VALID;
         Bridge.state[13]=1;Bridge.state[14]=1;Bridge.state[16]=2;Bridge.state[17]=2;
-        Bridge.state[34]=1767225600L;Bridge.state[35]=1767225660L;
+        // Timestamps favor autosave, but the native shared selector says manual.
+        // The visible checkpoint and the submitted Load kind must stay identical.
+        Bridge.state[34]=1767225660L;Bridge.state[35]=1767225600L;Bridge.state[40]=CampaignMenuState.MANUAL;
+        Bridge.state[41]=Bridge.state[42]=-1;
         open(CampaignMenuState.LOAD);
         String text=menuText(a.findViewById(R.id.menu_scrim));
         assertEquals(3,text.split("(?m)^Continue$",-1).length-1);
-        assertTrue(text.contains("Safe exit"));assertFalse(text.contains("Lower chamber"));
+        assertTrue(text.contains("Lower chamber"));assertFalse(text.contains("Safe exit"));
         assertFalse(text.contains("Manual save"));assertFalse(text.contains("Autosave"));
         assertFalse(text.contains("Recheck"));assertFalse(text.contains("Resume loaded"));
         assertEquals("Continue Slot 1",find("Continue").getContentDescription());
@@ -281,7 +284,7 @@ public final class CampaignMenuIntegrationTest {
         final String evidence=System.getenv("HORDE_CAMPAIGN_UI_EVIDENCE_DIR");
         if(evidence!=null && !evidence.isEmpty())captureCampaignWidgets(evidence,"load-dated");
         Button first=find("Continue");first.performClick();
-        assertEquals(CampaignMenuState.AUTO,Bridge.loadKind);assertEquals(0,Bridge.loadSlot);
+        assertEquals(CampaignMenuState.MANUAL,Bridge.loadKind);assertEquals(0,Bridge.loadSlot);
         assertEquals(List.of(CampaignMenuState.REFRESH,CampaignMenuState.LOAD),Bridge.actions);
     }
     private void collectSlotActions(View view,List<Button> result) {

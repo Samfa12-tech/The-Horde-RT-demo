@@ -74,7 +74,7 @@ cp::Checkpoint Record(int health,bool upper=false){cp::Checkpoint c;c.vitality=h
 bool Seed(sim::GameSimulation& game,const cp::Checkpoint& c,const std::shared_ptr<const sim::TriangleSupportSurface>& terrain){
     auto r=game.BeginCampaignRestore(c);return r && game.CommitCampaignRestore(*r,{r->worldGeneration,c.zone},terrain,{});
 }
-template<class Predicate>bool Until(cp::PlaySession& play,Predicate done){
+template<class Session,class Predicate>bool Until(Session& play,Predicate done){
     const auto end=std::chrono::steady_clock::now()+std::chrono::seconds(5);
     do{play.Poll();if(done())return true;std::this_thread::yield();}while(std::chrono::steady_clock::now()<end);return false;
 }
@@ -85,12 +85,46 @@ std::vector<std::byte> Raw(const fs::path& path){std::ifstream f(path,std::ios::
     while(f.get(c))bytes.push_back(std::byte(static_cast<unsigned char>(c)));return bytes;}
 io::StoredCheckpoint Read(const Directory& d,unsigned slot,cp::SaveKind kind){io::StoredCheckpoint record;
     Check(io::Read(d.path,cp::SaveBasename(*cp::SaveTarget(slot,kind)),record).status==io::Status::Read,"saved target reads");return record;}
-bool SameCheckpointExceptSaveTime(cp::Checkpoint a,cp::Checkpoint b) {
-    // Save requests may straddle a UTC second. Keep schema, admission and EVERY
-    // gameplay field in the canonical byte comparison; only request time differs.
+bool SameCheckpointExceptSaveMetadata(cp::Checkpoint a,cp::Checkpoint b) {
+    // Preserve schema, admission and every gameplay field in the canonical
+    // comparison while ignoring request time and storage order.
     a.savedAtUnixSeconds=b.savedAtUnixSeconds=0;
+    a.writeSequence=b.writeSequence=0;
     std::vector<std::byte> left,right;cp::codec::Error error{};
     return cp::codec::Encode(a,left,error) && cp::codec::Encode(b,right,error) && left==right;
+}
+void CheckContinueAfterSave(const std::shared_ptr<const sim::TriangleSupportSurface>& terrain) {
+    Directory directory;
+    const auto config=sim::ProductionGameSimulationConfig();
+    sim::GameSimulation writing(config);cp::Session writer(writing,directory.path);
+    Check(writer.SelectSlot(1),"Continue fixture selects its real manual/autosave pair");
+    const auto saveAndContinue=[&](cp::SaveKind kind,int vitality,std::uint64_t date,std::uint64_t sequence) {
+        auto checkpoint=Record(vitality);checkpoint.schema=4;checkpoint.savedAtUnixSeconds=date;
+        Check(writer.SaveCheckpoint(kind,checkpoint) && Until(writer,[&]{return writer.State().phase==cp::SessionPhase::Idle;}),
+            "Continue fixture completes a normal durable slot write with a controlled UTC clock");
+        const auto manualBytes=Raw(Path(directory,1,cp::SaveKind::Manual));
+        const auto autoBytes=Raw(Path(directory,1,cp::SaveKind::Autosave));
+        sim::GameSimulation fresh(config);cp::PlaySession play(fresh,directory.path);
+        Check(Until(play,[&]{return CatalogueDone(play);}),"fresh Continue owner reads the real slot catalogue");
+        const auto chosen=cp::SelectSlotRecord(play.Catalogue(),1);
+        Check(chosen==kind,"fresh Continue chooses the last completed save in the pair");
+        if(!chosen)return;
+        const auto& shown=play.Catalogue()[2+(*chosen==cp::SaveKind::Autosave)].checkpoint;
+        Check(shown && shown->vitality==vitality && shown->savedAtUnixSeconds==date && shown->writeSequence==sequence,
+            "fresh Continue uses the exact stored gameplay data and request timestamp");
+        Check(play.Load(1,*chosen) && Until(play,[&]{return play.State().phase==cp::SessionPhase::LoadReady;}),
+            "Continue loads the selected on-disk checkpoint");
+        const auto prepared=play.PrepareLoad();sim::InputSnapshot neutral;
+        Check(prepared && play.CommitLoad(*prepared,prepared->destination,terrain,neutral,1) &&
+              play.State().activeSlot==1 && fresh.Snapshot().playerVitals.vitality==vitality &&
+              play.LatestCheckpoint() && play.LatestCheckpoint()->writeSequence==0,
+            "Continue restores the selected gameplay state without carrying storage order into simulation");
+        Check(Raw(Path(directory,1,cp::SaveKind::Manual))==manualBytes && Raw(Path(directory,1,cp::SaveKind::Autosave))==autoBytes,
+            "catalogue reads and loading do not rewrite either retained save");
+    };
+    saveAndContinue(cp::SaveKind::Manual,2,150,1);
+    saveAndContinue(cp::SaveKind::Autosave,1,150,2);
+    saveAndContinue(cp::SaveKind::Manual,3,100,3);
 }
 // CTest supplies a fresh nonce for THIS invocation to setup/consumer/cleanup.
 // Build/configuration-specific roots and create-only ownership prevent an old
@@ -274,7 +308,7 @@ bool LoadEarnedBoundary(cp::PlaySession& play,sim::GameSimulation& game,cp::Save
     const auto recaptured=game.CaptureCampaignCheckpoint(earned.checkpoint.id);
     std::vector<std::byte> encoded;cp::codec::Error error{};
     auto logical=earned.checkpoint;
-    if(recaptured){logical.schema=recaptured->schema;logical.savedAtUnixSeconds=0;logical.flaskRecorded=false;}
+    if(recaptured){logical.schema=recaptured->schema;logical.savedAtUnixSeconds=0;logical.writeSequence=0;logical.flaskRecorded=false;}
     std::vector<std::byte> expectedLogical;
     Check(recaptured && cp::codec::Encode(*recaptured,encoded,error) && cp::codec::Encode(logical,expectedLogical,error) && encoded==expectedLogical,
           "fresh restored simulation round trips every earned gameplay byte; save metadata remains in the record");
@@ -487,11 +521,11 @@ void NormalBoundaryJourney(const std::shared_ptr<const sim::TriangleSupportSurfa
           "chapter-earned lower manual checkpoint completes real disk publication");
     const auto retainedManual=Raw(Path(directory,0,cp::SaveKind::Manual));
     const auto manualLower=Read(directory,0,cp::SaveKind::Manual);
-    if(!SameCheckpointExceptSaveTime(manualLower.checkpoint,earnedLower.checkpoint))
+    if(!SameCheckpointExceptSaveMetadata(manualLower.checkpoint,earnedLower.checkpoint))
         std::cerr<<"LOWER_RECORD_MISMATCH manualTime="<<manualLower.checkpoint.savedAtUnixSeconds
                  <<" automaticTime="<<earnedLower.checkpoint.savedAtUnixSeconds<<'\n';
     Check(retainedManual==manualLower.encoded &&
-          SameCheckpointExceptSaveTime(manualLower.checkpoint,earnedLower.checkpoint),
+          SameCheckpointExceptSaveMetadata(manualLower.checkpoint,earnedLower.checkpoint),
           "earned lower manual and automatic records contain the same coherent checkpoint apart from independent save times");
     const auto nowSeconds=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     Check(manualLower.checkpoint.schema==4 && earnedLower.checkpoint.schema==4 &&
@@ -502,13 +536,13 @@ void NormalBoundaryJourney(const std::shared_ptr<const sim::TriangleSupportSurfa
     auto nextSecond=earnedLower.checkpoint;++nextSecond.savedAtUnixSeconds;
     std::vector<std::byte> nextSecondBytes;cp::codec::Error nextSecondError{};
     Check(cp::codec::Encode(nextSecond,nextSecondBytes,nextSecondError) &&
-          nextSecondBytes!=earnedLower.encoded && SameCheckpointExceptSaveTime(nextSecond,earnedLower.checkpoint),
+          nextSecondBytes!=earnedLower.encoded && SameCheckpointExceptSaveMetadata(nextSecond,earnedLower.checkpoint),
           "a deterministic UTC-second boundary changes saved bytes without changing checkpoint coherence");
     --nextSecond.vitality;
-    Check(!SameCheckpointExceptSaveTime(nextSecond,earnedLower.checkpoint),
+    Check(!SameCheckpointExceptSaveMetadata(nextSecond,earnedLower.checkpoint),
           "timestamp normalization cannot conceal a different saved health value");
     nextSecond=earnedLower.checkpoint;nextSecond.flaskRecorded=!nextSecond.flaskRecorded;
-    Check(!SameCheckpointExceptSaveTime(nextSecond,earnedLower.checkpoint),
+    Check(!SameCheckpointExceptSaveMetadata(nextSecond,earnedLower.checkpoint),
           "timestamp normalization cannot conceal a changed resource-admission flag");
     {
         sim::GameSimulation fresh(config);cp::PlaySession reloaded(fresh,directory.path);
@@ -905,6 +939,7 @@ int main(int argc,char** argv){
         std::cout<<checks<<" opt-in earned-route diagnosis checks, "<<failures<<" failures\n";
         return failures?1:0;
     }
+    CheckContinueAfterSave(terrain);
     {
         // Persistence regression for an honestly recorded exterior escape.
         // This seeded logical record tests IO, not natural victory acceptance.

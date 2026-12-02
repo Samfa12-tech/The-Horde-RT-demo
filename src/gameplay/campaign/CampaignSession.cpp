@@ -81,15 +81,16 @@ bool Session::Poll() {
 std::optional<LoadPreparation> Session::PrepareLoad() {
     if(state_.phase!=SessionPhase::LoadReady)return {};
     if(confirmedRetry_) {
-        const auto& checkpoint=confirmedRetry_->stored.checkpoint;
+        auto checkpoint=confirmedRetry_->stored.checkpoint;checkpoint.writeSequence=0;
         const auto restore=simulation_.BeginCampaignRestore(checkpoint);if(!restore)return {};
         preparation_=LoadPreparation{{},*restore,{restore->worldGeneration,checkpoint.zone},true};
         state_.phase=SessionPhase::PreparingLoad;return preparation_;
     }
     const auto read=Current().State().preparedRead;if(!read)return {};
     const auto candidate=Current().ReadCandidate(*read);if(!candidate)return {};
-    const auto restore=simulation_.BeginCampaignRestore(candidate->checkpoint);if(!restore)return {};
-    preparation_=LoadPreparation{*read,*restore,{restore->worldGeneration,candidate->checkpoint.zone}};
+    auto checkpoint=candidate->checkpoint;checkpoint.writeSequence=0;
+    const auto restore=simulation_.BeginCampaignRestore(checkpoint);if(!restore)return {};
+    preparation_=LoadPreparation{*read,*restore,{restore->worldGeneration,checkpoint.zone}};
     state_.phase=SessionPhase::PreparingLoad;return preparation_;
 }
 bool Session::CommitLoad(const LoadPreparation& preparation,simulation::WorldZoneToken ready,

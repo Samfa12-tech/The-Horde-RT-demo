@@ -1445,6 +1445,7 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                 expected.schema = campaign::kBellwetherAnkleSchema;
                 expected.bellwetherAnkleAssessed = true;
                 expected.savedAtUnixSeconds = assessed.checkpoint.savedAtUnixSeconds;
+                expected.writeSequence = assessed.checkpoint.writeSequence;
                 std::vector<std::byte> expectedBytes;
                 campaign::codec::Error codecError{};
                 progressed = check(autosaved && assessmentObserved && lookoutBeforeAssessment &&

@@ -129,10 +129,87 @@ void Rechecksum(std::vector<std::byte>& bytes) {
     for(std::size_t i=20;i<bytes.size();++i) {crc^=std::to_integer<unsigned>(bytes[i]);for(int bit=0;bit<8;++bit)crc=(crc>>1)^((0u-(crc&1u))&0xedb88320u);}
     Put(bytes,16,crc^0xffffffffu);
 }
+void TestSlotPreparation() {
+    TempDirectory temporary;const auto& root=temporary.path;
+    constexpr auto manual="slot-1-manual.hrd",automatic="slot-1-auto.hrd";
+    cp::Checkpoint candidate,peer;peer.writeSequence=10;
+    const auto peerBytes=Encode(peer);
+    Raw(root/automatic,peerBytes);
+    store::PreparedWrite work;
+    Check(store::Prepare(root,manual,candidate,std::nullopt,work,nullptr,manual).status==store::Status::InvalidPath && !work,
+        "a paired write cannot use the same basename for both kinds");
+    Check(store::Prepare(root,manual,candidate,std::nullopt,work,nullptr,"../slot-1-auto.hrd").status==store::Status::InvalidPath && !work,
+        "a paired write cannot lock or read a sibling outside the save directory");
+
+    Fault fault;fault.operation=store::Operation::Publish;
+    Check(store::Prepare(root,manual,candidate,std::nullopt,work,&fault,automatic).status==store::Status::PublishFailed &&
+          !work && Pending(root).empty() && !fs::exists(root/manual) && Bytes(root/automatic)==peerBytes,
+        "failure before cutover leaves both slot records and their order intact");
+    const auto next=store::Prepare(root,manual,candidate,std::nullopt,work,nullptr,automatic);
+    Check(next.status==store::Status::Prepared && work.Publish(),"retry publishes against current paired records");
+    store::StoredCheckpoint receipt;
+    Check(work.Finish(&receipt).status==store::Status::Committed && receipt.checkpoint.writeSequence==11 &&
+          receipt.encoded==Bytes(root/manual) && Bytes(root/automatic)==peerBytes,
+        "retry consumes the next order exactly once and returns the stored canonical bytes");
+
+    auto changed=candidate;changed.vitality=2;
+    auto future=peerBytes;Put(future,8,3);Raw(root/automatic,future);
+    Check(store::Prepare(root,manual,changed,receipt,work,nullptr,automatic).status==store::Status::InvalidExisting &&
+          !work && Bytes(root/manual)==receipt.encoded && Bytes(root/automatic)==future,
+        "an unknown future peer format leaves both files intact and prevents a guessed order");
+    auto futureSchema=peerBytes;futureSchema.resize(300);Put(futureSchema,12,280);
+    Put(futureSchema,20,cp::kKitCompassSchema+1);Rechecksum(futureSchema);Raw(root/automatic,futureSchema);
+    Check(store::Prepare(root,manual,changed,receipt,work,nullptr,automatic).codecError==codec::Error::UnsupportedSchema &&
+          !work && Bytes(root/manual)==receipt.encoded && Bytes(root/automatic)==futureSchema,
+        "a later gameplay schema with a new payload length prevents a guessed order");
+    futureSchema.resize(codec::kMaxFileBytes+1);
+    Put(futureSchema,12,static_cast<std::uint32_t>(futureSchema.size()-20));
+    Rechecksum(futureSchema);Raw(root/automatic,futureSchema);
+    Check(store::Prepare(root,manual,changed,receipt,work,nullptr,automatic).codecError==codec::Error::UnsupportedSchema &&
+          !work && Bytes(root/manual)==receipt.encoded && Bytes(root/automatic)==futureSchema,
+        "a future prefix on an oversized file prevents order allocation without reading the whole file");
+    peer.writeSequence=std::numeric_limits<std::uint64_t>::max();
+    const auto maxBytes=Encode(peer);Raw(root/automatic,maxBytes);
+    Check(store::Prepare(root,manual,changed,receipt,work,nullptr,automatic).status==store::Status::InvalidExisting &&
+          !work && Bytes(root/manual)==receipt.encoded && Bytes(root/automatic)==maxBytes,
+        "a slot with exhausted sequence space cannot wrap or overwrite either record");
+
+    auto corrupt=peerBytes;corrupt.back()^=std::byte{1};
+    auto oversized=peerBytes;oversized.resize(codec::kMaxFileBytes+1);
+    for(const auto& damaged:{corrupt,oversized}) {
+        Raw(root/automatic,damaged);
+        const auto prepared=store::Prepare(root,manual,changed,receipt,work,nullptr,automatic);
+        Check(prepared.status==store::Status::Prepared && work.Publish(),"a damaged sibling cannot block a save to the healthy target");
+        const auto previous=receipt.checkpoint.writeSequence;
+        Check(work.Finish(&receipt).status==store::Status::Committed && receipt.checkpoint.writeSequence==previous+1 &&
+              receipt.encoded==Bytes(root/manual) && Bytes(root/automatic)==damaged,
+            "replacing the healthy target leaves the corrupt or oversized sibling byte-exact");
+        Check(store::Prepare(root,automatic,changed,std::nullopt,work,nullptr,manual).status==store::Status::InvalidExisting &&
+              !work && Bytes(root/automatic)==damaged && Bytes(root/manual)==receipt.encoded,
+            "a sequenced write cannot replace its own invalid target without an exact valid baseline");
+    }
+    fault.operation=store::Operation::AfterPublish;
+    changed.vitality=1;
+    const auto prepared=store::Prepare(root,manual,changed,receipt,work,&fault,automatic);
+    Check(prepared.status==store::Status::Prepared && work.Publish(),"uncertain attempt reaches native publication");
+    const auto previous=receipt;
+    const auto uncertain=work.Finish(&receipt);
+    const auto published=Read(root,manual);
+    Check(uncertain.status==store::Status::PublishedDurabilityUnknown && Same(receipt,previous) &&
+          published.checkpoint.writeSequence==previous.checkpoint.writeSequence+1,
+        "an uncertain receipt is withheld while the visible sequence remains attached to its complete record");
+    Check(store::Prepare(root,manual,changed,receipt,work,nullptr,automatic).status==store::Status::Conflict && !work,
+        "an uncertain write cannot be retried with its stale expectation");
+    const auto retry=store::Prepare(root,manual,changed,published,work,nullptr,automatic);
+    Check(retry.status==store::Status::Prepared && work.Publish() && work.Finish(&receipt).status==store::Status::Committed &&
+          receipt.checkpoint.writeSequence==published.checkpoint.writeSequence+1,
+        "retry after uncertain publication obtains its order from the fresh visible records");
+}
 }
 int main(int argc,char** argv) {
     if(argc==4 && std::string_view(argv[1])=="--owned-crash-child") return Child(fs::path(argv[2]),std::atoi(argv[3]));
     if(argc!=1) return 78;
+    TestSlotPreparation();
     TempDirectory temporary;const auto root=temporary.path;const auto exe=fs::absolute(argv[0]);
     cp::Checkpoint initial,changed;changed.vitality=2;changed.swordStowed=true;
     {
@@ -303,10 +380,14 @@ int main(int argc,char** argv) {
         Check(store::Write(root,"broken.sav",changed).status==store::Status::InvalidExisting && Bytes(root/"broken.sav")==partial,
             "partial existing save is never migrated, overwritten or repaired automatically");
     }
-    for(std::size_t offset:{8u,20u,24u}) {
-        auto future=initialBytes;Put(future,offset,2);if(offset>=20)Rechecksum(future);Raw(root/"future.sav",future);
+    struct FutureVersion {std::size_t offset;std::uint32_t version;codec::Error error;};
+    for(const auto [offset,version,error]:std::array{
+            FutureVersion{8,3,codec::Error::UnsupportedFormat},
+            FutureVersion{20,cp::kKitCompassSchema+1,codec::Error::UnsupportedSchema},
+            FutureVersion{24,cp::kBellwetherContentRevision+1,codec::Error::UnsupportedContent}}) {
+        auto future=initialBytes;Put(future,offset,version);if(offset>=20)Rechecksum(future);Raw(root/"future.sav",future);
         const auto result=store::Read(root,"future.sav",untouched);
-        Check(result.status==store::Status::InvalidExisting && result.codecError!=codec::Error::None && Same(untouched,sentinel),
+        Check(result.status==store::Status::InvalidExisting && result.codecError==error && Same(untouched,sentinel),
             "unsupported format/schema/content returns typed failure without output mutation");
         Check(store::Write(root,"future.sav",changed).status==store::Status::InvalidExisting && Bytes(root/"future.sav")==future,
             "unsupported existing versions are preserved without migration");

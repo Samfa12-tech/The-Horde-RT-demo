@@ -17,4 +17,8 @@ inline std::string_view SaveBasename(async::TargetId target) {
         "slot-2-manual.hrd","slot-2-auto.hrd","slot-3-manual.hrd","slot-3-auto.hrd"};
     return target>=1 && target<=names.size()?names[target-1]:std::string_view{};
 }
+inline std::string_view SavePeerBasename(async::TargetId target) {
+    if(SaveBasename(target).empty()) return {};
+    return SaveBasename(target%2?target+1:target-1);
+}
 } // namespace horde::gameplay::campaign
