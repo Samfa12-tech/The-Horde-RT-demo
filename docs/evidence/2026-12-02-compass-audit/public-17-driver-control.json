@@ -1,0 +1,50 @@
+{
+  "sourceCommit": "d1c6d152d18c7002c41638d51dc9d9bcceea1bd4",
+  "archiveSha256": "e06a7a9d67607586447fbaaa46e60d5465de3c19fc99d22aefffd5d1f28dd277",
+  "exeSha256": "1b7378096f60bfe16082f29c2245215e6cacc5a2f829a763258479a615e6aebf",
+  "windowsBuild": "26300.9974",
+  "comparisonDriver": "610.47",
+  "matchedArchivedRunReceiptSha256": "71234441ae0765e100eb4e1ef9018f86fc2618c2f0be150788fadc4f207ff7e2",
+  "zipMemberCount": 205,
+  "memberManifestSha256": "65c756e19a5ff8c5e43a14a2f21b0c5dfe2aa5cb8672947b7e47b420f6c76adc",
+  "archivedQuery": {
+    "secondsInPresentedMenu": 6.015,
+    "gameExitCode": "0xc0000005",
+    "runReceiptSha256": "71234441ae0765e100eb4e1ef9018f86fc2618c2f0be150788fadc4f207ff7e2"
+  },
+  "currentPublic17Query": {
+    "actualBackend": "RayQueryCompute",
+    "secondsInPresentedMenu": 40.0,
+    "continuouslyForeground": true,
+    "naturalExit": null,
+    "gameExit": "0x0",
+    "driver": {
+      "available": true,
+      "driverId": 4,
+      "driverName": "NVIDIA",
+      "driverInfo": "621.47",
+      "conformanceVersion": "1.4.3.3"
+    },
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "vulkanApi": "1.4.357",
+    "renderErrorSignatures": []
+  },
+  "currentPublic17Pipeline": {
+    "actualBackend": "RayTracingPipeline",
+    "secondsInPresentedMenu": 40.047,
+    "continuouslyForeground": true,
+    "naturalExit": null,
+    "gameExit": "0x0",
+    "driver": {
+      "available": true,
+      "driverId": 4,
+      "driverName": "NVIDIA",
+      "driverInfo": "621.47",
+      "conformanceVersion": "1.4.3.3"
+    },
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "vulkanApi": "1.4.357",
+    "renderErrorSignatures": []
+  },
+  "localComparisonSha256": "0d91a849ef2bea91b62f752cd6c733c5f71d85920cb856cd070f817437650a5b"
+}
