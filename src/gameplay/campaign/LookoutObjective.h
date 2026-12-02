@@ -196,7 +196,8 @@ inline const char* PauseObjectiveText(PauseObjective objective)
     case PauseObjective::BellwetherLantern:
         return "The wayside archive is open. Stand near the opening and choose Listen to the lantern.";
     case PauseObjective::BellwetherRegister:
-        return dialogue::Spec(dialogue::Line::TavernRegisterDirections).text;
+        return "Show the register to the record keeper at the northern church. From the shrine fork, follow the west side of the church "
+            "around its southwest corner. Look for the lamp above the writing ledge at the south door.";
     case PauseObjective::BellwetherExpeditions:
         return "The Abbey lies downstream. The Foundry is east, across the gorge.\r\n\r\n"
             "Both are leads for future expeditions.";

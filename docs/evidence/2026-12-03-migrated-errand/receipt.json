@@ -1,0 +1,69 @@
+{
+  "source": "8cc27070ed9247e846ac0d13c14ca152e3748632",
+  "exeSha256": "91f914e135db7fd7c211403378a757c1c93c4c7c3eddc06afd5b3953cf625e5b",
+  "runtime": {
+    "configuration": "Windows Release",
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "driver": "621.47",
+    "backend": "RayTracingPipeline",
+    "rtPresented": true
+  },
+  "method": "Used the ordinary Windows executable with no launch arguments and normal campaign menus, keyboard movement, mouse-look and interactions, with targeted Win32 input to the owned foreground window. The migration run and this errand run are linked by the exact manual-save hash. Private copied saves and the runtime stayed outside the repository.",
+  "lineage": {
+    "legacySchema": 21,
+    "legacyHearthSha256": "315b0284185540fe3dd5807ae48391e2e3918448dbe4d52fd07b8587cce5adff",
+    "migratedSchema": 22,
+    "migratedManualSha256": "cea6a8ce24d1d728aba036def2fc78881a9a3de55aea9044791bbd744962f444"
+  },
+  "errand": [
+    "Loaded the migrated manual slot at the Bellwether hearth with the compass on the HUD.",
+    "Walked through the south tavern door and square to the northern church. Show the road mark started the record keeper's wayside lead.",
+    "Reached the wayside shrine, inspected the archive, opened its lower stone and took the road register. The autosave recorded the pickup.",
+    "An ordinary Load restored the earned pickup at the hearth. Followed the market-to-church approach, showed the register and collected the reward. The record keeper then offered to recall the expedition routes.",
+    "Saved into Slot 3 and reloaded it. The compass was visible at the hearth and Bellwether directions listed the Abbey, Foundry and five coins."
+  ],
+  "result": {
+    "archive": "Closed to open",
+    "lanternReveal": "Started",
+    "register": "Recovered and interpreted",
+    "reward": "Claimed",
+    "coinsBefore": 2,
+    "coinsAfter": 5,
+    "autosaveSha256": "b782896402f31f21698abab811dcdaf1ab366b39f8d8101493682b0ba01afd83",
+    "reloadedManualSha256": "bdc5adbe83c2d22d364ffaba4c6efe02e655fa3eac47d51b23e7e7638d123c29",
+    "preserved": [
+      "Kit's compass",
+      "Tavern checkpoint and pose",
+      "Two hearts and empty flask",
+      "Three hearth lines and three tavern lines",
+      "Purchased lantern hinge",
+      "Mill bearing needed",
+      "Ordinary silver sold",
+      "Privy rag delivered",
+      "Mill tally returned after sale"
+    ],
+    "otherSchema22PayloadBytesMatched": true,
+    "ownerSlotsAndSettingsUnchanged": true,
+    "originalLegacyAndMigratedInputHashesMatched": true
+  },
+  "churchApproach": {
+    "observation": "On the shrine return, an eastward approach from west of the church reached the steep side of the raised stone path below the record keeper. The keeper and wall lamp were visible ahead while the joining surface was in shadow. Repeated movements against that edge did not get onto the higher path. The authored approach joins the path from the north along the church's west flank. The successful replay came from the square via that flank. The test used an ordinary reload after the first return and did not establish that a player could recover from the side approach unaided.",
+    "capture": "register-and-church-approach.jpg",
+    "captureSha256": "3d0408aed701ae1b795d3ce08e1887290735eaa1dbafb7adc42cd8a3413135a5"
+  },
+  "revisedDirections": {
+    "exeSha256": "3c50494671fc21666c31efe5ca5cf6d61390d4a9b54a47d19cc62c2413bc18ea",
+    "pickupSaveSha256": "ab26e866546f3e28dd8a9d405ea0fd1562d63b574e623d4c0d5a67b1c17f783e",
+    "device": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "driver": "621.47",
+    "rtBackend": "RayTracingPipeline",
+    "rtPresented": true,
+    "expectedTextPresent": true,
+    "expectedStage": "Register recovered, interpretation and reward pending",
+    "compassVisible": true,
+    "capturedImage": "directions.jpg",
+    "captureSha256": "165c16457c5da0304e6646506135ceaffd752b89e26ecc7060a1ee2b76c3bba3",
+    "originalProfileUnchanged": true,
+    "exitCode": 0
+  }
+}

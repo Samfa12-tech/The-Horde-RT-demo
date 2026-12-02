@@ -10,7 +10,9 @@
 #include <filesystem>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <string_view>
+#include <utility>
 
 using namespace horde::gameplay;
 using namespace horde::gameplay::simulation;
@@ -269,6 +271,29 @@ int main(int argc,char** argv) {
         state.waysideArchive.lanternRevealStarted=true;
         Check(cp::CurrentPauseObjective(state,boundary)==PauseObjective::BellwetherArchive,
               "hearing the lantern advances the page to recovering the register");
+        const auto archiveDirections=cp::PauseObjectiveText(cp::CurrentPauseObjective(state,boundary),
+            cp::CurrentBellwetherDirections(state));
+        Check(archiveDirections.find("southwest corner")==std::string::npos,
+              "church return landmarks stay hidden until the register is recovered");
+        state.waysideArchive.registerRecovered=true;
+        const auto registerObjective=cp::CurrentPauseObjective(state,boundary);
+        const auto registerDirections=cp::PauseObjectiveText(registerObjective,cp::CurrentBellwetherDirections(state));
+        Check(registerObjective==PauseObjective::BellwetherRegister &&
+              registerDirections.find("Show the register to the record keeper at the northern church")!=std::string::npos &&
+              registerDirections.find("west side of the church")!=std::string::npos &&
+              registerDirections.find("southwest corner")!=std::string::npos &&
+              registerDirections.find("lamp above the writing ledge at the south door")!=std::string::npos,
+              "recovered-register directions trace the mapped church-side return to its physical service landmark");
+        Check(std::string_view(dlg::Spec(dlg::Line::TavernRegisterDirections).text)==
+              "Show the road register to the record keeper by the northern church." &&
+              std::string_view(dlg::Spec(dlg::Line::LanternRegisterReturn).text)==
+              "Take the register back to Bellwether. It will help you find the seals.",
+              "the keeper guidance caption and voiced lantern return line remain unchanged");
+        state.waysideArchive.registerInterpreted=true;
+        const auto afterHandoff=cp::CurrentPauseObjective(state,boundary);
+        Check(afterHandoff==PauseObjective::BellwetherExpeditions &&
+              std::string_view(cp::PauseObjectiveText(afterHandoff)).find("southwest corner")==std::string::npos,
+              "church return guidance ends after the register handoff is interpreted");
     }
     const auto noServices=cp::PauseObjectiveText(PauseObjective::BellwetherShrine,cp::BellwetherDirections{});
     auto directions=[] {
@@ -389,7 +414,7 @@ int main(int argc,char** argv) {
 namespace {
 // Keep ordinary and revival fixtures in separate call frames. Each suite
 // constructs full simulations; only the requested suite needs that stack.
-int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terrain) {
+void RunOrdinaryRestoreTransactions(const std::shared_ptr<const TriangleSupportSurface>& terrain) {
     std::string error;
     constexpr float pi=3.14159265358979323846f;
     Check(KitCompassFrame(0.0f)==0 && KitCompassFrame(2.0f*pi)==0,
@@ -681,6 +706,10 @@ int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terr
         Check(pending && sim.CommitCampaignRestore(*pending,{pending->worldGeneration,good.zone},terrain,{}),
             "invalid replacement requests do not cancel a validated pending restore");
     }
+}
+
+void RunDialogueForestProgression(const std::shared_ptr<const TriangleSupportSurface>& terrain) {
+    std::string error;
     {
         // Interrupted rescue speech must restart and retain the rope response.
         auto c=Record();c.dialogue.activeLine=dlg::Line::RescueFound;
@@ -1033,6 +1062,11 @@ int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terr
         Check(!sim.AcknowledgeChapterPresentation(before.tickIndex,before.chapterDialogue.generation),
             "pre-load presentation cannot acknowledge a restored endpoint");
     }
+}
+
+int RunCheckpointCases(const std::shared_ptr<const TriangleSupportSurface>& terrain) {
+    RunOrdinaryRestoreTransactions(terrain);
+    RunDialogueForestProgression(terrain);
     std::cout<<checks<<" campaign checkpoint checks, "<<failures<<" failures\n";
     return failures?1:0;
 }

@@ -17,5 +17,11 @@
     "OpeningBenchmarkMenuLifecycleTest": 21
   },
   "scope": "The ordinary game and campaign replacement scenes both select the mobile guide path. The standard opening benchmark requests its original graphics path. The private Bellwether track records the actual reconstruction mode per completed frame.",
-  "pending": "Paired 640x360 to 1280x720 Bellwether route with temporal off/on on the same physical handset. Record pacing, actual GPU time, power/thermal conditions, scene edges, disocclusion and flame trails."
+  "pending": "Paired 640x360 to 1280x720 Bellwether route with temporal off/on on the same physical handset. Record pacing, actual GPU time, power/thermal conditions, scene edges, disocclusion and flame trails.",
+  "updatedPrivatePlaytest": {
+    "apkSha256": "0bee9f00184da9640fc8541b892aa6f97c40e361765472eb82b5e97e3a91ae88",
+    "nativeSha256": "9e4dc6ca032ebbe7a20360e1dac60290e529b71775a1935954e997754a73eb00",
+    "checked": "ARM64 Shipping/Mobile shaders, both guided RT backends, the embedded temporal resolve, and the recovered-register Directions copy verified inside the APK. The active source includes the bounded report capture.",
+    "handsetRun": false
+  }
 }
