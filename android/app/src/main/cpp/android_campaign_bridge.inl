@@ -21,8 +21,9 @@ int CampaignStorageError(const campaign::storage::Result& result)
 
 void PublishCampaignOnOwner(const SwapchainContext& context)
 {
-    std::array<jlong,40> ui{};ui[0]=2;ui[1]=context.surfaceGeneration;
+    std::array<jlong,43> ui{};ui[0]=3;ui[1]=context.surfaceGeneration;
     ui[3]=gCampaignOwnerRequest;ui[4]=gCampaignPhase;ui[5]=gCampaignError;ui[6]=-1;
+    ui[40]=ui[41]=ui[42]=-1;
     if(gCampaignSession) {
         const auto state=gCampaignSession->State();
         if(state.activeSlot)ui[6]=*state.activeSlot;
@@ -36,6 +37,10 @@ void PublishCampaignOnOwner(const SwapchainContext& context)
                 ui[14+i*3]=entries[i].checkpoint->vitality;
                 ui[34+i]=static_cast<jlong>(entries[i].checkpoint->savedAtUnixSeconds);
             }
+        }
+        for(unsigned slot=0;slot<3;++slot) {
+            const auto selected=campaign::SelectSlotRecord(entries,slot);
+            if(selected)ui[40+slot]=static_cast<jlong>(*selected);
         }
     }
     const auto barrier=gCampaignBarrier.State();

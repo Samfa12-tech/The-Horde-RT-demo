@@ -123,10 +123,15 @@ Save uses the supported safe-checkpoint state, not arbitrary mid-rope/combat sta
 
 The owner-approved 2026-10-30 chooser presents three primary slots, with manual
 and autosave retention kept behind the scenes. Each slot displays and loads the
-same latest valid record by its embedded UTC save-request time, formatted in the
-player's local locale/timezone. A dated tie favours manual; undated local fixtures
-use autosave when both are valid and say "Date unavailable". New writes use the
-bounded schema4 metadata extension; no file-mtime fallback or rewrite-on-read.
+same latest valid record. From the 2 December 2026 private 1.8 checkpoint,
+each completed slot write carries a sequence shared by its manual and automatic
+records. Continue chooses the higher sequence, including when the clock moves
+backwards or both writes occur in the same second. Its date label still uses
+the embedded UTC save-request time in the player's locale and timezone.
+A sequenced record takes precedence over a legacy record. Two legacy records
+use their embedded dates, with manual winning a dated tie and autosave winning
+when both dates are unavailable. Reading an old slot preserves its bytes.
+The sequence belongs to the file envelope, independently of the gameplay schema.
 Populated slots require explicit overwrite/new-game confirmation. Normal Load
 enters gameplay only after existing neutral-input and real RT presentation gates;
 interrupted post-commit recovery retains an explicit Continue when necessary.

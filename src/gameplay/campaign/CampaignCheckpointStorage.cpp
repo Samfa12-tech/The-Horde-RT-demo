@@ -1,11 +1,13 @@
 #include "gameplay/campaign/CampaignCheckpointStorage.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <span>
 #include <utility>
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -101,7 +103,7 @@ bool LockBusy(std::uint32_t error) {
     return error==EWOULDBLOCK || error==EAGAIN;
 #endif
 }
-bool RegularSize(Handle h,std::size_t& size) {
+bool RegularSize(Handle h,std::uint64_t& size) {
 #ifdef _WIN32
     BY_HANDLE_FILE_INFORMATION info{};
     if(!GetFileInformationByHandle(h,&info) || GetFileType(h)!=FILE_TYPE_DISK ||
@@ -112,30 +114,40 @@ bool RegularSize(Handle h,std::size_t& size) {
     if(fstat(h,&info)!=0 || !S_ISREG(info.st_mode) || info.st_size<0) return false;
     const auto length=static_cast<std::uint64_t>(info.st_size);
 #endif
-    if(length>codec::kMaxFileBytes) return false;
-    size=static_cast<std::size_t>(length);return true;
+    size=length;return true;
 }
-Result ReadAt(Handle directory,const std::filesystem::path& target,StoredCheckpoint& output,FaultInjector* faults) {
-    if(Fail(faults,Operation::Read)) return Failure(Status::ReadFailed);
-    Owned file(OpenRead(directory,target));
-    if(file.value==Invalid) {const auto error=Error();return Failure(Missing(error)?Status::NotFound:Status::ReadFailed,error);}
-    std::size_t length=0;
-    if(!RegularSize(file.value,length)) return Failure(Status::InvalidExisting);
-    StoredCheckpoint next;next.target=target;next.encoded.resize(length);
+Result ReadBytes(Handle file,std::span<std::byte> bytes) {
     std::size_t completed=0;
-    while(completed<length) {
+    while(completed<bytes.size()) {
 #ifdef _WIN32
         DWORD count=0;
-        if(!ReadFile(file.value,next.encoded.data()+completed,static_cast<DWORD>(length-completed),&count,nullptr))
+        if(!ReadFile(file,bytes.data()+completed,static_cast<DWORD>(bytes.size()-completed),&count,nullptr))
             return Failure(Status::ReadFailed,Error());
 #else
-        const auto count=read(file.value,next.encoded.data()+completed,length-completed);
+        const auto count=read(file,bytes.data()+completed,bytes.size()-completed);
         if(count<0 && errno==EINTR) continue;
         if(count<0) return Failure(Status::ReadFailed,Error());
 #endif
         if(count==0) return Failure(Status::ReadFailed);
         completed+=static_cast<std::size_t>(count);
     }
+    return {Status::Read};
+}
+Result ReadAt(Handle directory,const std::filesystem::path& target,StoredCheckpoint& output,FaultInjector* faults) {
+    if(Fail(faults,Operation::Read)) return Failure(Status::ReadFailed);
+    Owned file(OpenRead(directory,target));
+    if(file.value==Invalid) {const auto error=Error();return Failure(Missing(error)?Status::NotFound:Status::ReadFailed,error);}
+    std::uint64_t length=0;
+    if(!RegularSize(file.value,length)) return Failure(Status::InvalidExisting);
+    if(length>codec::kMaxFileBytes) {
+        std::array<std::byte,codec::kVersionPrefixBytes> prefix{};
+        const auto read=ReadBytes(file.value,prefix);
+        if(read.status!=Status::Read) return read;
+        return Failure(Status::InvalidExisting,0,codec::OversizedVersionError(prefix));
+    }
+    StoredCheckpoint next;next.target=target;next.encoded.resize(static_cast<std::size_t>(length));
+    const auto payloadRead=ReadBytes(file.value,next.encoded);
+    if(payloadRead.status!=Status::Read) return payloadRead;
     // Reject growth/racing in-place writes rather than accepting a valid prefix.
     std::byte extra{};
 #ifdef _WIN32
@@ -157,22 +169,33 @@ Handle Lock(Handle directory,const std::filesystem::path& target) {
     const auto h=CreateFileW(path.c_str(),GENERIC_READ|GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,
         nullptr,OPEN_ALWAYS,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
     if(h==Invalid) return Invalid;
-    std::size_t size=0;OVERLAPPED overlap{};
-    if(!RegularSize(h,size)) {Close(h);SetLastError(ERROR_INVALID_PARAMETER);return Invalid;}
+    std::uint64_t size=0;OVERLAPPED overlap{};
+    if(!RegularSize(h,size) || size>codec::kMaxFileBytes) {Close(h);SetLastError(ERROR_INVALID_PARAMETER);return Invalid;}
     if(!LockFileEx(h,LOCKFILE_EXCLUSIVE_LOCK|LOCKFILE_FAIL_IMMEDIATELY,0,1,0,&overlap)) {
         const auto error=Error();Close(h);SetLastError(error);return Invalid;
     }
 #else
     const auto h=openat(directory,path.filename().c_str(),O_RDWR|O_CREAT|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC,0600);
     if(h==Invalid) return Invalid;
-    std::size_t size=0;
-    if(!RegularSize(h,size)) {Close(h);errno=EINVAL;return Invalid;}
+    std::uint64_t size=0;
+    if(!RegularSize(h,size) || size>codec::kMaxFileBytes) {Close(h);errno=EINVAL;return Invalid;}
     if(flock(h,LOCK_EX|LOCK_NB)!=0) {const auto error=errno;Close(h);errno=error;return Invalid;}
 #endif
     return h;
 }
 bool SameExpected(const Result& read,const StoredCheckpoint& current,const std::optional<StoredCheckpoint>& expected) {
     return expected ? read.status==Status::Read && current.encoded==expected->encoded : read.status==Status::NotFound;
+}
+bool CanOrderPeer(const Result& read) {
+    if(read.status==Status::Read || read.status==Status::NotFound) return true;
+    // A damaged sibling cannot participate in Continue. A version we do
+    // not understand might be valid and must not be assigned a guessed order.
+    if(read.status!=Status::InvalidExisting) return false;
+    switch(read.codecError) {
+    case codec::Error::Corrupt: case codec::Error::Malformed:
+    case codec::Error::TooLarge: case codec::Error::InvalidCheckpoint: return true;
+    default: return false;
+    }
 }
 std::filesystem::path Temporary(const std::filesystem::path& target) {
     static std::atomic<std::uint64_t> sequence{0};
@@ -196,8 +219,9 @@ Handle CreateTemporary(Handle directory,const std::filesystem::path& target) {
 } // namespace
 
 struct PreparedWrite::Impl {
-    Owned directory,lock,file;
+    Owned directory,firstLock,secondLock,file;
     std::filesystem::path target,temp;
+    Checkpoint checkpoint;
     std::vector<std::byte> encoded;
     std::optional<StoredCheckpoint> expected;
     FaultInjector* faults=nullptr;
@@ -254,7 +278,7 @@ bool PreparedWrite::Publish() noexcept {
     if(!work.published) work.nativeError=Error();
     return work.published;
 }
-Result PreparedWrite::Finish() {
+Result PreparedWrite::Finish(StoredCheckpoint* committed) {
     if(!impl_) return Failure(Status::PublishFailed);
     auto work=std::move(impl_);
     if(!work->attempted) return Failure(Status::PublishFailed);
@@ -272,14 +296,16 @@ Result PreparedWrite::Finish() {
     if(Fail(work->faults,Operation::AfterPublish))
         return {Status::PublishedDurabilityUnknown,Publication::Published};
 #ifdef _WIN32
-    return {Status::Committed,Publication::Published,Durability::FileFlushed};
+    constexpr auto durability=Durability::FileFlushed;
 #else
     int flush;
     do {flush=fsync(work->directory.value);} while(flush!=0 && errno==EINTR);
     if(flush!=0)
         return {Status::PublishedDurabilityUnknown,Publication::Published,Durability::None,codec::Error::None,Error()};
-    return {Status::Committed,Publication::Published,Durability::FileAndDirectoryFlushed};
+    constexpr auto durability=Durability::FileAndDirectoryFlushed;
 #endif
+    if(committed) *committed={std::move(work->checkpoint),std::move(work->encoded),std::move(work->target)};
+    return {Status::Committed,Publication::Published,durability};
 }
 
 Result Read(const std::filesystem::path& directory,std::string_view name,StoredCheckpoint& output,FaultInjector* faults) {
@@ -291,12 +317,16 @@ Result Read(const std::filesystem::path& directory,std::string_view name,StoredC
 }
 
 Result Prepare(const std::filesystem::path& directory,std::string_view name,const Checkpoint& candidate,
-               const std::optional<StoredCheckpoint>& expected,PreparedWrite& output,FaultInjector* faults) {
+               const std::optional<StoredCheckpoint>& expected,PreparedWrite& output,FaultInjector* faults,
+               std::string_view slotPeer) {
     if(output) return Failure(Status::Busy);
     std::vector<std::byte> encoded;codec::Error codecError=codec::Error::None;
     if(!codec::Encode(candidate,encoded,codecError)) return Failure(Status::InvalidCandidate,0,codecError);
     std::filesystem::path target;
     if(!Target(directory,name,target)) return Failure(Status::InvalidPath);
+    const bool sequenced=!slotPeer.empty();
+    if(sequenced && (!ValidName(slotPeer) || name==slotPeer)) return Failure(Status::InvalidPath);
+    const auto peer=sequenced?target.parent_path()/std::string(slotPeer):std::filesystem::path{};
     if(expected) {
         Checkpoint checked;
         if(expected->target!=target || !codec::Decode(expected->encoded,checked,codecError))
@@ -304,17 +334,32 @@ Result Prepare(const std::filesystem::path& directory,std::string_view name,cons
     }
     Owned dir(OpenDirectory(target.parent_path()));
     if(dir.value==Invalid) return Failure(Status::InvalidPath,Error());
-    Owned lock(Lock(dir.value,target));
-    if(lock.value==Invalid) {const auto error=Error();return Failure(LockBusy(error)?Status::Busy:Status::OpenFailed,error);}
+    // Both save kinds take the existing target locks in the same order.
+    // The max sequence and subsequent cutover belong to one transaction.
+    const bool peerFirst=sequenced && slotPeer<name;
+    Owned firstLock(Lock(dir.value,peerFirst?peer:target));
+    if(firstLock.value==Invalid) {const auto error=Error();return Failure(LockBusy(error)?Status::Busy:Status::OpenFailed,error);}
+    Owned secondLock(sequenced?Lock(dir.value,peerFirst?target:peer):Invalid);
+    if(sequenced && secondLock.value==Invalid) {const auto error=Error();return Failure(LockBusy(error)?Status::Busy:Status::OpenFailed,error);}
     StoredCheckpoint current;auto read=ReadAt(dir.value,target,current,faults);
     if(read.status!=Status::Read && read.status!=Status::NotFound) return read;
     if(!SameExpected(read,current,expected)) return Failure(Status::Conflict);
-    if(expected && encoded==expected->encoded)
+    auto stored=candidate;
+    if(sequenced) {
+        StoredCheckpoint paired;
+        const auto peerRead=ReadAt(dir.value,peer,paired,faults);
+        if(!CanOrderPeer(peerRead)) return peerRead;
+        const auto latest=std::max(current.checkpoint.writeSequence,paired.checkpoint.writeSequence);
+        if(latest==std::numeric_limits<std::uint64_t>::max()) return Failure(Status::InvalidExisting);
+        stored.writeSequence=latest+1;
+        if(!codec::Encode(stored,encoded,codecError)) return Failure(Status::InvalidCandidate,0,codecError);
+    } else if(expected && encoded==expected->encoded)
         return {Status::AlreadyCurrent}; // no write, no new durability claim
     auto work=std::make_unique<PreparedWrite::Impl>();
     work->directory.value=std::exchange(dir.value,Invalid);
-    work->lock.value=std::exchange(lock.value,Invalid);
-    work->target=target;work->encoded=std::move(encoded);work->expected=expected;work->faults=faults;
+    work->firstLock.value=std::exchange(firstLock.value,Invalid);
+    work->secondLock.value=std::exchange(secondLock.value,Invalid);
+    work->target=target;work->checkpoint=stored;work->encoded=std::move(encoded);work->expected=expected;work->faults=faults;
     if(Fail(faults,Operation::OpenTemporary)) return Failure(Status::OpenFailed);
     work->temp=Temporary(target);
 #ifndef _WIN32

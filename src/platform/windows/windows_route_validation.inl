@@ -368,9 +368,10 @@ int RunHiddenRouteValidation(VulkanSurfaceContext& ctx)
                         campaign::storage::Status::Read && unchangedAuto.encoded==stored.encoded,
                     "ordinary native Save creates endpoint manual in empty slot two and preserves slot one auto");
                 if(proceed){
-                    // The independent Save operation stamps its own UTC second.
-                    // Normalize that field alone before comparing checkpoint bytes.
+                    // Compare gameplay state across two independent writes. Date and
+                    // durable write order belong to each destination slot.
                     manual.checkpoint.savedAtUnixSeconds=stored.checkpoint.savedAtUnixSeconds;
+                    manual.checkpoint.writeSequence=stored.checkpoint.writeSequence;
                     std::vector<std::byte> normalized;
                     campaign::codec::Error error{};
                     proceed=check(campaign::codec::Encode(manual.checkpoint,normalized,error) && normalized==stored.encoded,

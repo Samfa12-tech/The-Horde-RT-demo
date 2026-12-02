@@ -145,6 +145,31 @@ int main() {
         menu.Open(Menu::Page::Save,Menu::Origin::Pause);commands.clear();Click(parent,4112);Click(parent,Menu::ConfirmId);
         Check(commands.size()==1 && commands.back().action==Menu::Action::SaveManual && !Shown(parent,Menu::ResumeId),
             "historical load success cannot disable a later manual save chooser");
+        view={};
+        view.phase=Menu::Phase::Ready;
+        view.catalogue[0]=Record(2);
+        view.catalogue[1]=Record(1,true);
+        auto& manual=*view.catalogue[0].checkpoint;
+        auto& automatic=*view.catalogue[1].checkpoint;
+        manual.schema=automatic.schema=4;
+        const auto checkContinue=[&](std::uint64_t manualOrder,std::uint64_t autoOrder,
+                                     std::uint64_t manualTime,std::uint64_t autoTime,cp::SaveKind expected) {
+            manual.writeSequence=manualOrder;automatic.writeSequence=autoOrder;
+            manual.savedAtUnixSeconds=manualTime;automatic.savedAtUnixSeconds=autoTime;
+            ++view.catalogueRevision;
+            menu.Refresh(view);menu.Open(Menu::Page::Load,Menu::Origin::Entry);
+            const char* label=expected==cp::SaveKind::Manual ? "Lower chamber | 2 / 3 hearts" : "Safe exit | 1 / 3 hearts";
+            Check(Text(parent,Menu::FirstChoiceId).find(label)!=std::string::npos,"Continue shows the selected record's location and hearts");
+            commands.clear();Click(parent,Menu::FirstChoiceId);
+            Check(commands.size()==1 && commands[0].action==Menu::Action::Load &&
+                  commands[0].slot==0 && commands[0].kind==expected,"Continue dispatches the displayed record");
+        };
+        constexpr std::uint64_t now=1767225600;
+        checkContinue(1,2,now,now,cp::SaveKind::Autosave);
+        checkContinue(3,2,now-3600,now,cp::SaveKind::Manual);
+        checkContinue(0,1,now+3600,now,cp::SaveKind::Autosave);
+        checkContinue(0,0,now,now,cp::SaveKind::Manual);
+        checkContinue(0,0,0,0,cp::SaveKind::Autosave);
         Check(!IsWindowVisible(parent) && GetForegroundWindow()==foreground,"hidden fixture never changes foreground window");
         SetWindowLongPtrA(parent,GWLP_USERDATA,0);
     }

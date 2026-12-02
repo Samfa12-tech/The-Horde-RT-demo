@@ -13,6 +13,7 @@ final class CampaignMenuState {
     final float yaw, pitch;
     private final int[] entries;
     private final long[] savedTimes;
+    private final int[] publishedSelections;
 
     private CampaignMenuState(long[] v) {
         surfaceGeneration=v[1]; revision=v[2]; ackRequest=v[3]; phase=(int)v[4];
@@ -23,15 +24,26 @@ final class CampaignMenuState {
         entries=new int[18];
         for(int i=0;i<18;i++) entries[i]=(int)v[12+i];
         savedTimes=new long[6];
-        if(v[0]==2)for(int i=0;i<6;i++)savedTimes[i]=v[34+i];
+        if(v[0]>=2)for(int i=0;i<6;i++)savedTimes[i]=v[34+i];
+        publishedSelections=v[0]==3 ? new int[]{(int)v[40],(int)v[41],(int)v[42]} : null;
     }
     static CampaignMenuState decode(long[] v) {
-        if(v==null || v.length<33 || !((v[0]==1 && (v.length==33 || v.length==34)) || (v[0]==2 && v.length==40)) || v[1]<0 || v[2]<0 || v[3]<0 ||
+        if(v==null || v.length<33 || !((v[0]==1 && (v.length==33 || v.length==34)) || (v[0]==2 && v.length==40) || (v[0]==3 && v.length==43)) || v[1]<0 || v[2]<0 || v[3]<0 ||
                 v[4]<0 || v[4]>FAILED || v[5]<0 || v[5]>Integer.MAX_VALUE ||
                 v[6]<-1 || v[6]>2 || !bit(v[7]) || v[8]<0 || !bit(v[11]) ||
                 v[30]<0 || v[30]>END_GAME || v[31]<0 || v[31]>2 || !bit(v[32])) return null;
         if(v.length>33 && !bit(v[33]))return null;
-        if(v[0]==2)for(int i=34;i<40;i++)if(v[i]<0 || v[i]>253402300799L)return null;
+        if(v[0]>=2)for(int i=34;i<40;i++)if(v[i]<0 || v[i]>253402300799L)return null;
+        if(v[0]==3) {
+            for(int slot=0;slot<3;slot++) {
+                long selected=v[40+slot];
+                if(selected < -1 || selected > AUTO)return null;
+                long manual=v[12+slot*6], automatic=v[15+slot*6];
+                boolean selectable=manual>CHECKING && automatic>CHECKING && (manual==VALID || automatic==VALID);
+                if((selected>=0)!=selectable)return null;
+                if(selected==MANUAL && manual!=VALID || selected==AUTO && automatic!=VALID)return null;
+            }
+        }
         for(int i=0;i<6;i++) {
             int p=12+3*i;
             if(v[p]<UNKNOWN || v[p]>READ_ERROR || v[p+1]<0 || v[p+1]>4 || v[p+2]<0 || v[p+2]>3) return null;
@@ -56,6 +68,7 @@ final class CampaignMenuState {
     long savedTime(int slot,int kind) {return savedTimes[slot*2+kind];}
     int selectedKind(int slot) {
         if(slot<0 || slot>=3 || status(slot,MANUAL)<=CHECKING || status(slot,AUTO)<=CHECKING)return -1;
+        if(publishedSelections!=null)return publishedSelections[slot];
         boolean m=status(slot,MANUAL)==VALID,a=status(slot,AUTO)==VALID;
         if(!m && !a)return -1;
         if(!m)return AUTO;

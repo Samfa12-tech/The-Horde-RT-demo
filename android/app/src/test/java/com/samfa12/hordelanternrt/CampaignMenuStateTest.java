@@ -143,6 +143,41 @@ public final class CampaignMenuStateTest {
         v[35]=-1;assertNull(CampaignMenuState.decode(v));v[35]=253402300800L;assertNull(CampaignMenuState.decode(v));
         assertNull(CampaignMenuState.decode(java.util.Arrays.copyOf(v,39)));
     }
+    @Test public void sharedSelectionPublicationIsAuthoritativeAndStrictlyValidated() {
+        long[] v=java.util.Arrays.copyOf(ready(),43);v[0]=3;
+        v[12]=v[15]=CampaignMenuState.VALID;v[13]=1;v[14]=2;v[16]=2;v[17]=3;
+        // After a clock rollback the latest write can display an earlier date.
+        v[34]=1767225600L;v[35]=1767225660L;v[40]=CampaignMenuState.MANUAL;
+        v[41]=v[42]=-1;
+        CampaignMenuState state=CampaignMenuState.decode(v);assertNotNull(state);
+        assertEquals(CampaignMenuState.MANUAL,state.selectedKind(0));
+        assertTrue(state.slotDescription(0).contains("Lower chamber"));
+        assertEquals(-1,state.selectedKind(1));
+        for(long malformed:new long[]{-2,2,Long.MAX_VALUE}) {
+            v[40]=malformed;assertNull("selection "+malformed,CampaignMenuState.decode(v));
+        }
+        v[40]=CampaignMenuState.AUTO;v[15]=CampaignMenuState.EMPTY;
+        assertNull("cannot select an unavailable record",CampaignMenuState.decode(v));
+        v[15]=CampaignMenuState.VALID;v[40]=-1;
+        assertNull("cannot publish no choice while both saves are valid",CampaignMenuState.decode(v));
+        v[15]=CampaignMenuState.EMPTY;
+        assertNull("a single valid save must be selected after both reads finish",CampaignMenuState.decode(v));
+        v[15]=CampaignMenuState.CHECKING;
+        assertNotNull("checking the sibling holds the choice open",CampaignMenuState.decode(v));
+        v[40]=CampaignMenuState.MANUAL;
+        assertNull("cannot publish a premature choice",CampaignMenuState.decode(v));
+        v[15]=CampaignMenuState.VALID;
+        v[40]=CampaignMenuState.MANUAL;v[34]=-1;
+        assertNull("v3 still validates legacy date metadata",CampaignMenuState.decode(v));
+    }
+    @Test public void olderBridgeSnapshotsRetainLegacySelectionFallback() {
+        long[] legacy=ready();legacy[12]=legacy[15]=CampaignMenuState.VALID;
+        legacy[13]=1;legacy[14]=2;legacy[16]=2;legacy[17]=3;
+        assertEquals(CampaignMenuState.AUTO,CampaignMenuState.decode(legacy).selectedKind(0));
+        long[] dated=java.util.Arrays.copyOf(legacy,40);dated[0]=2;
+        dated[34]=10;dated[35]=11;
+        assertEquals(CampaignMenuState.AUTO,CampaignMenuState.decode(dated).selectedKind(0));
+    }
     @Test public void saveDateUsesTheSavedInstantAndPlayerLocaleAndTimezone() {
         long utcNewYear=1767225600L;
         String utc=CampaignMenuState.formatSavedTime(utcNewYear,java.util.Locale.US,java.util.TimeZone.getTimeZone("UTC"));
