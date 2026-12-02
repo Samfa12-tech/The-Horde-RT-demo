@@ -43,7 +43,18 @@ vec3 tunedLightColor(vec3 authoredColor, int group)
     return rotated * intensityScale;
 }
 
-vec3 skyColor(vec3 d)
+float villageDaylight()
+{
+    return rtHeldLight.value.playerTransform.y;
+}
+
+vec3 morningSunDirection(float progress)
+{
+    // East is +X in the authored survey. The sun rises above the eastern ridge.
+    return normalize(vec3(0.94, mix(-0.12,0.66,progress), -0.34));
+}
+
+vec3 environmentRadiance(vec3 d, bool includeDiscs)
 {
     // The same real ray direction samples the panorama for primary misses,
     // glass transmission and reflected misses. It adds no scene light or
@@ -61,10 +72,33 @@ vec3 skyColor(vec3 d)
     float moonAlignment = max(dot(d, kMoonDirection), 0.0);
     float moonDisc = smoothstep(0.99945, 0.99988, moonAlignment);
     float moonHalo = pow(moonAlignment, 96.0);
-    sky += vec3(0.52, 0.62, 0.82) * moonDisc;
+    if (includeDiscs) sky += vec3(0.52, 0.62, 0.82) * moonDisc;
     sky += vec3(0.10, 0.14, 0.23) * moonHalo;
     sky += vec3(0.045, 0.018, 0.008) * smoothstep(-0.35, 0.15, -d.y);
+    float day = villageDaylight();
+    if (day > 0.0)
+    {
+        vec3 sun = morningSunDirection(day);
+        float alignment = max(dot(d, sun), 0.0);
+        float elevation = clamp(d.y, 0.0, 1.0);
+        float morning = smoothstep(0.23, 0.90, day);
+        vec3 horizon = mix(vec3(0.44, 0.19, 0.12), vec3(0.84, 0.74, 0.61), morning);
+        vec3 zenith = mix(vec3(0.065, 0.14, 0.29), vec3(0.17, 0.41, 0.73), morning);
+        vec3 air = mix(horizon, zenith, sqrt(elevation));
+        // Broad cloud masses in the native panorama carry through first light.
+        float cloud = smoothstep(0.012,0.15,dot(sky,vec3(0.2126,0.7152,0.0722)));
+        air = mix(air, mix(horizon,vec3(0.85,0.87,0.90),morning), cloud*0.49);
+        air += vec3(0.51,0.23,0.075)*pow(alignment,12.0)*(1.0-0.65*morning);
+        sky = mix(sky, air, smoothstep(0.0,0.86,day));
+        if (includeDiscs)
+            sky += vec3(4.8,3.4,1.8)*smoothstep(0.99984,0.99998,alignment)*smoothstep(0.18,0.45,day);
+    }
     return tunedLightColor(sky, kLightSkylight);
+}
+
+vec3 skyColor(vec3 d)
+{
+    return environmentRadiance(d,true);
 }
 
 float puddleMask(vec3 p)
@@ -1183,8 +1217,10 @@ void activeSkyLight(vec3 surfacePosition, int sampleIndex, out vec3 direction,
     // characters and moving geometry decide visibility through the shared RT
     // query; no room-coordinate light target is allowed to bypass them. The
     // finale remains a bounded authored dawn aperture while its roof animates.
-    distance = finaleActive ? length(toSky) : 18.0;
-    direction = finaleActive ? toSky / max(distance, 0.001) : kMoonDirection;
+    float day = villageDaylight();
+    bool sunlight = !finaleActive && day > 0.25;
+    distance = finaleActive ? length(toSky) : (sunlight ? 1200.0 : 18.0);
+    direction = finaleActive ? toSky / max(distance, 0.001) : (sunlight ? morningSunDirection(day) : kMoonDirection);
     gain = finaleActive ? smoothstep(0.0, 0.88, controls.finaleSkylightOpen) : 1.0;
     vec3 finaleRadiance = tunedLightColor(
         mix(vec3(0.38, 0.52, 0.76), vec3(1.12, 0.54, 0.23),
@@ -1193,6 +1229,14 @@ void activeSkyLight(vec3 surfacePosition, int sampleIndex, out vec3 direction,
     radiance = finaleActive ? finaleRadiance : tunedLightColor(
         inSkylightChamber ? vec3(0.28, 0.44, 0.72) : vec3(0.26, 0.34, 0.48),
         kLightSkylight);
+    if (!finaleActive && day > 0.0)
+    {
+        // Hand over the directional visibility sample at zero emitter power.
+        // Broad skylight still reaches the scene through the diffuse transport.
+        gain = sunlight ? smoothstep(0.25,0.92,day) : 1.0-smoothstep(0.0,0.25,day);
+        if (sunlight)
+            radiance=tunedLightColor(mix(vec3(2.3,0.65,0.22),vec3(2.8,2.39,1.85),day),kLightSkylight);
+    }
 }
 
 vec3 shadeOpaqueDirect(HitInfo h, vec3 rayDirection, bool primaryReceiver,

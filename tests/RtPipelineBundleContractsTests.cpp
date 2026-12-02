@@ -43,12 +43,37 @@ int main()
 {
     bool ok = true;
 
+    RtPipelineBundlePreflight generatedPath{};
+    std::string pathFailure;
+    using horde::vulkan::RtExecutionBackend;
+#if HORDE_RT_WINDOWS_PATH_TRACING
+    ok &= Require(ResolveCompiledRtPipelineBundlePreflight(generatedPath, pathFailure,
+                      RtExecutionBackend::RayTracingPipeline, true) &&
+                      generatedPath.request.pathTracing &&
+                      generatedPath.strategies[0].canonicalKey == "windows_path_trace_opaque" &&
+                      generatedPath.strategies[1].canonicalKey == "windows_path_trace_dielectric" &&
+                      generatedPath.strategies[0].words.data() == generatedPath.strategies[1].words.data() &&
+                      generatedPath.descriptorIo.bindingCount == 31u &&
+                      generatedPath.descriptorIo.storageImageDescriptorCount == 5u &&
+                      generatedPath.descriptorIo.descriptorWriteCount == 31u &&
+                      !generatedPath.descriptorIo.diagnosticIo.allocateBuffer,
+                  "explicit Windows path tracing must resolve its embedded raygen and four private linear-guide images on both material routes");
+#else
+    ok &= Require(!ResolveCompiledRtPipelineBundlePreflight(generatedPath, pathFailure,
+                      RtExecutionBackend::RayTracingPipeline, true) && !pathFailure.empty(),
+                  "builds without the Windows path tracer must decline path tracing before ownership");
+#endif
+    ok &= Require(!ResolveCompiledRtPipelineBundlePreflight(generatedPath, pathFailure,
+                      RtExecutionBackend::RayQueryCompute, true) && !pathFailure.empty(),
+                  "path tracing must not replace the independent RayQueryCompute backend");
+
     const auto shipping = TryMakeRtDescriptorIoContract(RtInstrumentation::Shipping);
     const auto diagnostic = TryMakeRtDescriptorIoContract(RtInstrumentation::Diagnostic);
     ok &= Require(shipping.has_value() && diagnostic.has_value(),
                   "both instrumentation plans must exist");
     if (shipping && diagnostic) {
         ok &= Require(shipping->bindingCount == 27u &&
+                          shipping->storageImageDescriptorCount == 1u &&
                           shipping->storageBufferDescriptorCount == 15u &&
                           shipping->combinedImageSamplerDescriptorCount == 10u &&
                           shipping->descriptorWriteCount == 27u,
@@ -63,6 +88,7 @@ int main()
                           !shipping->diagnosticIo.shaderWriteBarrier,
                       "Shipping must compile every diagnostic resource and IO action out");
         ok &= Require(diagnostic->bindingCount == 28u &&
+                          diagnostic->storageImageDescriptorCount == 1u &&
                           diagnostic->storageBufferDescriptorCount == 16u &&
                           diagnostic->combinedImageSamplerDescriptorCount == 10u &&
                           diagnostic->descriptorWriteCount == 28u,

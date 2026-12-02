@@ -378,6 +378,12 @@ private:
 };
 
 constexpr VkFormat kStorageImageFormat = VK_FORMAT_R8G8B8A8_UNORM;
+constexpr std::array<VkFormat, 4u> kReconstructionGuideFormats{
+    VK_FORMAT_R16G16B16A16_SFLOAT, // linear HDR radiance
+    VK_FORMAT_R32_SFLOAT,          // positive view depth in metres
+    VK_FORMAT_R16G16B16A16_SFLOAT, // world normal xyz and roughness
+    VK_FORMAT_R16G16B16A16_SFLOAT, // linear base albedo rgb
+};
 
 bool ValidEvidenceHash(const std::string_view hash) noexcept
 {
@@ -409,6 +415,7 @@ bool CheckedMetresToMicrometres(const float metres,
 std::string_view EvidenceBundleKey(
     const RtPipelineBundleRequest& request) noexcept
 {
+    if (request.pathTracing) return "windows_path_trace_pair";
     if (request.executionBackend == RtExecutionBackend::RayQueryCompute)
     {
         if (request.instrumentation == RtInstrumentation::Shipping)
@@ -775,6 +782,9 @@ PresentableTinyRtScene& PresentableTinyRtScene::operator=(PresentableTinyRtScene
     dispatchExtent_ = std::exchange(other.dispatchExtent_, VkExtent2D{});
     presentationUsesBgra_ = std::exchange(other.presentationUsesBgra_, false);
     scaledBlitSupported_ = std::exchange(other.scaledBlitSupported_, false);
+    reconstructionGuidesEnabled_ = std::exchange(other.reconstructionGuidesEnabled_, false);
+    reconstructionGuideFrameRecorded_ = std::exchange(other.reconstructionGuideFrameRecorded_, false);
+    reconstructionGuideImages_ = std::exchange(other.reconstructionGuideImages_, {});
     storageImage_ = std::exchange(other.storageImage_, VK_NULL_HANDLE);
     storageImageMemory_ = std::exchange(other.storageImageMemory_, VK_NULL_HANDLE);
     storageImageView_ = std::exchange(other.storageImageView_, VK_NULL_HANDLE);
@@ -1596,20 +1606,23 @@ bool PresentableTinyRtScene::Initialise(VkInstance instance,
                                         bool glassEnabled,
                                         VkPipelineCache pipelineCache,
                                         RtBundleCompiledPipelineCache* compiledPipelineCache,
-                                        const std::span<const horde::scene::SkinnedClipBinding> skeletonClipBindings)
+                                        const std::span<const horde::scene::SkinnedClipBinding> skeletonClipBindings,
+                                        const bool pathTracing)
 {
     // Both callbacks are synchronous during this call. The importer owns its
     // copied bindings after asset load, so this request has no async lifetime.
     struct InitialisationInputs {
         RtExecutionBackend backend;
         std::span<const horde::scene::SkinnedClipBinding> skeletonBindings;
-    } inputs{executionBackend, skeletonClipBindings};
+        bool pathTracing;
+    } inputs{executionBackend, skeletonClipBindings, pathTracing};
     InitialiseOrchestrationApi api{};
     api.user = &inputs;
     api.resolvePreflight = [](void* user, RtPipelineBundlePreflight& preflight,
                               std::string& failureKey) {
+        const auto& request = *static_cast<InitialisationInputs*>(user);
         return ResolveCompiledRtPipelineBundlePreflight(
-            preflight, failureKey, static_cast<InitialisationInputs*>(user)->backend);
+            preflight, failureKey, request.backend, request.pathTracing);
     };
     api.continueAfterPreflight = [](
         void* user, PresentableTinyRtScene& scene, VkFormat format,
@@ -1702,6 +1715,7 @@ bool PresentableTinyRtScene::InitialiseWithOrchestration(
         Destroy();
         return false;
     }
+    reconstructionGuidesEnabled_ = selectedPreflight.request.pathTracing;
     RtPipelineBundleDestroyApi destroyApi{};
     compiledPipelineCache_ = selectedPreflight.request.executionBackend ==
             RtExecutionBackend::RayTracingPipeline ? compiledPipelineCache : nullptr;
@@ -1807,6 +1821,19 @@ bool PresentableTinyRtScene::ContinueInitialiseAfterPreflight(
             VkFormatProperties presentationFormatProperties{};
             vkGetPhysicalDeviceFormatProperties(physicalDevice_, kStorageImageFormat, &storageFormatProperties);
             vkGetPhysicalDeviceFormatProperties(physicalDevice_, presentationFormat, &presentationFormatProperties);
+            if (reconstructionGuidesEnabled_)
+            {
+                for (const VkFormat guideFormat : kReconstructionGuideFormats)
+                {
+                    VkFormatProperties guideProperties{};
+                    vkGetPhysicalDeviceFormatProperties(physicalDevice_, guideFormat, &guideProperties);
+                    if ((guideProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) == 0u)
+                    {
+                        diagnostic = "The selected device lacks storage-image support for a reconstruction guide format.";
+                        return false;
+                    }
+                }
+            }
             const VkFormatFeatureFlags storageBlitFeatures = VK_FORMAT_FEATURE_BLIT_SRC_BIT |
                                                              VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
             scaledBlitSupported_ = (storageFormatProperties.optimalTilingFeatures & storageBlitFeatures) == storageBlitFeatures &&
@@ -2266,6 +2293,9 @@ void PresentableTinyRtScene::Destroy()
     framePipelineEvidence_ = {};
     framePipelineEvidenceValid_ = false;
 
+    DestroyReconstructionGuideImages(reconstructionGuideImages_);
+    reconstructionGuideFrameRecorded_ = false;
+    reconstructionGuidesEnabled_ = false;
     auto output = OutputImage();
     DestroyOutputImage(output);
     AdoptOutputImage(output);
@@ -2421,6 +2451,9 @@ horde::telemetry::RtResourceInventory PresentableTinyRtScene::ResourceInventory(
     AccumulateRtMemoryAllocation(
         inventory, storageImageMemory_, storageImageAllocationSize_,
         storageImageMemoryPropertyFlags_);
+    for (const auto& image : reconstructionGuideImages_)
+        AccumulateRtMemoryAllocation(inventory, image.memory, image.allocationSize,
+                                     image.memoryFlags);
     for (const TextureArray* texture : std::array<const TextureArray*, 12u>{
              &environmentTexture_, &materialDiffuse_, &materialNormal_, &materialArm_, &lichBaseColor_,
              &lichEmissive_, &staticBaseColor_, &staticNormal_, &staticOrm_,
@@ -2752,8 +2785,37 @@ bool PresentableTinyRtScene::CreateStorageImage(std::string& diagnostic)
         return false;
     }
     AdoptOutputImage(output);
+    if (reconstructionGuidesEnabled_ &&
+        !CreateReconstructionGuideImages(dispatchExtent_, diagnostic))
+    {
+        return false;
+    }
     storageImageFrameRecorded_ = false;
     return true;
+}
+
+bool PresentableTinyRtScene::CreateReconstructionGuideImages(
+    const VkExtent2D extent, std::string& diagnostic)
+{
+    std::array<OutputImageResources, 4u> images{};
+    for (std::size_t index = 0u; index < images.size(); ++index)
+    {
+        if (!CreateStorageFormatImage(extent, kReconstructionGuideFormats[index],
+                                      images[index], diagnostic))
+        {
+            DestroyReconstructionGuideImages(images);
+            return false;
+        }
+    }
+    reconstructionGuideImages_ = images;
+    reconstructionGuideFrameRecorded_ = false;
+    return true;
+}
+
+void PresentableTinyRtScene::DestroyReconstructionGuideImages(
+    std::array<OutputImageResources, 4u>& images) const noexcept
+{
+    for (auto& image : images) DestroyOutputImage(image);
 }
 
 PresentableTinyRtScene::OutputImageResources PresentableTinyRtScene::OutputImage() const noexcept
@@ -2878,17 +2940,52 @@ bool PresentableTinyRtScene::ResizeOutputWithApi(VkExtent2D extent, std::array<s
         api.destroy(api.user, replacement);
         return false;
     }
+    std::array<OutputImageResources, 4u> replacementGuides{};
+    if (reconstructionGuidesEnabled_)
+    {
+        for (std::size_t index = 0u; index < replacementGuides.size(); ++index)
+        {
+            if (!CreateStorageFormatImage(extent, kReconstructionGuideFormats[index],
+                                          replacementGuides[index], diagnostic))
+            {
+                DestroyReconstructionGuideImages(replacementGuides);
+                api.destroy(api.user, replacement);
+                return false;
+            }
+        }
+    }
     auto old = OutputImage();
     api.writeDescriptor(api.user, replacement.view);
+    auto oldGuides = reconstructionGuideImages_;
+    if (reconstructionGuidesEnabled_)
+    {
+        std::array<VkWriteDescriptorSet, 4u> guideWrites{};
+        std::array<VkDescriptorImageInfo, 4u> guideInfos{};
+        for (std::size_t index = 0u; index < guideWrites.size(); ++index)
+        {
+            guideInfos[index] = {VK_NULL_HANDLE, replacementGuides[index].view, VK_IMAGE_LAYOUT_GENERAL};
+            guideWrites[index] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+            guideWrites[index].dstSet = pipelineBundle_.descriptorSet;
+            guideWrites[index].dstBinding = static_cast<std::uint32_t>(28u + index);
+            guideWrites[index].descriptorCount = 1u;
+            guideWrites[index].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+            guideWrites[index].pImageInfo = &guideInfos[index];
+        }
+        vkUpdateDescriptorSets(device_, static_cast<std::uint32_t>(guideWrites.size()),
+                               guideWrites.data(), 0u, nullptr);
+    }
     AdoptOutputImage(replacement);
+    if (reconstructionGuidesEnabled_) reconstructionGuideImages_ = replacementGuides;
     dispatchExtent_ = extent;
     computeDispatchGroups_ = groups;
     // No recorded frame identifies the newly allocated, as-yet unpresented output.
     framePipelineEvidence_ = {};
     framePipelineEvidenceValid_ = false;
     storageImageFrameRecorded_ = false;
+    reconstructionGuideFrameRecorded_ = false;
     lastOutputRedBlueSwapApplied_ = false;
     api.destroy(api.user, old);
+    if (reconstructionGuidesEnabled_) DestroyReconstructionGuideImages(oldGuides);
     diagnostic.clear();
     return true;
 }
@@ -2896,12 +2993,19 @@ bool PresentableTinyRtScene::ResizeOutputWithApi(VkExtent2D extent, std::array<s
 bool PresentableTinyRtScene::CreateOutputImage(VkExtent2D extent, OutputImageResources& out,
                                               std::string& diagnostic)
 {
+    return CreateStorageFormatImage(extent, kStorageImageFormat, out, diagnostic);
+}
+
+bool PresentableTinyRtScene::CreateStorageFormatImage(
+    VkExtent2D extent, VkFormat format, OutputImageResources& out,
+    std::string& diagnostic)
+{
     const VkImageCreateInfo imageInfo{
         VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
         nullptr,
         0u,
         VK_IMAGE_TYPE_2D,
-        kStorageImageFormat,
+        format,
         {extent.width, extent.height, 1u},
         1u,
         1u,
@@ -2950,7 +3054,7 @@ bool PresentableTinyRtScene::CreateOutputImage(VkExtent2D extent, OutputImageRes
         0u,
         out.image,
         VK_IMAGE_VIEW_TYPE_2D,
-        kStorageImageFormat,
+        format,
         {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY},
         {VK_IMAGE_ASPECT_COLOR_BIT, 0u, 1u, 0u, 1u}};
     if (vkCreateImageView(device_, &viewInfo, nullptr, &out.view) != VK_SUCCESS)
@@ -7697,6 +7801,12 @@ bool PresentableTinyRtScene::CreateBundleDescriptorSetLayout(
         diagnostic = "Device storage-buffer descriptor limits cannot accommodate the independent player geometry streams.";
         return false;
     }
+    if (contract.storageImageDescriptorCount > properties.limits.maxPerStageDescriptorStorageImages ||
+        contract.storageImageDescriptorCount > properties.limits.maxDescriptorSetStorageImages)
+    {
+        diagnostic = "Device storage-image descriptor limits cannot accommodate the reconstruction guide outputs.";
+        return false;
+    }
     if (!ValidateRtSampledDescriptorLimits(contract,
             {properties.limits.maxPerStageDescriptorSamplers, properties.limits.maxDescriptorSetSamplers,
              properties.limits.maxPerStageDescriptorSampledImages, properties.limits.maxDescriptorSetSampledImages}))
@@ -7729,7 +7839,7 @@ bool PresentableTinyRtScene::CreateBundleDescriptorPool(
 {
     const std::array<VkDescriptorPoolSize, 4u> poolSizes{{
         {VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1u},
-        {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1u},
+        {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, contract.storageImageDescriptorCount},
         {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, contract.storageBufferDescriptorCount},
         {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, contract.combinedImageSamplerDescriptorCount},
     }};
@@ -7920,6 +8030,7 @@ bool PresentableTinyRtScene::WriteBundleDescriptors(RtPipelineBundle& bundle,
         write.pImageInfo = info;
         return write;
     };
+    std::array<VkDescriptorImageInfo, 4u> guideInfos{};
     std::vector<VkWriteDescriptorSet> writes{
         accelerationStructureWrite, imageWrite, skeletonWrite,
         sampledWrite(3u, &diffuseInfo), sampledWrite(4u, &normalInfo),
@@ -7942,6 +8053,21 @@ bool PresentableTinyRtScene::WriteBundleDescriptors(RtPipelineBundle& bundle,
         bufferWrite(kRtBindingWorldPlayerVertices, &worldVertexInfo),
         bufferWrite(kRtBindingViewmodelVertices, &viewVertexInfo),
         sampledWrite(kRtBindingEnvironmentTexture, &environmentInfo)};
+    if (reconstructionGuidesEnabled_)
+    {
+        for (std::size_t index = 0u; index < reconstructionGuideImages_.size(); ++index)
+        {
+            guideInfos[index] = {VK_NULL_HANDLE, reconstructionGuideImages_[index].view,
+                                 VK_IMAGE_LAYOUT_GENERAL};
+            VkWriteDescriptorSet guideWrite{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+            guideWrite.dstSet = descriptorSet;
+            guideWrite.dstBinding = static_cast<std::uint32_t>(28u + index);
+            guideWrite.descriptorCount = 1u;
+            guideWrite.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+            guideWrite.pImageInfo = &guideInfos[index];
+            writes.push_back(guideWrite);
+        }
+    }
     if (bundle.DescriptorIo().diagnosticIo.descriptorWrite &&
         dielectricDiagnosticsInfo.has_value())
         writes.push_back(bufferWrite(kRtBindingDielectricDiagnostics,
@@ -9801,7 +9927,8 @@ bool PresentableTinyRtScene::UpdateDynamicInstances(VkCommandBuffer commandBuffe
         renderedTorchLight.worldFromLight[12],
         renderedTorchLight.worldFromLight[13],
         renderedTorchLight.worldFromLight[14],
-        frame.heldLight.active ? frame.torchLightStrength : 0.0f}, frame.playerSupportWorldY,rescueTorsoOffset.y-frame.playerCrouchDropMetres);
+        frame.heldLight.active ? frame.torchLightStrength : 0.0f}, frame.playerSupportWorldY,rescueTorsoOffset.y-frame.playerCrouchDropMetres,
+        frame.villageDaylight, frame.tuning.rayTracedAmbientOcclusion, frame.tuning.rayTracedDiffuseIndirect);
     if (productionLanternVisible)
     {
         heldLightGpu.positionStrength = {{
@@ -10953,6 +11080,15 @@ bool PresentableTinyRtScene::RecordTraceAndCopy(VkCommandBuffer commandBuffer,
                         VK_ACCESS_SHADER_WRITE_BIT);
         storageImageLayout_ = VK_IMAGE_LAYOUT_GENERAL;
     }
+    if (reconstructionGuidesEnabled_ && reconstructionGuideFrameRecorded_)
+    {
+        for (const auto& image : reconstructionGuideImages_)
+            SetImageBarrier(commandBuffer, image.image,
+                            VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL,
+                            executionPolicy_.shaderPipelineStage,
+                            executionPolicy_.shaderPipelineStage,
+                            VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_WRITE_BIT);
+    }
 
     const RtStrategyPipelineResources& activeStrategy = pipelineBundle_.Strategy(
         genericTransmissionActive_ ? RtMaterialStrategy::GenericDielectric
@@ -11151,6 +11287,7 @@ bool PresentableTinyRtScene::RecordTraceAndCopy(VkCommandBuffer commandBuffer,
                          0,1,&clockRead,0,nullptr,0,nullptr);
 #endif
     storageImageFrameRecorded_ = true;
+    reconstructionGuideFrameRecorded_ = reconstructionGuidesEnabled_;
     traceCopyScope.Complete(1u);
     if (observation != nullptr && observation->recordedScene != nullptr)
     {

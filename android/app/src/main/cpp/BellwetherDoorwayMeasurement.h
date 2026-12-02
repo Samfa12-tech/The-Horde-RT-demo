@@ -39,7 +39,7 @@ public:
                Route route = Route::Doorway) {
         route_ = route;
         clock_ = gameplay::validation::ChapterRouteMeasurementClock(
-            ResidentRoundTrip() ? gameplay::validation::BellwetherDoorwayProbe::kResidentRoundTripDeadlineSeconds
+            (ResidentRoundTrip() || route == Route::BenchmarkTrack) ? gameplay::validation::BellwetherDoorwayProbe::kResidentRoundTripDeadlineSeconds
                           : gameplay::validation::ChapterRouteMeasurementClock::kDefaultDeadlineSeconds);
         frames_.open(report, std::ios::trunc);
         frames_.imbue(std::locale::classic());
@@ -172,6 +172,8 @@ public:
         const auto& frame = sample.identity.submitted;
         const auto serial = frame.submissionSerial;
         const auto phase = tag.phase;
+        const bool track = route_ == Route::BenchmarkTrack;
+        const bool room = phase == "room" || phase == "staffed-interior";
         if (serial != tag.identity.submissionSerial ||
             frame.frame.recordSerial != tag.identity.frame.recordSerial ||
             frame.frame.simulationTick != tag.identity.frame.simulationTick ||
@@ -181,9 +183,10 @@ public:
             sample.presentation.lastSuccessfulPresentSubmissionSerial != serial ||
             sample.gpu.status != RtSampleStatus::Valid || !sample.gpu.hasDuration ||
             sample.gpu.completedSubmissionSerial != serial || sample.gpu.durationNanoseconds == 0 ||
-            !sample.scene.fireLighting || !sample.scene.dimensions || tag.masks[3] != 1 || tag.tavernDoorMask != 1 ||
-            (phase == "room" && (!gameplay::validation::HasBellwetherRoomFireAdmission(*sample.scene.fireLighting) ||
-                                 tag.masks != std::array<unsigned, 4>{1, tag.glassEnabled ? 1u : 0u, 1, 1})) ||
+            !sample.scene.fireLighting || !sample.scene.dimensions ||
+            (!track && tag.masks[3] != 1) || ((!track || room) && tag.tavernDoorMask != 1) ||
+            (room && (!gameplay::validation::HasBellwetherRoomFireAdmission(*sample.scene.fireLighting) ||
+                      tag.masks[0] != 1 || tag.masks[1] != (tag.glassEnabled ? 1u : 0u) || tag.masks[2] != 1)) ||
             (ResidentRoundTrip() && (tag.masks[2] != 1 ||
                 ((phase == "room" || phase == "complete" || phase == "east-fork" || phase == "stock-yard") &&
                  tag.residentSourceIds != ExpectedResidentSourceIds(phase)))) ||
@@ -196,6 +199,18 @@ public:
         const auto& dimensions = *sample.scene.dimensions;
         const auto& stages = sample.scene.stages.values;
         const auto& cycle = stages[RtStageIndex(RtStage::WholeFrameCycle)];
+        if (track && (dimensions.outputWidth != gameplay::validation::kBellwetherBenchmarkOutputWidth ||
+            dimensions.outputHeight != gameplay::validation::kBellwetherBenchmarkOutputHeight ||
+            dimensions.internalWidth != gameplay::validation::kBellwetherBenchmarkOutputWidth / 2 ||
+            dimensions.internalHeight != gameplay::validation::kBellwetherBenchmarkOutputHeight / 2 ||
+            !tag.glassEnabled || sample.scene.pipeline.waterQuality != RtWaterQuality::Mobile ||
+            !sample.scene.fireQuality || sample.scene.fireQuality->quality != RtFireQuality::Low ||
+            !sample.scene.shadowQuality || sample.scene.shadowQuality->mode != RtShadowMode::Current ||
+            sample.scene.actualUploadedMistEnabled != std::optional{false} ||
+            sample.scene.actualUploadedDustQuality != std::optional{graphics::DustQuality::Off})) {
+            diagnostic = "Bellwether benchmark requires the fixed extent and uploaded graphics settings.";
+            return false;
+        }
         frames_ << phase << ',' << tag.station << ',' << tag.returns << ','
                 << tag.elapsedNs << ',' << tag.presentReturnNs << ',' << epoch_ << ',' << generation_ << ','
                 << frame.frame.recordSerial << ',' << serial << ',' << frame.frame.simulationTick << ','

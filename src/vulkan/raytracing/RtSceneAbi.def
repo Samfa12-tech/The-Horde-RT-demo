@@ -170,7 +170,7 @@
       "name": "RtHeldLightGpu", "alignment": 16, "size": 32,
       "fields": [
         { "name": "positionStrength", "type": "float4", "offset": 0 },
-        { "name": "playerTransform", "type": "float4", "offset": 16, "comment": "x: authoritative support height delta from legacy -0.95 floor; yzw reserved zero. Shared camera transform, independent of physical light position." }
+        { "name": "playerTransform", "type": "float4", "offset": 16, "comment": "x: camera height delta from the legacy floor; y: daylight progression; z: hardware ambient visibility enabled; w: diffuse indirect light enabled." }
       ]
     },
     {

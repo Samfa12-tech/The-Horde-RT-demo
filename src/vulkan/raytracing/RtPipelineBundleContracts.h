@@ -45,9 +45,10 @@ struct RtDescriptorIoContract {
     RtInstrumentation instrumentation = RtInstrumentation::Shipping;
     // Entries are the actual descriptor roster in binding order. Shipping is
     // deliberately non-contiguous because binding 22 is Diagnostic-only.
-    std::array<RtDescriptorBindingContract, 28u> bindings{};
+    std::array<RtDescriptorBindingContract, 32u> bindings{};
     std::uint32_t bindingCount = 0u;
     std::uint32_t storageBufferDescriptorCount = 0u;
+    std::uint32_t storageImageDescriptorCount = 0u;
     std::uint32_t combinedImageSamplerDescriptorCount = 0u;
     std::uint32_t descriptorWriteCount = 0u;
     RtDiagnosticAvailability diagnosticAvailability = RtDiagnosticAvailability::Unavailable;
@@ -89,6 +90,7 @@ struct RtPipelineBundlePreflight {
     RtPipelineBundlePreflight& preflight,
     std::string& failureKey,
     horde::vulkan::RtExecutionBackend executionBackend =
-        horde::vulkan::RtExecutionBackend::RayTracingPipeline);
+        horde::vulkan::RtExecutionBackend::RayTracingPipeline,
+    bool pathTracing = false);
 
 } // namespace horde::vulkan::raytracing

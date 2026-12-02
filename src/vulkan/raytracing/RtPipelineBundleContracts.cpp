@@ -1,6 +1,9 @@
 #include "vulkan/raytracing/RtPipelineBundleContracts.h"
 
 #include "vulkan/raytracing/RtSceneAbi.generated.h"
+#if HORDE_RT_WINDOWS_PATH_TRACING
+#include "PathTraceRayGen.generated.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -15,11 +18,12 @@ namespace {
 constexpr std::uint32_t kSpirvMagic = 0x07230203u;
 constexpr std::uint16_t kOpEntryPoint = 15u;
 constexpr std::uint16_t kOpDecorate = 71u;
+constexpr std::uint16_t kOpRayQueryInitializeKhr = 4473u;
 constexpr std::uint32_t kExecutionModelRayGenerationKhr = 5313u;
 constexpr std::uint32_t kExecutionModelGlCompute = 5u;
 constexpr std::uint32_t kDecorationBinding = 33u;
 
-constexpr std::array<RtDescriptorResourceKind, 28u> kDescriptorKinds{
+constexpr std::array<RtDescriptorResourceKind, 32u> kDescriptorKinds{
     RtDescriptorResourceKind::AccelerationStructure,
     RtDescriptorResourceKind::StorageImage,
     RtDescriptorResourceKind::StorageBuffer,
@@ -48,6 +52,10 @@ constexpr std::array<RtDescriptorResourceKind, 28u> kDescriptorKinds{
     RtDescriptorResourceKind::CombinedImageSampler,
     RtDescriptorResourceKind::StorageBuffer,
     RtDescriptorResourceKind::StorageBuffer,
+    RtDescriptorResourceKind::StorageImage,
+    RtDescriptorResourceKind::StorageImage,
+    RtDescriptorResourceKind::StorageImage,
+    RtDescriptorResourceKind::StorageImage,
 };
 
 constexpr std::array<std::uint32_t, 28u> kDiagnosticBindingRoster{
@@ -150,6 +158,7 @@ struct ReflectedModuleContract {
     std::size_t matchingEntryPoints = 0u;
     std::size_t diagnosticsBindings = 0u;
     std::size_t atomicInstructions = 0u;
+    std::size_t hardwareRayQueries = 0u;
     std::array<std::uint32_t, 32u> descriptorBindings{};
     std::size_t descriptorBindingCount = 0u;
 };
@@ -192,6 +201,7 @@ bool ReflectModule(std::span<const std::uint32_t> words,
             }
         }
         if (IsAtomicOpcode(opcode)) { ++reflected.atomicInstructions; }
+        if (opcode == kOpRayQueryInitializeKhr) { ++reflected.hardwareRayQueries; }
         offset += wordCount;
     }
     return reflected.matchingEntryPoints == 1u;
@@ -309,6 +319,9 @@ std::optional<RtDescriptorIoContract> TryMakeRtDescriptorIoContract(
         if (kDescriptorKinds[binding] == RtDescriptorResourceKind::StorageBuffer) {
             ++contract.storageBufferDescriptorCount;
         }
+        if (kDescriptorKinds[binding] == RtDescriptorResourceKind::StorageImage) {
+            ++contract.storageImageDescriptorCount;
+        }
         if (kDescriptorKinds[binding] == RtDescriptorResourceKind::CombinedImageSampler) {
             ++contract.combinedImageSamplerDescriptorCount;
         }
@@ -324,7 +337,7 @@ bool ValidateRtPipelineBundlePreflight(
 {
     preflight = {};
     failureKey.clear();
-    if (!TryMakeRtPipelineBundleRequest(request.instrumentation, request.quality,
+    if (request.pathTracing || !TryMakeRtPipelineBundleRequest(request.instrumentation, request.quality,
                                         request.executionBackend)) {
         failureKey = "invalid_rt_pipeline_bundle_request";
         return false;
@@ -369,10 +382,56 @@ bool ValidateRtPipelineBundlePreflight(
 bool ResolveCompiledRtPipelineBundlePreflight(
     RtPipelineBundlePreflight& preflight,
     std::string& failureKey,
-    const horde::vulkan::RtExecutionBackend executionBackend)
+    const horde::vulkan::RtExecutionBackend executionBackend,
+    const bool pathTracing)
 {
     preflight = {};
     failureKey.clear();
+    if (pathTracing) {
+#if HORDE_RT_WINDOWS_PATH_TRACING
+        if (executionBackend != RtExecutionBackend::RayTracingPipeline) {
+            failureKey = "Windows path tracing requires the Vulkan ray tracing pipeline backend.";
+            return false;
+        }
+        const RtPipelineBundleRequest request{RtInstrumentation::Shipping,
+            DielectricQuality::High, executionBackend, true};
+        const std::span<const std::uint32_t> words{kPathTraceSpirv};
+        auto descriptorIo = TryMakeRtDescriptorIoContract(request.instrumentation);
+        if (descriptorIo) {
+            for (const std::uint32_t binding : {28u, 29u, 30u, 31u}) {
+                descriptorIo->bindings[descriptorIo->bindingCount++] =
+                    {binding, RtDescriptorResourceKind::StorageImage};
+                ++descriptorIo->storageImageDescriptorCount;
+                ++descriptorIo->descriptorWriteCount;
+            }
+        }
+        ReflectedModuleContract reflected{};
+        if (!descriptorIo || !ReflectModule(words, executionBackend, reflected) ||
+            reflected.hardwareRayQueries < 2u ||
+            reflected.diagnosticsBindings != 0u || reflected.atomicInstructions != 0u ||
+            !MatchesDescriptorBindingRoster(reflected, *descriptorIo) ||
+            Sha256Words(words) != kPathTraceSpirvSha256) {
+            failureKey = "The generated Windows path tracing shader failed RT ABI validation.";
+            return false;
+        }
+        // Both material strategies use the same path tracer. The bundle keeps
+        // its ordinary resource and dispatch ownership contract on both routes.
+        preflight.request = request;
+        preflight.descriptorIo = *descriptorIo;
+        preflight.strategies = {{
+            {{request.instrumentation, request.quality, RtMaterialStrategy::OpaqueFast, executionBackend},
+                words, "windows_path_trace_opaque", "generated/pathtrace/PathTraceRayGen.generated.h",
+                kPathTraceSpirvSha256, kPathTraceWordsSha256, words.size(), 0u, false},
+            {{request.instrumentation, request.quality, RtMaterialStrategy::GenericDielectric, executionBackend},
+                words, "windows_path_trace_dielectric", "generated/pathtrace/PathTraceRayGen.generated.h",
+                kPathTraceSpirvSha256, kPathTraceWordsSha256, words.size(), 0u, false}
+        }};
+        return true;
+#else
+        failureKey = "This executable was built without the optional Windows path tracing mode.";
+        return false;
+#endif
+    }
     const auto& provider = RtPipelineVariantProvider::Compiled(executionBackend);
     const RtPipelineBundleRequest request = provider.request();
     const RtPipelineVariantKey opaqueKey{

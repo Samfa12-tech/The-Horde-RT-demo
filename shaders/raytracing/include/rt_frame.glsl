@@ -7,6 +7,12 @@
 #include "rt_atmosphere.glsl"
 #include "rt_indoor_dust.glsl"
 
+#ifdef HORDE_RT_PATH_TRACE
+vec3 integratePathFrame(vec3 origin, vec3 forward, vec3 right, vec3 up,
+                        vec2 screen, vec2 footprint, uint primaryMask,
+                        out HitInfo primary, out vec3 firstDirection);
+#endif
+
 void main()
 {
 #ifdef HORDE_RT_COMPUTE_ENTRY
@@ -50,6 +56,13 @@ void main()
     float playerPrimaryStart = clamp(0.68 - abs(controls.pitch), 0.34, 0.68);
     uint primaryMask = (uv.y > playerPrimaryStart ? 0x27u : 0x23u) |
                        kPlayerViewmodelPrimaryMask | kPlayerBodyRemainderPrimaryMask;
+#ifdef HORDE_RT_PATH_TRACE
+    vec2 uprightExtent = vec2(HORDE_RT_PIXEL_EXTENT.xy);
+    if (rotation == 1u || rotation == 3u) uprightExtent = uprightExtent.yx;
+    HitInfo primary;
+    vec3 color = integratePathFrame(origin, forward, right, up, screen,
+        vec2(2.0 * aspect, -1.48) / uprightExtent, primaryMask, primary, rayDirection);
+#else
     HitInfo primary = traceScene(origin, rayDirection, 10000.0, primaryMask,
                                  0.002, controls.waterQuality < 0.5, true);
     if (primary.hit)
@@ -71,6 +84,7 @@ void main()
     vec4 fireVolume = integrateFireEmitters(
         origin, rayDirection, primary.hit ? primary.t : 10000.0, false);
     color = color * fireVolume.a + fireVolume.rgb;
+#endif
     vec4 lichMist = lichGroundMist(origin, rayDirection, primary.t);
     color = color * lichMist.a + lichMist.rgb;
     color += staffElectricity(origin, rayDirection, primary.t);
@@ -81,6 +95,16 @@ void main()
     float vignette = 1.0 - smoothstep(0.28, 1.22, length(centered * vec2(0.82, 1.08)));
     color = color * (0.62 + 0.38 * vignette);
     color += vec3(0.46, 0.012, 0.004) * controls.damageFlash * (0.28 + 0.72 * (1.0 - vignette));
+#ifdef HORDE_RT_RECON_GUIDES
+    ivec2 guidePixel = ivec2(HORDE_RT_PIXEL_ID.xy);
+    imageStore(reconstructionHdrImage, guidePixel, vec4(max(color, vec3(0.0)), 1.0));
+    imageStore(reconstructionDepthImage, guidePixel,
+        vec4(primary.hit ? max(dot(primary.position - origin, forward), 0.0) : 10000.0, 0.0, 0.0, 1.0));
+    imageStore(reconstructionNormalImage, guidePixel,
+        primary.hit ? vec4(normalize(primary.normal), clamp(primary.roughness, 0.0, 1.0)) : vec4(0.0));
+    imageStore(reconstructionAlbedoImage, guidePixel,
+        primary.hit ? vec4(max(primary.base, vec3(0.0)), 1.0) : vec4(0.0));
+#endif
     color = linearToSrgb(toneMapAces(max(color, vec3(0.0)) * controls.outputExposure));
     // The RT storage image is RGBA, while common Android/Windows swapchains are BGRA and receive a raw image copy.
     if ((outputMode & 1u) != 0u)

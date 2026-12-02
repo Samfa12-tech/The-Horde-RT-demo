@@ -147,6 +147,7 @@ constexpr std::int32_t kBellwetherDoorwayMeasurementCheckpoint = 337;
 #if HORDE_RT_BELLWETHER_COMBINED_RESIDENTS
 constexpr std::int32_t kBellwetherResidentRoundtripMeasurementCheckpoint = 347;
 constexpr std::int32_t kBellwetherWestRoundtripMeasurementCheckpoint = 349;
+constexpr std::int32_t kBellwetherBenchmarkTrackCheckpoint = 360;
 #endif
 #endif
 
@@ -155,6 +156,7 @@ using BellwetherMeasurementRoute = horde::gameplay::validation::BellwetherMeasur
 
 std::optional<BellwetherMeasurementRoute> BellwetherMeasurementForCheckpoint(std::int32_t id) {
     if (id == kBellwetherDoorwayMeasurementCheckpoint) return BellwetherMeasurementRoute::Doorway;
+    if (id == kBellwetherBenchmarkTrackCheckpoint) return BellwetherMeasurementRoute::BenchmarkTrack;
 #if HORDE_RT_BELLWETHER_COMBINED_RESIDENTS
     if (id == kBellwetherResidentRoundtripMeasurementCheckpoint) return BellwetherMeasurementRoute::EastRoundTrip;
 #if HORDE_RT_BELLWETHER_RELIC_DEALER_CANDIDATE
@@ -168,6 +170,7 @@ const char* BellwetherMeasurementLogTag(BellwetherMeasurementRoute route) {
     switch (route) {
     case BellwetherMeasurementRoute::EastRoundTrip: return "HORDE_BELLWETHER_RESIDENT_ROUNDTRIP";
     case BellwetherMeasurementRoute::WestRoundTrip: return "HORDE_BELLWETHER_WEST_ROUNDTRIP";
+    case BellwetherMeasurementRoute::BenchmarkTrack: return "HORDE_BELLWETHER_BENCHMARK_TRACK";
     default: return "HORDE_BELLWETHER_DOORWAY";
     }
 }
@@ -2276,6 +2279,8 @@ bool ResolveDebugCheckpoint(const std::int32_t id, DebugCheckpointSelection& sel
             selection.checkpoint.name = "bellwether-resident-roundtrip-measurement"; break;
         case BellwetherMeasurementRoute::WestRoundTrip:
             selection.checkpoint.name = "bellwether-west-roundtrip-measurement"; break;
+        case BellwetherMeasurementRoute::BenchmarkTrack:
+            selection.checkpoint.name = "bellwether-track-v1"; break;
         default: selection.checkpoint.name = "bellwether-doorway-measurement"; break;
         }
         return true;
@@ -4617,10 +4622,28 @@ bool RenderFrame(SwapchainContext& context, bool& rtFramePresented, bool& resour
                     ? "owning GPU/present evidence or scene workload changed" : measurementDiagnostic.c_str());
             } else if (context.bellwetherDoorway->probe.Complete()) {
                 const auto route = context.bellwetherDoorway->MeasurementRoute();
+                const auto returns = context.bellwetherDoorway->probe.Returns();
+                if (route == BellwetherMeasurementRoute::BenchmarkTrack) {
+                    horde::vulkan::raytracing::PresentableTinyRtScene::StorageImageCapture image;
+                    std::string diagnostic;
+                    bool captured = context.rtScene.CaptureStorageImage(image, diagnostic);
+                    if (captured) {
+                        std::ofstream proof(std::filesystem::path(context.reportDirectory) /
+                            "bellwether-track-v1-final.ppm", std::ios::binary | std::ios::trunc);
+                        proof << "P6\n" << image.width << ' ' << image.height << "\n255\n";
+                        for (std::size_t i = 0; i + 3 < image.rgba.size(); i += 4)
+                            proof.write(reinterpret_cast<const char*>(image.rgba.data() + i), 3);
+                        proof.flush();
+                        captured = bool(proof);
+                    }
+                    if (!captured)
+                        __android_log_print(ANDROID_LOG_WARN, kTag, "%s final capture unavailable",
+                                            BellwetherMeasurementLogTag(route));
+                }
                 context.bellwetherDoorway.reset();
                 context.lastInputOwnerSteadyNs = 0u;
                 gGameSimulation.ResetTiming();
-                __android_log_print(ANDROID_LOG_INFO, kTag, "%s complete returns=2", BellwetherMeasurementLogTag(route));
+                __android_log_print(ANDROID_LOG_INFO, kTag, "%s complete returns=%u", BellwetherMeasurementLogTag(route), returns);
             }
         }
 #endif

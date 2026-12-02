@@ -83,6 +83,17 @@ int main()
     check(doorway.requested && doorway.bellwetherDoorway && doorway.error.empty() &&
         !ParseWindowsChapterShippingLaunch(doorwayArgs,false,true).error.empty(),
         "Bellwether measurement requires the hidden Debug repeat-visit fixture");
+    auto trackArgs=doorwayArgs;
+    trackArgs[0]=L"--measure-bellwether-track";
+    const auto track=ParseWindowsChapterShippingLaunch(trackArgs,true);
+    check(track.requested && track.bellwetherTrack && track.bellwetherDoorway &&
+        !track.bellwetherResidentRoundTrip && track.error.empty() &&
+        !ParseWindowsChapterShippingLaunch(trackArgs,false,true).error.empty(),
+        "Bellwether benchmark track has a distinct private workload on the admitted Debug route owner");
+    auto invalidTrack=std::vector<std::wstring_view>(trackArgs.begin(),trackArgs.end());
+    invalidTrack.push_back(doorwayArgs[0]);
+    check(!ParseWindowsChapterShippingLaunch(invalidTrack,true).error.empty(),
+        "Bellwether benchmark must be the only measurement in its process");
     auto visibleDoorway=doorwayArgs;
     visibleDoorway[1]=L"--measure-chapter-foreground";
     check(!ParseWindowsChapterShippingLaunch(visibleDoorway,true).error.empty(),

@@ -81,6 +81,9 @@ struct RtSceneTuning
     std::optional<float> finaleRoofOpenOverride;
     std::optional<float> finaleDawnRevealOverride;
     float fogDensityScale = 1.0f;
+    std::optional<float> villageDaylightOverride;
+    bool rayTracedAmbientOcclusion = true;
+    bool rayTracedDiffuseIndirect = true;
     std::array<RtLightTuning, kRtLightGroupCount> lights{};
     RtWorkloadPreset workloadPreset = RtWorkloadPreset::Authored;
     float fireStrengthScale = 1.0f;

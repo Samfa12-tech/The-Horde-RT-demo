@@ -3744,6 +3744,13 @@ void GameSimulation::RefreshSnapshot(const InputSnapshot& input)
     snapshot_.dialogueBedGain=config_.developmentRescueJourney &&
         playerVitals_.Snapshot().phase==PlayerLifePhase::Alive ? dialogueDucking_.Gain():1.f;
     snapshot_.chapterCompanion=chapterCompanion_.State();
+    if (config_.developmentRescueJourney && config_.authoredChapterTerrain &&
+        rescueTraversal_.Snapshot().exteriorSide) {
+        const bool settled = snapshot_.chapterCompanion.bellwetherArrival ==
+            dialogue::BellwetherArrivalStage::Seated;
+        snapshot_.villageDaylight = traversal::AdvanceBellwetherDaylight(
+            snapshot_.villageDaylight,playerX_,playerZ_,settled);
+    }
     snapshot_.tickIndex = tickIndex_;
     snapshot_.combatContactTrace = combatContactTrace_;
     snapshot_.enemyHitParticles = enemyHitParticles_;

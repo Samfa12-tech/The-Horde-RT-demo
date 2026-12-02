@@ -3279,7 +3279,45 @@ void TestBellwetherRepeatVisitCheckpoint(
           "backing up and stepping toward the center lets the player return through the same open door");
 }
 
-void TestFullSurroundings()
+void TestBellwetherBenchmarkTrack(const std::shared_ptr<const gameplay::simulation::TriangleSupportSurface>& terrain)
+{
+    namespace sim=gameplay::simulation;
+    auto config=sim::ProductionGameSimulationConfig();
+    config.bellwetherTavernKeeperAdmitted=true;
+    sim::GameSimulation capture(config);
+    capture.SetDevelopmentRescueJourney(true,true);
+    const auto* view=gameplay::FindDevelopmentCheckpoint("bellwether-repeat-visit");
+    const auto generation=capture.Snapshot().worldRoute.generation;
+    const bool staged=view && capture.PublishChapterTerrain({generation,sim::WorldZoneId::TombExterior},terrain) &&
+        gameplay::StageDevelopmentCheckpointSimulation(capture,*view);
+    const auto& state=capture.Snapshot();
+    using gameplay::validation::BellwetherMeasurementRoute;
+    gameplay::validation::BellwetherDoorwayProbe benchmark;
+    if(!staged || !benchmark.Start(state,BellwetherMeasurementRoute::BenchmarkTrack)) {
+        Check(false,"the Bellwether benchmark starts from the staffed repeat-visit seed");return;
+    }
+    std::vector<std::string_view> benchmarkPhases;
+    std::array<unsigned,4> movingTicks{};
+    constexpr std::array<std::string_view,4> measured{"gate","market","threshold","staffed-interior"};
+    for(unsigned tick=0;tick<14400 && !benchmark.Complete() && !benchmark.Failed();++tick) {
+        const auto frame=benchmark.Next(state);
+        const auto phase=benchmark.PhaseName();
+        if(benchmarkPhases.empty() || phase!=benchmarkPhases.back()) benchmarkPhases.push_back(phase);
+        for(std::size_t section=0; section<measured.size(); ++section)
+            if(phase==measured[section] && frame.moveForward>0.f && !frame.hasAuthoritativePlayerPose)
+                ++movingTicks[section];
+        if(!frame.paused) capture.StepFixed(frame,1.f/60.f,state.inputPublicationSequence+1);
+        capture.ClearEvents();
+    }
+    if(!benchmark.Complete()) std::cerr<<"Bellwether benchmark stopped at "<<state.playerX<<','<<state.playerZ
+        <<" station "<<benchmark.Station()<<" phase "<<benchmark.PhaseName()<<'\n';
+    Check(benchmark.Complete() && benchmarkPhases==std::vector<std::string_view>{
+              "warmup-outbound","gate","market","threshold","staffed-interior","complete"} &&
+          std::ranges::all_of(movingTicks,[](unsigned count){return count>60;}),
+          "Bellwether track covers all four measured sections with ordinary movement and complete progression");
+}
+
+void TestFullSurroundings(bool benchmarkOnly=false)
 {
     std::string diagnostic;
     auto owner=LoadCollapse(diagnostic);
@@ -3299,6 +3337,14 @@ void TestFullSurroundings()
         AppendForestRoadClue(kRoot/"assets",owner,terrain,clue,diagnostic) &&
         ConsolidateWorldBakedMaterialFamilies(owner,diagnostic);
     Check(ready,diagnostic);if(!ready)return;
+    if(benchmarkOnly) {
+        std::shared_ptr<const PreparedForestSurroundings> authored;
+        const bool open=AppendPreparedForestSurroundings(kRoot/"assets",*original,owner,terrain,authored,diagnostic,
+            ForestRoadEnd::Bellwether);
+        Check(open,diagnostic);
+        if(open)TestBellwetherBenchmarkTrack(terrain);
+        return;
+    }
     const auto baseline=owner;const auto baselineTerrain=terrain;
     const auto originalPlacements=original->placements;
     std::shared_ptr<const PreparedForestSurroundings> result;
@@ -4157,6 +4203,7 @@ int main(int argc,char** argv)
     if(argc==2 && std::string_view(argv[1])=="--flask-basins") {auditRestBasins=true;TestNativeChapterPrimitiveOwnership();return failures?1:0;}
     if(argc==2 && std::string_view(argv[1])=="--containment") {auditContainment=true;TestFullSurroundings();return failures?1:0;}
     if(argc==2 && std::string_view(argv[1])=="--surroundings480") { TestFullSurroundings();return failures?1:0; }
+    if(argc==2 && std::string_view(argv[1])=="--bellwether-benchmark-track") { TestFullSurroundings(true);return failures?1:0; }
     if(argc==2 && std::string_view(argv[1])=="--f01-north68") {
         TestF01NorthPrototype();TestNativeChapterPrimitiveOwnership(true);
         std::cout<<"F01 prototype failures="<<failures<<'\n';return failures?1:0;

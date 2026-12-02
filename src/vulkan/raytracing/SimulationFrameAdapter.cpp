@@ -350,6 +350,7 @@ RtSceneFrameInputs BuildRtSceneFrameInputs(
     frame.playerCrouchDropMetres=simulation.playerCrouchDropMetres;
     frame.cameraX = simulation.playerX;
     frame.cameraZ = simulation.playerZ;
+    frame.villageDaylight = std::clamp(tuning.villageDaylightOverride.value_or(simulation.villageDaylight),0.f,1.f);
     frame.walkAmount = simulation.walkAmount;
     frame.outputExposure = outputExposure;
     frame.waterQuality = waterQuality;

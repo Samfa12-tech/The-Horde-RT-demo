@@ -123,7 +123,8 @@ bool RtPipelineBundle::AdoptPreflight(RtPipelineBundlePreflight preflight,
     std::string authorityFailure;
     if (selected_ || HasLiveResources() || !destroyApi.Complete() ||
         !ResolveCompiledRtPipelineBundlePreflight(
-            authoritative, authorityFailure, preflight.request.executionBackend) ||
+            authoritative, authorityFailure, preflight.request.executionBackend,
+            preflight.request.pathTracing) ||
         !SameCompiledPreflight(preflight, authoritative)) {
         diagnostic = "Invalid selected RT pipeline bundle preflight.";
         return false;

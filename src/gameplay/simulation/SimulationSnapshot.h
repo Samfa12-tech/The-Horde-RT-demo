@@ -114,6 +114,7 @@ struct SimulationSnapshot
     bool roadSilverInCache=false;
     campaign::OrdinarySilverAction ordinarySilverAction{};
     campaign::MillTallyAction millTallyAction{};
+    float villageDaylight = 0.f;
     bellwether::TavernDoor tavernDoor;
     bellwether::DoorAction tavernDoorAction=bellwether::DoorAction::None;
     bool gardenGrateTalkAvailable=false;

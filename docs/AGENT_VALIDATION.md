@@ -134,6 +134,37 @@ same-package relaunch checks, and close owned processes after validation.
 
 For a requested broad candidate gate, `tools/run-foundation-validation.ps1 -Mode Host` runs the foundation's host-side programme; it is not the lightweight portable CI lane. `-Mode Full` includes device work. Inspect current parameters and choose the intended device explicitly rather than trusting a historical default serial. The runner writes evidence beneath ignored `reports/` and labels its staged artefacts as unpublishable/unsigned; its success does not authorise release publication.
 
+### Optional Windows path tracing
+
+Configure the normal Windows build with `-DHORDE_RT_WINDOWS_PATH_TRACING=ON`.
+For example, use `cmake --preset windows-x64-debug -DHORDE_RT_WINDOWS_PATH_TRACING=ON`
+followed by `cmake --build --preset windows-x64-debug --target horde_rt_diagnostic_window horde_rt_pipeline_bundle_contracts_tests`.
+The build compiles and validates the Vulkan 1.2 shader and embeds it in the executable.
+Launch `HordeLanternRT.exe --path-tracing` with the usual runtime assets. The
+window title displays `[Path tracing]`; an ordinary launch selects the baseline
+hardware RT shaders. The mode requires the Vulkan ray tracing pipeline and
+hardware ray queries.
+
+The integrator traces two paths per render pixel, with up to eight surface hits
+per path on the live gameplay TLAS. It samples diffuse and GGX materials,
+mirrors, glass with thin and nested volume transport, and mapped water with
+refracted receiver rays. It evaluates environment and emissive hits and samples
+the authored sky, fire and gameplay emitters with hardware visibility. The
+existing flame field is evaluated on camera and specular paths. Flame lighting
+uses an authored local emitter approximation. Gameplay dust and Keeper
+effects retain their existing integration along the primary camera ray. The asset importer
+admits opaque and transmissive materials. The mode uses stable pixel seeds
+and computes a fresh result from the current scene every frame. Fine indirect
+lighting can show sampling noise at two samples per pixel.
+
+`horde_rt_pipeline_bundle_contracts_tests` checks the embedded raygen, exact
+SPIR-V hash, Vulkan ABI and hardware-query contract. A Debug showcase capture
+can take `--path-tracing --capture-showcase <evidence-directory> --capture-hidden`
+with the existing isolated capture setup. Use separate output directories for
+the baseline and candidate at matched scene, extent, settings and viewpoint.
+Check both selected shader keys and successful RT presentation. Path tracing
+capture, interactive movement, and sustained GPU timing are separate checks.
+
 ### Validation storage
 
 Reuse the corresponding CMake preset or existing configured build directory
@@ -251,6 +282,53 @@ with Shipping/High shaders at the regular Windows client size. The
 analyzer checks both returns and reports timings and RT allocations for
 each staffed room visit. The hidden RT results cover GPU and native
 frame-cycle durations. Visible display pacing needs its own capture.
+
+### Private Bellwether benchmark track
+
+`bellwether-track-v1` uses the authored road and ordinary fixed-step player
+movement. A completed staffed repeat-visit fixture supplies the initial
+progression without reading or writing a campaign slot. The route walks out
+to the gate during warm-up, then measures the gate approach, market, tavern
+threshold and staffed interior in order. The final short hearth hold remains
+part of the interior section.
+
+The private track requests 640×360 dispatch and 1280×720 output, with Mobile
+water, Low fire, Current shadows, Glass On, Mist Off, and particles Off.
+Platform shader optics, instrumentation, and backend remain explicit in the
+evidence. Keep those fixed within a comparison. These commands use the chapter
+measurement owners and private reports. Opening benchmark rules and public
+results continue to use the existing showcase route.
+
+```powershell
+./tools/measure-chapter-shipping-route.ps1 -BellwetherTrack -Configuration Debug `
+  -Executable <staged-QA-exe> -BellwetherResidentFixture <tavern-keeper-directory> `
+  -Output reports/bellwether-track-pipeline
+python tools/analyze-chapter-route-measurement.py --bellwether-track `
+  reports/bellwether-track-pipeline/bellwether-track-v1
+```
+
+The Windows launcher isolates settings and records the executable and
+resident fixture hashes. Use a fresh output prefix and `-Query` for a separate
+RayQueryCompute run. The hidden run retains the starting and final RT images,
+completed frame rows and sparse exact frame identities. CPU frame-cycle and
+GPU RT command durations describe that hidden workload.
+
+For Android use the isolated Debug Bellwether playtest with an admitted private
+resident roster. Cold-launch its normal activity with
+`--es horde.debug.checkpoint bellwether-track-v1 --ez horde.debug.autostart true`
+through `adb shell am start`. The private automation override applies the
+fixed buffer and settings for that process. Export
+`files/reports/bellwether-track-v1.csv` with the existing Debug report workflow
+after the current launch logs `HORDE_BELLWETHER_BENCHMARK_TRACK complete`.
+Keep the associated `bellwether-track-v1-final.ppm` if its capture succeeded.
+Analyze the export directory with the same `--bellwether-track` command. Close
+the isolated process after export to return to normal app settings on relaunch.
+
+The analyzer requires the ordered sections, continuous completed-frame identity,
+valid timings and observed fixed resolution. It reports minimum, median,
+p95, p99, maximum, and the count of intervals over 50 ms by section. Android
+also reports successful-present API return intervals. These intervals describe
+the application owner clock.
 
 On Android, build `:app:assembleDebug` with `-PhordeBellwetherPlaytest=true` and the
 `hordeBellwetherResidentDir`, `hordeBellwetherVoiceDir`, `hordeFlaskCandidateDir`

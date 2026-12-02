@@ -11,8 +11,10 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
     const bool doorway=launch.measureBellwetherDoorway;
     const bool residentRoundTrip=launch.measureBellwetherResidentRoundTrip;
     const bool westRoundTrip=launch.measureBellwetherWestRoundTrip;
+    const bool benchmarkTrack=launch.measureBellwetherTrack;
     const bool packaged=launch.measureBellwetherFromPackage;
-    const auto bellwetherRoute=westRoundTrip ? BellwetherMeasurementRoute::WestRoundTrip :
+    const auto bellwetherRoute=benchmarkTrack ? BellwetherMeasurementRoute::BenchmarkTrack :
+        westRoundTrip ? BellwetherMeasurementRoute::WestRoundTrip :
         residentRoundTrip ? BellwetherMeasurementRoute::EastRoundTrip : BellwetherMeasurementRoute::Doorway;
     // Windows may reject SetForegroundWindow for an automation-launched
     // process. Allow the owner to activate this test window once; never attach
@@ -47,6 +49,13 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
                       : "Route measurement requires the actual Shipping/High artifact pair and no Diagnostic IO.";
         return false;
     }
+    if (benchmarkTrack && (!baseline.dimensions ||
+        baseline.dimensions->outputWidth != kBellwetherBenchmarkOutputWidth ||
+        baseline.dimensions->outputHeight != kBellwetherBenchmarkOutputHeight ||
+        baseline.dimensions->internalWidth != kBellwetherBenchmarkOutputWidth / 2 ||
+        baseline.dimensions->internalHeight != kBellwetherBenchmarkOutputHeight / 2)) {
+        error="Bellwether benchmark requires actual 640x360 RT dispatch and 1280x720 output.";return false;
+    }
     ChapterRoundTripProbe probe;
     BellwetherDoorwayProbe bellwether;
     if(!doorway && !context.rtScene.OrdinaryStaticDetailAvailable()) {
@@ -80,6 +89,7 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
     if(doorway)csv<<",fire_count,fire_ids,tlas_instances,blas_owners,kit_mask,window_mask,resident_mask,record_keeper_mask,tavern_door_mask";
     if(residentRoundTrip)csv<<",returns,resident_slot0_id,resident_slot1_id";
     if(westRoundTrip)csv<<",stock_head_instances,stock_pose_mask";
+    if(benchmarkTrack)csv<<",backend,internal_width,internal_height,output_width,output_height";
     csv<<'\n';
     struct Restore {
         VulkanSurfaceContext& ctx;bool paused,active;int sfx,voice,music;
@@ -145,7 +155,7 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
     auto lastSerial=initial.completedEvidence.identity.submitted.submissionSerial;
     std::string_view lastPhase;
     unsigned frames=0,samples=0;std::uint64_t maximumDebt=0;
-    const double deadline=residentRoundTrip ? BellwetherDoorwayProbe::kResidentRoundTripDeadlineSeconds :
+    const double deadline=(residentRoundTrip || benchmarkTrack) ? BellwetherDoorwayProbe::kResidentRoundTripDeadlineSeconds :
         ChapterRouteMeasurementClock::kDefaultDeadlineSeconds;
     ChapterRouteMeasurementClock clock(deadline);
     const auto append=[&] {
@@ -196,7 +206,7 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
             if(!sample.scene.fireLighting) {
                 error="Doorway frame has no completed fire-lighting evidence.";return false;
             }
-            if(tag.phase=="room" && (!HasBellwetherRoomFireAdmission(*sample.scene.fireLighting) ||
+            if((tag.phase=="room" || tag.phase=="staffed-interior") && (!HasBellwetherRoomFireAdmission(*sample.scene.fireLighting) ||
                tag.roomMasks!=std::array<unsigned,3>{1,unsigned(glassEnabled),1})) {
                 std::ostringstream detail;
                 detail<<"Staffed room admission failed. Fire IDs:";
@@ -205,10 +215,10 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
                 detail<<"; keeper/window/resident masks: "<<tag.roomMasks[0]<<'/'<<tag.roomMasks[1]<<'/'<<tag.roomMasks[2];
                 error=detail.str();return false;
             }
-            if(context.combinedBellwetherResidents && tag.recordKeeperMask!=1) {
+            if(!benchmarkTrack && context.combinedBellwetherResidents && tag.recordKeeperMask!=1) {
                 error="Doorway frame lost the submitted record keeper instance.";return false;
             }
-            if(tag.tavernDoorMask!=1) {
+            if((!benchmarkTrack || tag.phase=="staffed-interior") && tag.tavernDoorMask!=1) {
                 error="Doorway frame lost the submitted tavern door instance.";return false;
             }
             csv<<','<<sample.scene.fireLighting->count<<',';
@@ -239,6 +249,15 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
             csv<<','<<tag.returns<<','<<tag.residents[0]<<','<<tag.residents[1];
         }
         if(westRoundTrip)csv<<','<<tag.stockHeadInstances<<','<<tag.stockPoseMask;
+        if(benchmarkTrack) {
+            if (!sample.benchmarkEligible || sample.gpu.status!=RtSampleStatus::Valid ||
+                !sample.gpu.hasDuration || sample.gpu.completedSubmissionSerial!=id.submissionSerial) {
+                error="Bellwether benchmark lost the completed frame's CPU or GPU sample.";return false;
+            }
+            const auto& dimensions=*sample.scene.dimensions;
+            csv<<','<<RtExecutionModeName(sample.scene.pipeline.executionMode)<<','<<dimensions.internalWidth
+               <<','<<dimensions.internalHeight<<','<<dimensions.outputWidth<<','<<dimensions.outputHeight;
+        }
         csv<<'\n';
         if(samples%120==0 || tag.phase!=lastPhase) {
             std::string json;
@@ -287,7 +306,7 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
     };
     // The west route is bounded by the wall clock. A fast hidden swapchain
     // can submit more than the legacy 30,000 frames before its second return.
-    while(!complete() && (westRoundTrip || frames<30000u)) {
+    while(!complete() && (westRoundTrip || benchmarkTrack || frames<30000u)) {
         ++frames;
         const auto iterationStartNs=steadyNs();
         sampleSystemLoad();
@@ -396,7 +415,10 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
     constexpr auto build="Optimized Release CPU";
 #endif
     summary<<"{\"schema\":"<<(doorway?5:4)<<",\"scope\":\""<<build;
-    if(doorway)summary<<" with "<<RtInstrumentationModeName(instrumentation)
+    if(benchmarkTrack)summary<<" with "<<RtInstrumentationModeName(instrumentation)
+        <<" High shaders; private Bellwether gate, market, threshold and staffed interior\","
+        <<"\"track\":\"bellwether-track-v1\",\"internal\":[640,360],\"output\":[1280,720],";
+    else if(doorway)summary<<" with "<<RtInstrumentationModeName(instrumentation)
         <<(residentRoundTrip ? " High shaders; hidden Bellwether resident round trip; GPU and resource evidence only\"," :
             " High shaders; hidden Bellwether doorway route with keeper fixture; GPU and resource evidence only\",")
         <<"\"quietReturns\":"<<bellwether.Returns()<<','

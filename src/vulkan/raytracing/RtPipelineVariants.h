@@ -25,6 +25,7 @@ struct RtPipelineBundleRequest {
     DielectricQuality quality;
 
     RtExecutionBackend executionBackend = RtExecutionBackend::RayTracingPipeline;
+    bool pathTracing = false;
 
     constexpr bool operator==(const RtPipelineBundleRequest&) const = default;
 };

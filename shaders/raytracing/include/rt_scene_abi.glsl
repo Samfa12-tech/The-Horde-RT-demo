@@ -1,5 +1,11 @@
 layout(set = 0, binding = 0) uniform accelerationStructureEXT topLevelAS;
 layout(set = 0, binding = 1, rgba8) uniform writeonly image2D outputImage;
+#ifdef HORDE_RT_RECON_GUIDES
+layout(set = 0, binding = 28, rgba16f) uniform writeonly image2D reconstructionHdrImage;
+layout(set = 0, binding = 29, r32f) uniform writeonly image2D reconstructionDepthImage;
+layout(set = 0, binding = 30, rgba16f) uniform writeonly image2D reconstructionNormalImage;
+layout(set = 0, binding = 31, rgba16f) uniform writeonly image2D reconstructionAlbedoImage;
+#endif
 
 struct SkeletonVertex
 {
@@ -109,6 +115,10 @@ struct HitInfo
     float attenuationDistance;
     vec3 attenuationColor;
     uint materialFlags;
+#ifdef HORDE_RT_PATH_TRACE
+    vec3 pathEmission;
+    bool pathFrontFace;
+#endif
 #if HORDE_GENERIC_TRANSMISSION_VARIANT
     vec3 dielectricSpawnPosition;
     bool dielectricSpawnGuarded;

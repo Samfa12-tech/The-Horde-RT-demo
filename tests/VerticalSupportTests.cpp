@@ -14,6 +14,18 @@ int main()
     int failures = 0, cases = 0;
     const auto check = [&](bool pass, const char* text) { ++cases; if (!pass) { ++failures; std::cerr << text << '\n'; } };
     const auto near = [](float a, float b) { return std::abs(a-b)<0.00001f; };
+    const auto gate=traversal::kBellwetherTavernRoute.front();
+    const auto market=traversal::kBellwetherTavernRoute[traversal::kBellwetherMarketTurn-1];
+    const float firstLight=traversal::AdvanceBellwetherDaylight(0.f,(gate.x+market.x)*.5f,(gate.z+market.z)*.5f,false);
+    check(traversal::AdvanceBellwetherDaylight(0.f,gate.x,gate.z,false)==0.f &&
+          near(firstLight,.5f) && traversal::AdvanceBellwetherDaylight(firstLight,gate.x,gate.z,false)==firstLight &&
+          traversal::AdvanceBellwetherDaylight(firstLight,market.x,market.z,false)==1.f &&
+          traversal::AdvanceBellwetherDaylight(0.f,gate.x,gate.z,true)==1.f,
+          "first light progresses continuously, survives backtracking, and returns fully at the earned hearth");
+    const auto controls=BuildPlayerFrameLight({1,2,3,4},kRouteFloorWorldY,0.f,firstLight,true,false);
+    check(controls.playerTransform==std::array<float,4>{0,firstLight,1,0} &&
+          controls.positionStrength==std::array<float,4>{1,2,3,4},
+          "both RT backends receive daylight and independent indirect controls alongside the physical held light");
     GameSimulation baseline, proof;
     InputSnapshot input; input.damageEnabled = false; input.pitchRadians = -0.05f;
     proof.SetDevelopmentSupportFixture(true, 2);

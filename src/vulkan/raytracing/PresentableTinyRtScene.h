@@ -206,6 +206,7 @@ struct RtSceneFrameInputs
     float walkTime = 0.0f;
     float cameraX = 0.0f;
     float cameraZ = 1.85f;
+    float villageDaylight = 0.f;
     float walkAmount = 0.0f;
     float outputExposure = 0.92f;
     WaterQuality waterQuality = WaterQuality::High;
@@ -415,7 +416,8 @@ public:
                     bool glassEnabled = true,
                     VkPipelineCache pipelineCache = VK_NULL_HANDLE,
                     RtBundleCompiledPipelineCache* compiledPipelineCache = nullptr,
-                    std::span<const horde::scene::SkinnedClipBinding> skeletonClipBindings = {});
+                    std::span<const horde::scene::SkinnedClipBinding> skeletonClipBindings = {},
+                    bool pathTracing = false);
 
     void Destroy();
 #if defined(_DEBUG)
@@ -1259,6 +1261,11 @@ private:
                              const OutputResizeApi& api, std::string& diagnostic);
     bool CreateOutputImage(VkExtent2D extent, OutputImageResources& out,
                            std::string& diagnostic);
+    bool CreateStorageFormatImage(VkExtent2D extent, VkFormat format,
+                                  OutputImageResources& out, std::string& diagnostic);
+    bool CreateReconstructionGuideImages(VkExtent2D extent, std::string& diagnostic);
+    void DestroyReconstructionGuideImages(
+        std::array<OutputImageResources, 4u>& images) const noexcept;
     void DestroyOutputImage(OutputImageResources& image) const noexcept;
     OutputImageResources OutputImage() const noexcept;
     void AdoptOutputImage(const OutputImageResources& image) noexcept;
@@ -1526,6 +1533,9 @@ private:
     VkExtent2D dispatchExtent_{};
     bool presentationUsesBgra_ = false;
     bool scaledBlitSupported_ = false;
+    bool reconstructionGuidesEnabled_ = false;
+    bool reconstructionGuideFrameRecorded_ = false;
+    std::array<OutputImageResources, 4u> reconstructionGuideImages_{};
 
     VkImage storageImage_ = VK_NULL_HANDLE;
     VkDeviceMemory storageImageMemory_ = VK_NULL_HANDLE;

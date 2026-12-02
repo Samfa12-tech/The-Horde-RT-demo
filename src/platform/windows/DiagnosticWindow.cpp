@@ -229,6 +229,7 @@ bool gLookoutInspectKitPartials=false;
 bool gLookoutInspectKitPartialsDense=false;
 bool gLookoutInspectKitController=false;
 bool gShowcaseCaptureHidden=false;
+bool gWindowsPathTracingRequested=false;
 #if defined(_DEBUG) || HORDE_RT_WINDOWS_PACKAGED_BELLWETHER
 std::filesystem::path gBellwetherVoiceDirectory;
 bool gBellwetherArrivalAudition = false;
@@ -536,6 +537,7 @@ struct CaptureLaunchOptions
     bool measureBellwetherDoorway = false;
     bool measureBellwetherResidentRoundTrip = false;
     bool measureBellwetherWestRoundTrip = false;
+    bool measureBellwetherTrack = false;
     bool measureBellwetherFromPackage = false;
     std::filesystem::path outputDirectory;
     std::string developmentCheckpoint;
@@ -1218,6 +1220,7 @@ CaptureLaunchOptions ParseCaptureLaunchOptions()
     options.measureBellwetherDoorway=chapterShipping.bellwetherDoorway;
     options.measureBellwetherResidentRoundTrip=chapterShipping.bellwetherResidentRoundTrip;
     options.measureBellwetherWestRoundTrip=chapterShipping.bellwetherWestRoundTrip;
+    options.measureBellwetherTrack=chapterShipping.bellwetherTrack;
     options.measureBellwetherFromPackage=chapterShipping.bellwetherFromPackage;
     for (int index = 1; index < argumentCount; ++index)
     {
@@ -1363,6 +1366,7 @@ CaptureLaunchOptions ParseCaptureLaunchOptions()
 #endif
             continue;
         }
+        if (argument == L"--path-tracing") continue; // Admitted before Vulkan startup.
         if (argument == L"--require-rayquery-compute")
         {
             options.requireRayQueryCompute = true;
@@ -2033,6 +2037,15 @@ RtLabDebugLaunchOptions ParseRtLabDebugLaunchOptions()
             float value = 100.0f;
             if (readFloat(index, value)) options.tuning.finaleRoofOpenOverride = value / 100.0f, ++index;
         }
+        else if (argument == L"--rt-lab-village-daylight")
+        {
+            float percent=0.f;
+            if (readFloat(index,percent)) options.tuning.villageDaylightOverride=std::clamp(percent,0.f,100.f)/100.f, ++index;
+        }
+        else if (argument == L"--rt-lab-no-ambient-occlusion")
+            options.tuning.rayTracedAmbientOcclusion = false;
+        else if (argument == L"--rt-lab-no-diffuse-indirect")
+            options.tuning.rayTracedDiffuseIndirect = false;
         else if (argument == L"--rt-lab-dawn")
         {
             float value = 100.0f;
@@ -7389,7 +7402,8 @@ bool InitialiseRtSceneForSwapchain(VulkanSurfaceContext& ctx, const bool startup
                                 developmentStaticAssetDirectory,
                                 assetRoot.string(),
                                 ctx.executionBackend, ctx.sceneProfile, ctx.requestedGlassEnabled,
-                                ctx.pipelineCache, nullptr, selectedSkeletonBindings);
+                                ctx.pipelineCache, nullptr, selectedSkeletonBindings,
+                                gWindowsPathTracingRequested);
     ctx.rtScene.SetInitialisationBoundary({});
     if(!sceneInitialised)
     {
@@ -9579,7 +9593,8 @@ int RunShowcaseCapture(VulkanSurfaceContext& context,
     std::cerr << "HORDE_SHOWCASE_CAPTURE enter checkpoint=" << context.developmentCheckpoint << std::endl;
     // The finite validation flag overrides saved Mist only for this process.
     // Ordinary captures retain historical Mist On; each frame uploads the choice.
-    context.requestedMistEnabled = !ParseCaptureLaunchOptions().mistOff;
+    const auto captureLaunch = ParseCaptureLaunchOptions();
+    context.requestedMistEnabled = !captureLaunch.mistOff && !captureLaunch.measureBellwetherTrack;
     std::cerr << "HORDE_SHOWCASE_CAPTURE options-ready" << std::endl;
     std::error_code directoryError;
     std::filesystem::create_directories(outputDirectory, directoryError);
@@ -10873,6 +10888,16 @@ int RunDiagnosticSwapchainWindow(HWND hWnd,
         context.simulationPaused = true;
         context.pauseMenuVisible = false;
         context.graphicsPreviewDelta = 0.0;
+        if (ParseCaptureLaunchOptions().measureBellwetherTrack)
+        {
+            context.renderScale = horde::gameplay::validation::kBellwetherBenchmarkRenderPercent / 100.0f;
+            context.waterQuality = horde::vulkan::raytracing::WaterQuality::Mobile;
+            context.fireDetail = horde::graphics::FireDetail::Low;
+            context.shadowQuality = horde::graphics::ShadowQuality::Current;
+            context.requestedGlassEnabled = true;
+            context.requestedMistEnabled = false;
+            context.requestedDustQuality = horde::graphics::DustQuality::Off;
+        }
     }
 #if defined(_DEBUG)
     if (context.nativeMotionValidation)
@@ -14302,8 +14327,11 @@ int CreateAndShowWindow(const std::string& diagnosticText,
     // authored captures continue to use their fixed comparison surface.
     const bool fixedCaptureExtent=captureDirectory!=nullptr &&
         !ParseCaptureLaunchOptions().measureBellwetherFromPackage;
-    const auto captureWidth = portraitCapture ? kCaptureHeight : kCaptureWidth;
-    const auto captureHeight = portraitCapture ? kCaptureWidth : kCaptureHeight;
+    const bool bellwetherTrack = ParseCaptureLaunchOptions().measureBellwetherTrack;
+    const auto captureWidth = bellwetherTrack ? horde::gameplay::validation::kBellwetherBenchmarkOutputWidth
+        : (portraitCapture ? kCaptureHeight : kCaptureWidth);
+    const auto captureHeight = bellwetherTrack ? horde::gameplay::validation::kBellwetherBenchmarkOutputHeight
+        : (portraitCapture ? kCaptureWidth : kCaptureHeight);
     const HINSTANCE instance = GetModuleHandleA(nullptr);
     INITCOMMONCONTROLSEX commonControls{sizeof(INITCOMMONCONTROLSEX), ICC_BAR_CLASSES};
     InitCommonControlsEx(&commonControls);
@@ -14623,6 +14651,7 @@ int CreateAndShowWindow(const std::string& diagnosticText,
     std::string windowTitle = sceneMode
         ? kWindowTitle
         : MakeWindowTitle(diagnosticText);
+    if (sceneMode && gWindowsPathTracingRequested) windowTitle += " [Path tracing]";
 #if HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE
     windowTitle += " [Bellwether 1.8 candidate]";
 #elif defined(_DEBUG)
@@ -14741,9 +14770,21 @@ int RunDiagnosticWindow(const int showCommand)
     if(!acceptanceArgv)return 2;
     std::vector<std::wstring_view> acceptanceArgs;
     for(int i=1;i<acceptanceArgc;++i)acceptanceArgs.emplace_back(acceptanceArgv[i]);
+    const auto pathTracingFlags = std::ranges::count(acceptanceArgs, L"--path-tracing");
+    gWindowsPathTracingRequested = pathTracingFlags == 1;
+    if (pathTracingFlags > 1)
+    {
+        LocalFree(acceptanceArgv);
+        std::cerr << "--path-tracing may only be specified once.\n";
+        return 2;
+    }
     std::filesystem::path acceptanceReports;
 #if HORDE_RT_WINDOWS_ACCEPTANCE
     acceptanceReports=std::filesystem::path(HORDE_RT_SOURCE_DIR)/"reports";
+#if HORDE_RT_WINDOWS_PATH_TRACING
+    // Renderer selection uses the same exact state-location checks.
+    std::erase(acceptanceArgs, std::wstring_view(L"--path-tracing"));
+#endif
 #endif
     const bool acceptanceReady=gAcceptanceProfile.Configure(acceptanceArgs,HORDE_RT_WINDOWS_ACCEPTANCE!=0,
         acceptanceReports,ExecutableDirectory());
@@ -14761,6 +14802,20 @@ int RunDiagnosticWindow(const int showCommand)
     {
         std::cerr << launchOptions.error << '\n';
         return 2;
+    }
+    if (gWindowsPathTracingRequested)
+    {
+#if !HORDE_RT_WINDOWS_PATH_TRACING
+        std::cerr << "--path-tracing requires a Windows build with HORDE_RT_WINDOWS_PATH_TRACING=ON.\n";
+        return 2;
+#else
+        if (launchOptions.requireRayQueryCompute)
+        {
+            std::cerr << "--path-tracing requires the Vulkan ray tracing pipeline backend.\n";
+            return 2;
+        }
+        std::cerr << "HORDE_WINDOWS_RENDERER mode=path-tracing\n";
+#endif
     }
 #if defined(_DEBUG)
     const auto packageDirectory = ExecutableDirectory();

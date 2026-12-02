@@ -12,16 +12,24 @@
 
 namespace horde::gameplay::validation {
 
-enum class BellwetherMeasurementRoute { Doorway, EastRoundTrip, WestRoundTrip };
+enum class BellwetherMeasurementRoute { Doorway, EastRoundTrip, WestRoundTrip, BenchmarkTrack };
+
+inline constexpr std::size_t kBellwetherBenchmarkMarketStation = traversal::kBellwetherMarketTurn - 2;
+inline constexpr std::size_t kBellwetherBenchmarkThresholdStation = traversal::kBellwetherSouthApproachStation;
+inline constexpr std::size_t kBellwetherBenchmarkInteriorStation = traversal::kBellwetherSouthDoorStation + 1;
+inline constexpr unsigned kBellwetherBenchmarkOutputWidth = 1280u;
+inline constexpr unsigned kBellwetherBenchmarkOutputHeight = 720u;
+inline constexpr unsigned kBellwetherBenchmarkRenderPercent = 50u;
 
 constexpr bool IsBellwetherResidentRoundTrip(BellwetherMeasurementRoute route) {
-    return route != BellwetherMeasurementRoute::Doorway;
+    return route == BellwetherMeasurementRoute::EastRoundTrip || route == BellwetherMeasurementRoute::WestRoundTrip;
 }
 
 constexpr const char* BellwetherMeasurementName(BellwetherMeasurementRoute route) {
     switch (route) {
     case BellwetherMeasurementRoute::EastRoundTrip: return "bellwether-resident-roundtrip";
     case BellwetherMeasurementRoute::WestRoundTrip: return "bellwether-west-roundtrip";
+    case BellwetherMeasurementRoute::BenchmarkTrack: return "bellwether-track-v1";
     default: return "bellwether-doorway";
     }
 }
@@ -47,7 +55,7 @@ public:
         generation_ = state.worldRoute.generation;
         phaseTick_ = state.tickIndex;
         station_ = Path().size() - 1;
-        phase_ = Phase::Room;
+        phase_ = Track() ? Phase::TrackWarmup : Phase::Room;
         return true;
     }
 
@@ -57,9 +65,28 @@ public:
         input.tutorialEnabled = false;
         input.yawRadians = state.playerYawRadians;
         input.pitchRadians = -.11f;
+        const auto phaseLimit = Track() ? 7200u : 2400u;
         if (!Valid(state) || generation_ != state.worldRoute.generation || state.tickIndex < phaseTick_ ||
-            state.tickIndex - phaseTick_ > 2400) phase_ = Phase::Failed;
+            state.tickIndex - phaseTick_ > phaseLimit) phase_ = Phase::Failed;
         switch (phase_) {
+        case Phase::TrackWarmup:
+            if (Walk(state, input)) {
+                if (station_ == 0) {
+                    ++station_;
+                    Enter(Phase::TrackInbound, state);
+                } else --station_;
+            }
+            break;
+        case Phase::TrackInbound:
+            if (Walk(state, input)) {
+                if (station_ + 1 == Path().size()) Enter(Phase::TrackSettle, state);
+                else ++station_;
+            }
+            break;
+        case Phase::TrackSettle:
+            input.yawRadians = -.14f;
+            if (state.tickIndex - phaseTick_ >= 180) Enter(Phase::Complete, state);
+            break;
         case Phase::Room:
             input.yawRadians = -.14f;
             if (state.tickIndex - phaseTick_ >= 600) {
@@ -109,8 +136,16 @@ public:
     unsigned Returns() const { return returns_; }
     std::size_t Station() const { return station_; }
     bool West() const { return route_ == BellwetherMeasurementRoute::WestRoundTrip; }
+    bool Track() const { return route_ == BellwetherMeasurementRoute::BenchmarkTrack; }
     std::string_view PhaseName() const {
         switch (phase_) {
+        case Phase::TrackWarmup: return "warmup-outbound";
+        case Phase::TrackInbound:
+            if (station_ < kBellwetherBenchmarkMarketStation) return "gate";
+            if (station_ < kBellwetherBenchmarkThresholdStation) return "market";
+            if (station_ <= kBellwetherBenchmarkInteriorStation) return "threshold";
+            return "staffed-interior";
+        case Phase::TrackSettle: return "staffed-interior";
         case Phase::Room: return "room";
         case Phase::Outbound: return "doorway-outbound";
         case Phase::Square: return West() ? "stock-yard" :
@@ -122,7 +157,7 @@ public:
     }
 
 private:
-    enum class Phase { Room, Outbound, Square, Inbound, Complete, Failed };
+    enum class Phase { Room, Outbound, Square, Inbound, TrackWarmup, TrackInbound, TrackSettle, Complete, Failed };
     static constexpr auto kDoor = traversal::kBellwetherSouthDoorStation;
     static constexpr auto kApproach = traversal::kBellwetherSouthApproachStation;
     static constexpr auto kRoute = traversal::kBellwetherTavernRoute;
@@ -140,8 +175,15 @@ private:
         traversal::kBellwetherGardenApproach[1], traversal::kBellwetherGardenApproach[0],
         traversal::kBellwetherWestApproach[1], traversal::kBellwetherWestApproach[0],
         kPath[0], kPath[1], kPath[2], kPath[3], kPath[4]};
+    static constexpr auto kTrackPath = [] {
+        std::array<traversal::BellwetherStation, kRoute.size() + 1> stations{};
+        for (std::size_t i = 0; i < kRoute.size(); ++i) stations[i] = kRoute[i];
+        stations.back() = kPath.back();
+        return stations;
+    }();
 
     std::span<const traversal::BellwetherStation> Path() const {
+        if (Track()) return kTrackPath;
         if (West()) return kWestPath;
         if (route_ == BellwetherMeasurementRoute::EastRoundTrip) return kEastPath;
         return kPath;
@@ -152,7 +194,9 @@ private:
     }
     bool Valid(const simulation::SimulationSnapshot& state) const {
         using namespace dialogue;
-        if ((!IsBellwetherResidentRoundTrip(route_) || phase_ == Phase::Room) && !TownReady(state)) return false;
+        const bool needsStaff = phase_ == Phase::Room || (Track()
+            ? PhaseName() == "staffed-interior" : !IsBellwetherResidentRoundTrip(route_));
+        if (needsStaff && !TownReady(state)) return false;
         if (route_ == BellwetherMeasurementRoute::EastRoundTrip && phase_ == Phase::Square &&
             (!state.artificer || !state.salvager || state.tavernKeeper || state.recordKeeper)) return false;
         if (West() && phase_ == Phase::Square &&

@@ -324,6 +324,18 @@ vec3 shadeThinWater(HitInfo h, vec3 rayDirection)
     return mix(surfaceRadiance, scatteringRadiance, entrainedAir);
 }
 
+// One stable cosine-weighted direction per receiver. World-space phase keeps
+// the lighting on the surface as the camera moves. The continuous triangle
+// wave distributes squared radius uniformly on the sampling disk.
+vec3 diffuseHemisphere(HitInfo h)
+{
+    vec3 n=h.geometricNormal;
+    vec3 t=normalize(cross(abs(n.y)<0.95 ? vec3(0,1,0) : vec3(1,0,0),n));
+    float phi=dot(h.position,vec3(2.71,1.13,1.73));
+    float radial=0.08+0.84*abs(2.0*fract(dot(h.position,vec3(0.31,0.23,0.37)))-1.0);
+    return sqrt(1.0-radial)*n + sqrt(radial)*(cos(phi)*t+sin(phi)*cross(n,t));
+}
+
 vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
 {
     bool leanWorkload = controls.workloadPreset < 0.5;
@@ -342,15 +354,29 @@ vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
                                    localLightColor, localLightStrength);
     // Keep the one RT bounce deterministic. The previous time-varying hemisphere sample was the main source of shimmer.
     vec3 bounce = vec3(0.0);
-    if (!leanWorkload)
+    bool ambientVisibility = rtHeldLight.value.playerTransform.z > 0.5;
+    bool diffuseTransport = rtHeldLight.value.playerTransform.w > 0.5;
+    if (!leanWorkload && (wantsPlayerReflection || ambientVisibility || diffuseTransport))
     {
-        vec3 bounceDirection = reflective > 0.38
-            ? reflect(rayDirection, h.normal)
-            : normalize(h.normal + vec3(0.18, 0.58, -0.34));
+        vec3 bounceDirection = wantsPlayerReflection ? reflect(rayDirection, h.normal) : diffuseHemisphere(h);
         uint bounceMask = wantsPlayerReflection ? 0x37u : 0x23u;
         HitInfo bounceHit = traceScene(offsetRayOrigin(h, bounceDirection), bounceDirection,
-                                       12.0, bounceMask, 0.002, false, false);
-        bounce = bounceSample(bounceHit, bounceDirection, wantsPlayerReflection);
+                                       wantsPlayerReflection ? 12.0 : 96.0, bounceMask, 0.002, false, false);
+        if (wantsPlayerReflection)
+            bounce = bounceSample(bounceHit, bounceDirection, true);
+        else
+        {
+            // This is the same closest hardware intersection for both effects.
+            // Local occlusion only attenuates the unresolved ambient term.
+            if (ambientVisibility && bounceHit.hit)
+                color -= h.base*h.occlusion*vec3(0.025,0.028,0.032)*(1.0-smoothstep(0.03,1.25,bounceHit.t));
+            if (diffuseTransport)
+            {
+                vec3 incident = bounceHit.hit ? shadeOpaqueSecondary(bounceHit,bounceDirection) :
+                                               environmentRadiance(bounceDirection,false);
+                color += h.base*(1.0-h.metallic)*h.occlusion*incident;
+            }
+        }
         if (wantsPlayerReflection)
         {
             vec4 reflectedFire = integrateFireEmitters(

@@ -149,6 +149,8 @@ public class MainActivity extends Activity {
     private static final String EXTRA_DEBUG_MOTION_ID = "horde.debug.motion_id";
     private static final String EXTRA_DEBUG_WATER = "horde.debug.water_quality";
     private static final String EXTRA_DEBUG_SCALE = "horde.debug.scale";
+    private static final String BELLWETHER_BENCHMARK_TRACK = "bellwether-track-v1";
+    private static final int BELLWETHER_BENCHMARK_CHECKPOINT = 360;
     private static final String EXTRA_DEBUG_DUST = "horde.debug.dust";
     private static final String EXTRA_DEBUG_AUTOSTART = "horde.debug.autostart";
     private static final String EXTRA_DEBUG_OVERLAY = "horde.debug.overlay";
@@ -430,6 +432,7 @@ public class MainActivity extends Activity {
     private boolean pendingDebugReplay;
     private String pendingDebugMotion, pendingDebugMotionId;
     private PerformanceProfileRequest.PresentationGate pendingDebugMotionGraphics;
+    private boolean bellwetherBenchmarkTrackLaunch;
     private boolean debugMotionActive;
     private boolean debugAutomationAutostart;
     private boolean developerOverlayVisible;
@@ -709,6 +712,7 @@ public class MainActivity extends Activity {
         }
 
         surfaceView = findViewById(R.id.scene_surface);
+        if (bellwetherBenchmarkTrackLaunch) surfaceView.getHolder().setFixedSize(1280, 720);
         surfaceView.setHapticFeedbackEnabled(true);
         menuScrim = findViewById(R.id.menu_scrim);
         diagnosticsPanel = findViewById(R.id.diagnostics_panel);
@@ -7639,6 +7643,8 @@ public class MainActivity extends Activity {
             case "rescue-journey-start": return 192;
             case "bellwether-repeat-visit": return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE ? 329 : -1;
             case "bellwether-doorway-measurement": return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE ? 337 : -1;
+            case BELLWETHER_BENCHMARK_TRACK:
+                return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE ? BELLWETHER_BENCHMARK_CHECKPOINT : -1;
             case "bellwether-resident-roundtrip-measurement":
                 return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE &&
                         BuildConfig.BELLWETHER_COMBINED_RESIDENTS ? 347 : -1;
@@ -7836,6 +7842,18 @@ public class MainActivity extends Activity {
         final boolean motionRequested = requestedMotion != null && requestedMotionId != null &&
                 requestedCheckpoint < 0 && !requestedReplay && !requestedCapture && !hasRtLabIntent &&
                 !intent.hasExtra(EXTRA_BENCHMARK_RUN_ID);
+        if (BELLWETHER_BENCHMARK_TRACK.equals(requestedCheckpointName)) {
+            if (requestedCheckpoint != BELLWETHER_BENCHMARK_CHECKPOINT || surfaceView != null ||
+                    requestedReplay || requestedCapture || requestedMotion != null || hasRtLabIntent ||
+                    !gpuTimingEnabled || intent.hasExtra(EXTRA_DEBUG_SCALE) || intent.hasExtra(EXTRA_DEBUG_DUST) ||
+                    intent.hasExtra(EXTRA_DEBUG_WATER) || intent.hasExtra(EXTRA_BENCHMARK_RUN_ID)) {
+                Log.w(TAG, "Bellwether track requires a fresh candidate launch with fixed graphics and GPU timing.");
+                return;
+            }
+            setNativeGraphics(new GraphicsPreferences.Values(50, WATER_QUALITY_MOBILE, GraphicsPreferences.FIRE_LOW,
+                    30, true, GraphicsPreferences.SHADOW_CURRENT, false, 0));
+            bellwetherBenchmarkTrackLaunch = true;
+        }
         if (requestedPractice >= 0 && (requestedCapture || requestedReplay || hasRtLabIntent ||
                 intent.hasExtra(EXTRA_BENCHMARK_RUN_ID) || motionRequested)) {
             Log.w(TAG, "Rejected combat practice combined with capture, benchmark, replay, RT lab, or motion work.");

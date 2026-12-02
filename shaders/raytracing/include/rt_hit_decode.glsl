@@ -441,6 +441,10 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
     h.attenuationDistance = 0.0;
     h.attenuationColor = vec3(1.0);
     h.materialFlags = 0u;
+#ifdef HORDE_RT_PATH_TRACE
+    h.pathEmission = vec3(0.0);
+    h.pathFrontFace = true;
+#endif
 #if HORDE_GENERIC_TRANSMISSION_VARIANT
     h.dielectricSpawnPosition = h.position;
     h.dielectricSpawnGuarded = false;
@@ -499,6 +503,9 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
         h.primitive = rayQueryGetIntersectionPrimitiveIndexEXT(query, true);
         h.instance = int(rayQueryGetIntersectionInstanceCustomIndexEXT(query, true));
         h.position = origin + direction * h.t;
+#ifdef HORDE_RT_PATH_TRACE
+        h.pathFrontFace = rayQueryGetIntersectionFrontFaceEXT(query, true);
+#endif
         RtInstanceMetadata instanceMetadata = rtInstances.values[h.instance];
         uint geometryIndex = rayQueryGetIntersectionGeometryIndexEXT(query, true);
         if ((instanceMetadata.flags & kRtInstanceFlagStaticPbr) != 0u)
@@ -621,7 +628,11 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
                 vec3 emission = emissiveSample * staticMaterial.emissiveFactorStrength.rgb *
                                 staticMaterial.emissiveFactorStrength.w;
                 h.emissive = max(emission.r, max(emission.g, emission.b));
+#ifdef HORDE_RT_PATH_TRACE
+                h.pathEmission = emission;
+#else
                 if (h.emissive > 0.0001) h.base = emission / h.emissive;
+#endif
             }
             else if (instanceMetadata.emitterIndex != 0u &&
                      geometryIndex >= instanceMetadata.primitiveCount)
@@ -632,6 +643,9 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
                     ? tunedLightColor(emitter.colourIntensity.rgb, kLightTorch)
                     : vec3(0.045, 0.025, 0.018);
                 h.emissive = emitterActive ? emitter.colourIntensity.w * 4.6 : 0.0;
+#ifdef HORDE_RT_PATH_TRACE
+                h.pathEmission = h.base * h.emissive;
+#endif
                 if (!emitterActive || emitter.colourIntensity.w <= 0.001)
                     h.base = vec3(0.045, 0.025, 0.018);
                 h.normal = normalize(-direction);
@@ -705,6 +719,10 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
             }
         }
         }
+#ifdef HORDE_RT_PATH_TRACE
+        if ((instanceMetadata.flags & kRtInstanceFlagStaticPbr) == 0u)
+            h.pathEmission = h.base * h.emissive;
+#endif
     }
     return h;
 }
