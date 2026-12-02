@@ -303,6 +303,16 @@ for the other visibility queries. Those two categories together cover
 the previous `shadow` category. Mist, electricity and dust share a slot
 in this profile. The analyzer rejects mixed profiles within one run.
 
+Use `--hearth-fire-response` in place of `--hearth-shadow-split` to count
+direct-fire visibility calls that pass the existing diffuse/specular gate.
+For each sampled shader invocation the private observer records the number
+of admitted calls and how many have exactly zero diffuse and specular
+response in every colour channel before visibility is evaluated. Each
+call still executes the ordinary lighting path and its configured shadow
+samples. The same hearth analyzer reads the tagged records and rejects
+overflow or a mixture of record formats. Use the counts to decide whether
+a production shader comparison is warranted.
+
 Build the private Bellwether APK with its usual assets, Shipping/Mobile,
 `-PhordeRtRouteTiming=true`, `-PhordeFrameStageProbe=true`,
 `-PhordeDispatchClockProbe=true` and `-PhordeDispatchClockShaderRoot=<absolute path to reports/hearth-clock-shaders/source>`.

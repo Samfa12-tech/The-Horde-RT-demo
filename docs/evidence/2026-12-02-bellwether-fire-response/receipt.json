@@ -1,0 +1,247 @@
+{
+  "device": "Samsung Galaxy S26 Ultra (SM-S948B)",
+  "gpu": "Adreno (TM) 840",
+  "android": "17 / API 37",
+  "shaderProfile": "Private Shipping/Mobile observer with hardware RT",
+  "backend": "RayTracingPipeline",
+  "scalePercent": 33,
+  "ordinarySource": "8ec9763be027ba1830000e4b895dfbaeb040e24b",
+  "packages": {
+    "source": "5cf36b007def496e116d3f8cef33024156330d43",
+    "buildIdentity": "g:5cf36b007def496e116d3f8cef33024156330d43;i:8d3e51bcbe5cd4809e5a920347265f9f4cb77fc3d1e31b13b39d181947dd06dd;c:D;s:C",
+    "ordinaryApkSha256": "3383cd05a9b1264d76b754deabef73187f7dfd448b5545f192238dff4645f625",
+    "observerApkSha256": "9871724f7ed701eca3a5e6670b75c9890d64d7adb295f58c81737953e1d16e70",
+    "observerNativeSha256": "3c53a7e71d49f294418e6d3f0bdb5da42f758929ec4c2ffcdf991ee71ad1fc17",
+    "matchedAssetsAndResources": 308,
+    "matchingGameAssets": 295,
+    "residentMeshes": 5,
+    "voiceWavs": 26,
+    "observerModules": {
+      "shipping_mobile_opaque_fast": "6e812bb2d2fa1bb0dcdc553cf5f4c48015f46d6346d716d49602dd1ea2d8b816",
+      "rayquery_compute_shipping_mobile_opaque_fast": "f61f413bbdd2557cacf0ddaa23f3b2092d824d2b2fd2786a02a7eb3038471f62",
+      "shipping_mobile_generic_dielectric": "6f94743aebc4c9c2dd89c6a6e70d38725eefbf6ae0e7cce4f64daafc6b67b08d",
+      "rayquery_compute_shipping_mobile_generic_dielectric": "3f370cf84961da90fc986d792e8a8d97656e9217eb859055b08a21afb388ecf5"
+    }
+  },
+  "pictureComparison": {
+    "dimensions": [
+      1440,
+      3120
+    ],
+    "controlRgb": "d7dc15bda47f2ec5a8b36b769ab0aae1ed0ee3ad6c0ffd9d9acc26926f634e37",
+    "observerRgb": "d7dc15bda47f2ec5a8b36b769ab0aae1ed0ee3ad6c0ffd9d9acc26926f634e37",
+    "differentPixels": 0,
+    "boundingBox": null
+  },
+  "pose": {
+    "x": 83.9706,
+    "z": 114.0337,
+    "yaw": -0.14,
+    "pitch": -0.11,
+    "vitality": 3,
+    "halfHeart": false,
+    "maxVitality": 3,
+    "lifePhase": "alive",
+    "damageEnabled": false,
+    "safePractice": false
+  },
+  "runs": [
+    {
+      "process": 29926,
+      "frames": [
+        {
+          "submission": 77,
+          "tick": 12890,
+          "dwellTicks": 300,
+          "sampledPixels": 465,
+          "directFireVisibilityCalls": 1818,
+          "exactZeroResponseCalls": 0
+        },
+        {
+          "submission": 92,
+          "tick": 12950,
+          "dwellTicks": 360,
+          "sampledPixels": 465,
+          "directFireVisibilityCalls": 1821,
+          "exactZeroResponseCalls": 0
+        },
+        {
+          "submission": 107,
+          "tick": 13010,
+          "dwellTicks": 420,
+          "sampledPixels": 465,
+          "directFireVisibilityCalls": 1818,
+          "exactZeroResponseCalls": 0
+        }
+      ],
+      "aggregate": {
+        "directFireVisibilityCalls": 5457,
+        "exactZeroResponseCalls": 0
+      },
+      "byPrimaryInstancePlusOne": {
+        "22": {
+          "directFireVisibilityCalls": 4620,
+          "exactZeroResponseCalls": 0
+        },
+        "26": {
+          "directFireVisibilityCalls": 36,
+          "exactZeroResponseCalls": 0
+        },
+        "10": {
+          "directFireVisibilityCalls": 72,
+          "exactZeroResponseCalls": 0
+        },
+        "5": {
+          "directFireVisibilityCalls": 90,
+          "exactZeroResponseCalls": 0
+        },
+        "21": {
+          "directFireVisibilityCalls": 315,
+          "exactZeroResponseCalls": 0
+        },
+        "8": {
+          "directFireVisibilityCalls": 10,
+          "exactZeroResponseCalls": 0
+        },
+        "9": {
+          "directFireVisibilityCalls": 314,
+          "exactZeroResponseCalls": 0
+        }
+      },
+      "internal": [
+        475,
+        980
+      ],
+      "output": [
+        1440,
+        2971
+      ],
+      "fireIds": [
+        "1110454595",
+        "1110454600",
+        "1110454608",
+        "1279348308"
+      ],
+      "glassEnabled": false,
+      "startThermal": {
+        "status": 0,
+        "temperatureC": {
+          "AP": 43.4,
+          "BAT": 34.8,
+          "SKIN": 37.8
+        }
+      },
+      "endThermal": {
+        "status": 1,
+        "temperatureC": {
+          "AP": 46.2,
+          "BAT": 37.4,
+          "SKIN": 40.3
+        }
+      }
+    },
+    {
+      "process": 31503,
+      "frames": [
+        {
+          "submission": 77,
+          "tick": 12890,
+          "dwellTicks": 300,
+          "sampledPixels": 465,
+          "directFireVisibilityCalls": 1818,
+          "exactZeroResponseCalls": 0
+        },
+        {
+          "submission": 92,
+          "tick": 12950,
+          "dwellTicks": 360,
+          "sampledPixels": 465,
+          "directFireVisibilityCalls": 1821,
+          "exactZeroResponseCalls": 0
+        },
+        {
+          "submission": 107,
+          "tick": 13010,
+          "dwellTicks": 420,
+          "sampledPixels": 465,
+          "directFireVisibilityCalls": 1818,
+          "exactZeroResponseCalls": 0
+        }
+      ],
+      "aggregate": {
+        "directFireVisibilityCalls": 5457,
+        "exactZeroResponseCalls": 0
+      },
+      "byPrimaryInstancePlusOne": {
+        "22": {
+          "directFireVisibilityCalls": 4620,
+          "exactZeroResponseCalls": 0
+        },
+        "26": {
+          "directFireVisibilityCalls": 36,
+          "exactZeroResponseCalls": 0
+        },
+        "10": {
+          "directFireVisibilityCalls": 72,
+          "exactZeroResponseCalls": 0
+        },
+        "5": {
+          "directFireVisibilityCalls": 90,
+          "exactZeroResponseCalls": 0
+        },
+        "21": {
+          "directFireVisibilityCalls": 315,
+          "exactZeroResponseCalls": 0
+        },
+        "8": {
+          "directFireVisibilityCalls": 10,
+          "exactZeroResponseCalls": 0
+        },
+        "9": {
+          "directFireVisibilityCalls": 314,
+          "exactZeroResponseCalls": 0
+        }
+      },
+      "internal": [
+        475,
+        980
+      ],
+      "output": [
+        1440,
+        2971
+      ],
+      "fireIds": [
+        "1110454595",
+        "1110454600",
+        "1110454608",
+        "1279348308"
+      ],
+      "glassEnabled": false,
+      "startThermal": {
+        "status": 1,
+        "temperatureC": {
+          "AP": 46.2,
+          "BAT": 37.4,
+          "SKIN": 40.3
+        }
+      },
+      "endThermal": {
+        "status": 1,
+        "temperatureC": {
+          "AP": 46.6,
+          "BAT": 38.5,
+          "SKIN": 41.0
+        }
+      }
+    }
+  ],
+  "rawWitnessArchive": "hearth-witnesses.zip",
+  "rawWitnessArchiveSha256": "6fb4420f039c37af29950a3e6c8733bdd768a754dce902af7b515fa2511fe558",
+  "decision": "Retain the shipping fire-lighting path. Both sampled holds had zero additional exact-zero responses after its existing angular rejection.",
+  "coverage": "Fixed 32-pixel sparse grid and three settled frames in each of two processes at the first staffed hearth. Counts are per admitted lighting-helper call. Any single call can trace multiple shadow samples. The classifier does not measure a frame-rate improvement or determine which object occluded a light.",
+  "deviceCleanup": {
+    "retainedPlaytestApk": "3383cd05a9b1264d76b754deabef73187f7dfd448b5545f192238dff4645f625",
+    "unchangedPrivateCampaignFiles": 3,
+    "observerRemoved": true
+  }
+}

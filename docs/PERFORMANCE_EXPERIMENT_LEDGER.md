@@ -52,6 +52,8 @@ temperature stable at 36.5 °C. This is a warmed ordinary-play observation.
 **28 November hearth shadow attribution.** Two private observer runs on the Galaxy S26 Ultra attributed **72.85–74.53% of sampled shadow ticks** to direct fire-emitter visibility. The share was **73.45–75.36%** for pixels whose primary ray hit the shared world. The 33% Pipeline control and observer produced identical frozen RGB. This identifies a target for the next output-preserving experiment. Measure any gain with the ordinary shader and the full route. [Device record and exact samples](ANDROID_RT_DEVICE_COMPATIBILITY_RECORD.md#28-november-2026--direct-fire-shadow-attribution-at-the-staffed-hearth)
 
 
+**2 December hearth fire response.** The ordinary shader already rejects an emitter when both diffuse and specular are zero. In two fresh processes the observer found zero additional exactly dark responses in 5,457 sampled visibility calls per process. The 1440 x 3120 frozen control and observer images matched pixel for pixel. Keep the production gate and rule out this extra test for the sampled hearth view. [Counts and raw witnesses](evidence/2026-12-02-bellwether-fire-response/receipt.json)
+
 **24 November ordinary Android hearth controls.** At the same position and
 graphics settings, the [stationary view comparison](ANDROID_RT_DEVICE_COMPATIBILITY_RECORD.md#24-november-2026--ordinary-bellwether-hearth-view-and-backend-timing)
 recorded median display intervals of 141.67 ms facing the hearth, 108.33 ms
