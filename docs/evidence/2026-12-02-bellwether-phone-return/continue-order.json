@@ -99,5 +99,44 @@
     "unitAndLintSource": "4f158a90b1641cda29bb477c6373ae0999ad1a49"
   },
   "codePullRequest": 85,
-  "mergedMain": "e65cb847cc60e47442cb2c16c7cc5dce10fb39e6"
+  "mergedMain": "e65cb847cc60e47442cb2c16c7cc5dce10fb39e6",
+  "androidDevice": {
+    "actions": [
+      "PLAY",
+      "Continue",
+      "Continue Slot 1"
+    ],
+    "package": "com.samfa12.hordelanternrt.debug.bellwether.playtest",
+    "namespace": "continue-handset-final",
+    "apkSha256": "3383cd05a9b1264d76b754deabef73187f7dfd448b5545f192238dff4645f625",
+    "sameSecondMenuHearts": 1,
+    "restoredHearts": 1,
+    "earnedSequence": 10,
+    "compassOwned": true,
+    "manualPreserved": true,
+    "executionBackend": "RayTracingPipeline",
+    "gpu": "Adreno (TM) 840",
+    "rtPresented": true,
+    "earnedSha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+    "shortHome": {
+      "suspendToRequestSeconds": 2.725,
+      "requestToFirstRTPresentSeconds": 1.962,
+      "surfaceGeneration": 3,
+      "sameProcess": true,
+      "pauseInputAccepted": true
+    },
+    "ownerNamespaceListingUnchanged": true,
+    "sourceCommit": "8ec9763be027ba1830000e4b895dfbaeb040e24b",
+    "installedApkSha256": "3383cd05a9b1264d76b754deabef73187f7dfd448b5545f192238dff4645f625",
+    "device": "SM-S948B",
+    "evidenceClass": "Ordinary Android menu using controlled private test records",
+    "manualSequence": 8,
+    "autoSequence": 9,
+    "manualHearts": 2,
+    "autosaveHearts": 1,
+    "manualAndAutoSavedAtUnixSeconds": 1796112000,
+    "coldSurfaceRequestToFirstRTPresentSeconds": 14.212,
+    "thermalStatusAfterSmoke": 3,
+    "appStoppedAfterCheck": true
+  }
 }

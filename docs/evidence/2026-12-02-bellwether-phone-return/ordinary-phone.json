@@ -112,5 +112,161 @@
       "samples": 9629,
       "presented": true
     }
+  ],
+  "service": "Show the road mark at the northern church. The record keeper identified the old treasury road.",
+  "returnRoute": "Walked from the church through the market turn and south tavern door to the hearth before Home and the save reload.",
+  "orderedLivePoseMarks": [
+    {
+      "station": "lookout",
+      "elapsedFromLookout": 0.0,
+      "deviceMonotonicSeconds": 11770.91,
+      "x": 13.3,
+      "z": 36.2
+    },
+    {
+      "station": "well approach",
+      "elapsedFromLookout": 244.01,
+      "deviceMonotonicSeconds": 12014.92,
+      "x": 73.32,
+      "z": 121.22
+    },
+    {
+      "station": "market turn",
+      "elapsedFromLookout": 355.305,
+      "deviceMonotonicSeconds": 12126.215,
+      "x": 75.06,
+      "z": 130.27
+    },
+    {
+      "station": "south door",
+      "elapsedFromLookout": 437.821,
+      "deviceMonotonicSeconds": 12208.731,
+      "x": 82.38,
+      "z": 120.56
+    },
+    {
+      "station": "hearth",
+      "elapsedFromLookout": 526.958,
+      "deviceMonotonicSeconds": 12297.868,
+      "x": 84.42,
+      "z": 108.93
+    },
+    {
+      "station": "market on departure",
+      "elapsedFromLookout": 1202.485,
+      "deviceMonotonicSeconds": 12973.395,
+      "x": 76.87,
+      "z": 131.8
+    },
+    {
+      "station": "church lane",
+      "elapsedFromLookout": 1304.641,
+      "deviceMonotonicSeconds": 13075.551,
+      "x": 52.24,
+      "z": 68.17
+    },
+    {
+      "station": "record keeper",
+      "elapsedFromLookout": 1404.38,
+      "deviceMonotonicSeconds": 13175.29,
+      "x": 68.3,
+      "z": 75.07
+    },
+    {
+      "station": "market on return",
+      "elapsedFromLookout": 1878.229,
+      "deviceMonotonicSeconds": 13649.139,
+      "x": 75.12,
+      "z": 130.57
+    },
+    {
+      "station": "south door on return",
+      "elapsedFromLookout": 2017.39,
+      "deviceMonotonicSeconds": 13788.3,
+      "x": 82.33,
+      "z": 120.6
+    },
+    {
+      "station": "hearth on return",
+      "elapsedFromLookout": 2060.528,
+      "deviceMonotonicSeconds": 13831.438,
+      "x": 84.34,
+      "z": 109.12
+    }
+  ],
+  "serviceLegPacing": {
+    "actualPresentIntervalSource": "Adjacent actual-present timestamps in overlapping SurfaceFlinger rings for the private game surface. No frame-to-GPU join.",
+    "translatedInputWindow": "Subset of those intervals wholly bracketed by consecutive live simulation poses, each no more than one second apart and at least 4 cm apart on the ground. Includes turning while walking. The developer pose overlay was visible.",
+    "wholeSample": {
+      "intervals": 10960,
+      "sampledSeconds": 973.046,
+      "medianMs": 83.33,
+      "p95Ms": 137.5,
+      "maxMs": 166.67,
+      "over100ms": 2899,
+      "over250ms": 0
+    },
+    "duringTranslation": {
+      "intervals": 1399,
+      "sampledSeconds": 122.238,
+      "medianMs": 83.33,
+      "p95Ms": 141.67,
+      "maxMs": 166.67,
+      "over100ms": 473,
+      "over250ms": 0
+    },
+    "lookoutToHearthTranslation": null,
+    "afterHearthTranslation": {
+      "intervals": 1399,
+      "sampledSeconds": 122.238,
+      "medianMs": 83.33,
+      "p95Ms": 141.67,
+      "maxMs": 166.67,
+      "over100ms": 473,
+      "over250ms": 0
+    },
+    "poseSampleCount": 656
+  },
+  "serviceLegThermal": {
+    "initial": {
+      "wall": "2026-12-02T17:01:32.136133+11:00",
+      "batteryC": 44.0,
+      "thermal": 2
+    },
+    "end": {
+      "wall": "2026-12-02T17:17:47.102055+11:00",
+      "batteryC": 44.2,
+      "thermal": 2
+    },
+    "batteryCMax": 44.2,
+    "maxThermal": 2
+  },
+  "serviceTimingRawSha256": "3a224fd7ee73260321f0654262424837d4e83b32f69c90f14dd10aa081f91920",
+  "servicePosesRawSha256": "d8178da5d4dee756d30084b006802a8e24ae6c193fe3bb759647a7d68991c26f",
+  "longHome": {
+    "previousSurface": 1,
+    "newSurface": 3,
+    "sameProcess": true,
+    "suspendRequestToNextSurfaceRequestSeconds": 32.422,
+    "requestToFirstRTPresentSeconds": 21.802,
+    "rawTimingSha256": "ca5afb3f5d401d1b05cbf83adbc0baf720bee82123423c265cc23a684465299c"
+  },
+  "reloadedTavern": {
+    "slot": 1,
+    "source": "Pause menu Load checkpoint, then Continue Slot 1",
+    "presented": true,
+    "sha256AfterReload": "d9f6d2f6d2f740b8dfe5ab214b916e5161a19c83fd57aa5bf4331a5a2954dfcc",
+    "unchangedSinceTavernConversation": true,
+    "servicePersistence": "The road-mark interaction gave a captioned lead. The visit left the earned hearth autosave byte-identical."
+  },
+  "movingIntervalFile": "moving-presents.csv.gz",
+  "movingIntervalFileSha256": "298560b4ae94f166c57eccf6458324c1de0eed6a3f0495134908919c276ba0da",
+  "serviceReturnFinalPoseXZ": [
+    84.47,
+    108.11
+  ],
+  "hardwareRtReloadPoseXZ": [
+    84.52,
+    107.68
   ]
 }
