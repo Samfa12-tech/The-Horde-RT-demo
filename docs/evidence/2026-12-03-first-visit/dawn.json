@@ -28,7 +28,8 @@
         "z": 125.193375,
         "yaw": 0.0,
         "pitch": -0.23
-      }
+      },
+      "dirtLaneMedianYPrime": 40.102
     },
     {
       "dawnPercent": 25,
@@ -40,7 +41,8 @@
         "z": 125.193375,
         "yaw": 0.0,
         "pitch": -0.23
-      }
+      },
+      "dirtLaneMedianYPrime": 3.9573
     },
     {
       "dawnPercent": 50,
@@ -52,7 +54,15 @@
         "z": 125.193375,
         "yaw": 0.0,
         "pitch": -0.23
-      }
+      },
+      "dirtLaneMedianYPrime": 3.9573
     }
+  ],
+  "dirtLanePatch": "Dirt lane to the left of the ramp, blue rectangle. Same pixel convention as the paved patch.",
+  "dirtLaneBounds": [
+    140,
+    280,
+    170,
+    300
   ]
 }
