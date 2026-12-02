@@ -168,10 +168,12 @@ try {
     $legacyIncludePath = Join-Path $repoRoot 'src\vulkan\raytracing\MinimalLegacyRayGenShader.inc'
     $genericHashBefore = Get-RawFileHash $genericIncludePath
     $legacyHashBefore = Get-RawFileHash $legacyIncludePath
-    # Fresh compilation verified the compatibility shaders with Bellwether's
-    # roof materials. Matrix compilation must preserve those checked-in words.
-    Assert-True ((Get-CanonicalShaderTextHash $genericIncludePath) -eq 'b3bbf396333566baac58563913d931ad9c122dd2ef00fa588ff70c55fea94f07') 'Generic include hash changed before matrix compilation.'
-    Assert-True ((Get-CanonicalShaderTextHash $legacyIncludePath) -eq '80e19d7c57427f521acd32c8f236e52e6ce250883212b2fbc478c59c4086f020') 'Legacy include hash changed before matrix compilation.'
+    # Validate the tracked compatibility modules against canonical source using
+    # the compiler's official check before testing the temporary variant matrix.
+    # Raw hashes below independently ensure that matrix compilation is read-only.
+    $compatibilityCheckRoot = Join-Path $temporaryRoot 'compatibility-check'
+    $compatibilityCheckOutput = @(& $compiler -Check -OutputDirectory $compatibilityCheckRoot)
+    if ($LASTEXITCODE -ne 0) { throw "Compatibility source-to-artifact check failed with exit code $LASTEXITCODE." }
 
     $matrixOutputRoot = Join-Path $temporaryRoot 'matrix'
     $matrixCompilerOutput = @(& $compiler -Matrix -OutputDirectory $matrixOutputRoot)

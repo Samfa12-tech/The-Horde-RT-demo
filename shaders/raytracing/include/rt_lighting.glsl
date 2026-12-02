@@ -50,8 +50,9 @@ float villageDaylight()
 
 vec3 morningSunDirection(float progress)
 {
-    // East is +X in the authored survey. The sun rises above the eastern ridge.
-    return normalize(vec3(0.94, mix(-0.12,0.66,progress), -0.34));
+    // The eastern sky brightens in twilight before the sun crosses the horizon.
+    float ascent = smoothstep(0.60, 1.0, progress);
+    return normalize(vec3(0.94, mix(-0.12, 0.66, ascent), -0.34));
 }
 
 vec3 environmentRadiance(vec3 d, bool includeDiscs)
@@ -81,7 +82,7 @@ vec3 environmentRadiance(vec3 d, bool includeDiscs)
         vec3 sun = morningSunDirection(day);
         float alignment = max(dot(d, sun), 0.0);
         float elevation = clamp(d.y, 0.0, 1.0);
-        float morning = smoothstep(0.23, 0.90, day);
+        float morning = smoothstep(0.16, 0.80, day);
         vec3 horizon = mix(vec3(0.44, 0.19, 0.12), vec3(0.84, 0.74, 0.61), morning);
         vec3 zenith = mix(vec3(0.065, 0.14, 0.29), vec3(0.17, 0.41, 0.73), morning);
         vec3 air = mix(horizon, zenith, sqrt(elevation));
@@ -89,9 +90,9 @@ vec3 environmentRadiance(vec3 d, bool includeDiscs)
         float cloud = smoothstep(0.012,0.15,dot(sky,vec3(0.2126,0.7152,0.0722)));
         air = mix(air, mix(horizon,vec3(0.85,0.87,0.90),morning), cloud*0.49);
         air += vec3(0.51,0.23,0.075)*pow(alignment,12.0)*(1.0-0.65*morning);
-        sky = mix(sky, air, smoothstep(0.0,0.86,day));
+        sky = mix(sky, air, smoothstep(0.0, 0.68, day));
         if (includeDiscs)
-            sky += vec3(4.8,3.4,1.8)*smoothstep(0.99984,0.99998,alignment)*smoothstep(0.18,0.45,day);
+            sky += vec3(4.8,3.4,1.8)*smoothstep(0.99984,0.99998,alignment)*smoothstep(0.70,0.82,day);
     }
     return tunedLightColor(sky, kLightSkylight);
 }
@@ -1201,46 +1202,39 @@ vec3 fireEmitterDirectLighting(HitInfo h, vec3 rayDirection, bool primaryReceive
     return result;
 }
 
-void activeSkyLight(vec3 surfacePosition, int sampleIndex, out vec3 direction,
+bool activeSkyLight(vec3 surfacePosition, int sampleIndex, out vec3 direction,
                     out float distance, out vec3 radiance, out float gain)
 {
     bool inSkylightChamber = surfacePosition.x >= -8.5 && surfacePosition.x <= -2.5 &&
                              surfacePosition.z >= -18.0 && surfacePosition.z <= -12.4;
     bool inFinaleChamber = surfacePosition.x >= -36.9 && surfacePosition.x <= -30.5 &&
                            surfacePosition.z >= -18.4 && surfacePosition.z <= -12.0;
-    bool finaleActive = inFinaleChamber && controls.finaleSkylightOpen > 0.001;
-    vec3 target = finaleActive
-        ? (sampleIndex == 0 ? vec3(-34.35, 2.76, -16.02) : vec3(-33.05, 2.76, -14.38))
-        : vec3(0.0);
-    vec3 toSky = target - surfacePosition;
-    // The moon is an ordinary directional emitter. Roof slabs, apertures,
-    // characters and moving geometry decide visibility through the shared RT
-    // query; no room-coordinate light target is allowed to bypass them. The
-    // finale remains a bounded authored dawn aperture while its roof animates.
-    float day = villageDaylight();
-    bool sunlight = !finaleActive && day > 0.25;
-    distance = finaleActive ? length(toSky) : (sunlight ? 1200.0 : 18.0);
-    direction = finaleActive ? toSky / max(distance, 0.001) : (sunlight ? morningSunDirection(day) : kMoonDirection);
-    gain = finaleActive ? smoothstep(0.0, 0.88, controls.finaleSkylightOpen) : 1.0;
-    vec3 finaleRadiance = tunedLightColor(
-        mix(vec3(0.38, 0.52, 0.76), vec3(1.12, 0.54, 0.23),
-            smoothstep(0.0, 1.0, controls.finaleDawnReveal)),
-        kLightSkylight);
-    radiance = finaleActive ? finaleRadiance : tunedLightColor(
-        inSkylightChamber ? vec3(0.28, 0.44, 0.72) : vec3(0.26, 0.34, 0.48),
-        kLightSkylight);
-    if (!finaleActive && day > 0.0)
+    if (inFinaleChamber && controls.finaleSkylightOpen > 0.001)
     {
-        // Hand over the directional visibility sample at zero emitter power.
-        // Broad skylight still reaches the scene through the diffuse transport.
-        gain = sunlight ? smoothstep(0.25,0.92,day) : 1.0-smoothstep(0.0,0.25,day);
-        if (sunlight)
-            radiance=tunedLightColor(mix(vec3(2.3,0.65,0.22),vec3(2.8,2.39,1.85),day),kLightSkylight);
+        vec3 target = sampleIndex == 0 ? vec3(-34.35, 2.76, -16.02) : vec3(-33.05, 2.76, -14.38);
+        vec3 toSky = target - surfacePosition;
+        distance = length(toSky);
+        direction = toSky / max(distance, 0.001);
+        gain = smoothstep(0.0, 0.88, controls.finaleSkylightOpen);
+        radiance = tunedLightColor(mix(vec3(0.38, 0.52, 0.76), vec3(1.12, 0.54, 0.23),
+            smoothstep(0.0, 1.0, controls.finaleDawnReveal)), kLightSkylight);
+        return false;
     }
+    float day = villageDaylight();
+    // Keep the moon on the ground through first light. By sunrise the dome
+    // already illuminates receivers with an open view of the sky.
+    bool sunlight = day > 0.70;
+    vec3 moonColor = inSkylightChamber ? vec3(0.28, 0.44, 0.72) : vec3(0.26, 0.34, 0.48);
+    distance = sunlight ? 1200.0 : 18.0;
+    direction = sunlight ? morningSunDirection(day) : kMoonDirection;
+    gain = sunlight ? smoothstep(0.70, 1.0, day) : 1.0 - smoothstep(0.22, 0.70, day);
+    radiance = tunedLightColor(sunlight ? mix(vec3(2.3, 0.65, 0.22), vec3(2.8, 2.39, 1.85), day)
+                                        : moonColor, kLightSkylight);
+    return true;
 }
 
 vec3 shadeOpaqueDirect(HitInfo h, vec3 rayDirection, bool primaryReceiver,
-                       bool allowAnalyticFireSpecular,
+                       bool allowAnalyticFireSpecular, vec3 skyProbeDirection, out vec3 diffuseSkyVisibility,
                        out float localVisibility, out float skyVisibility,
                        out float skyDiffuse, out vec3 localColor,
                        out float localStrength)
@@ -1271,10 +1265,14 @@ vec3 shadeOpaqueDirect(HitInfo h, vec3 rayDirection, bool primaryReceiver,
         otherDistance = length(otherVector);
         otherDirection = otherVector / max(otherDistance, 0.001);
     }
-    activeSkyLight(h.position, sampleIndex, skyDirection, skyDistance,
-                   skyRadiance, skyGain);
-    vec3 otherSkyDirection = skyDirection;
-    float otherSkyDistance = skyDistance;
+    bool directional = activeSkyLight(h.position, sampleIndex, skyDirection, skyDistance,
+                                      skyRadiance, skyGain);
+    // Outside the finale aperture the two direct sky samples share a direction.
+    // Use the fourth visibility lane for the sky dome when diffuse transport needs it.
+    bool probeSky = directional && skyProbeDirection.y > 0.0;
+    dualSkyVisibility = dualSkyVisibility && !probeSky;
+    vec3 otherSkyDirection = probeSky ? skyProbeDirection : skyDirection;
+    float otherSkyDistance = probeSky ? 1200.0 : skyDistance;
     float otherSkyGain = skyGain;
     if (dualSkyVisibility)
     {
@@ -1309,7 +1307,7 @@ vec3 shadeOpaqueDirect(HitInfo h, vec3 rayDirection, bool primaryReceiver,
         visibilityOrigins, visibilityDirections, visibilityDistances,
         bvec4(localContributes,
               dualVisibility && localContributes,
-              skyContributes, dualSkyVisibility && skyContributes));
+              skyContributes, probeSky || (dualSkyVisibility && skyContributes)));
     localTransmittance = dualVisibility
         ? 0.5 * (transmittanceSamples[0].xyz + transmittanceSamples[1].xyz)
         : transmittanceSamples[0].xyz;
@@ -1340,6 +1338,9 @@ vec3 shadeOpaqueDirect(HitInfo h, vec3 rayDirection, bool primaryReceiver,
     skyVisibility = !genericTransmissionActive
         ? skyTransmittance.x
         : dot(skyTransmittance, vec3(0.2126, 0.7152, 0.0722));
+    diffuseSkyVisibility = probeSky
+        ? mix(vec3(skyVisibility), transmittanceSamples[3].xyz, smoothstep(0.0, 0.25, villageDaylight()))
+        : vec3(skyVisibility);
 
     float skyFresnel = pow(1.0 - max(dot(h.normal, -rayDirection), 0.0), 5.0);
     vec3 cold = tunedLightColor(vec3(0.15, 0.20, 0.28), kLightSkylight);
@@ -1396,7 +1397,8 @@ vec3 shadeOpaqueSecondary(HitInfo h, vec3 incoming)
     float skyDiffuse;
     vec3 localColor;
     float localStrength;
-    vec3 color = shadeOpaqueDirect(h, incoming, false, false, localVisibility,
+    vec3 unusedDiffuseSky;
+    vec3 color = shadeOpaqueDirect(h, incoming, false, false, vec3(0.0), unusedDiffuseSky, localVisibility,
                                    skyVisibility, skyDiffuse, localColor,
                                    localStrength);
     float fog = 1.0 - exp(-h.t * h.t * 0.012 * controls.fogDensityScale);

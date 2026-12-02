@@ -335,18 +335,23 @@ vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
     bool wantsPlayerReflection = reflective > 0.38 ||
         (h.instance == 0 && h.material == kMaterialWetCobble && puddleMask(h.position) > 0.05);
     bool fireRayReflectionOwned = !leanWorkload && wantsPlayerReflection;
+    bool diffuseTransport = rtHeldLight.value.playerTransform.w > 0.5;
+    vec3 skySample = normalize(vec3(h.geometricNormal.x, 1.0, h.geometricNormal.z));
+    bool needsSkyProbe = diffuseTransport && !leanWorkload && !wantsPlayerReflection &&
+                         villageDaylight() > 0.0 && h.geometricNormal.y > -1.0;
+    vec3 diffuseSkyVisibility;
     float localVisibility;
     float skyVisibility;
     float skyDiffuse;
     vec3 localLightColor;
     float localLightStrength;
     vec3 color = shadeOpaqueDirect(h, rayDirection, true, !fireRayReflectionOwned,
+                                   needsSkyProbe ? skySample : vec3(0.0), diffuseSkyVisibility,
                                    localVisibility, skyVisibility, skyDiffuse,
                                    localLightColor, localLightStrength);
     // Keep the one RT bounce deterministic. The previous time-varying hemisphere sample was the main source of shimmer.
     vec3 bounce = vec3(0.0);
     bool ambientVisibility = rtHeldLight.value.playerTransform.z > 0.5;
-    bool diffuseTransport = rtHeldLight.value.playerTransform.w > 0.5;
     if (!leanWorkload && (wantsPlayerReflection || ambientVisibility || diffuseTransport))
     {
         // The sky is a broad source. Probe nearby surfaces towards the
@@ -373,11 +378,10 @@ vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
             if (diffuseTransport)
             {
                 // For a uniform upper sky this is its cosine-weighted share of
-                // the receiver hemisphere. Use the RT-tested sky visibility
-                // from direct lighting; roofs and enclosed rooms still occlude it.
+                // the receiver hemisphere. Daylight tests the sampled sky
+                // direction independently of shadows cast by the rising sun.
                 float skyFraction=0.5+0.5*h.geometricNormal.y;
-                vec3 skySample=normalize(vec3(h.geometricNormal.x,1.0,h.geometricNormal.z));
-                vec3 incident=environmentRadiance(skySample,false)*skyVisibility*skyFraction;
+                vec3 incident=environmentRadiance(skySample,false)*diffuseSkyVisibility*skyFraction;
                 if (bounceHit.hit)
                 {
                     // A finite patch subtends progressively less solid angle.

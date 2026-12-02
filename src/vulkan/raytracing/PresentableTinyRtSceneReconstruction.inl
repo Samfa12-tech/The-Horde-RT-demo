@@ -1,4 +1,6 @@
+#if HORDE_RT_COMPILED_GUIDE_MODE
 #include "TemporalPresentShader.inc"
+#endif
 
 void PresentableTinyRtScene::SetReconstructionProvider(RtReconstruction* provider) noexcept
 {
@@ -48,6 +50,12 @@ void PresentableTinyRtScene::DestroyReconstructionOutput() noexcept
 bool PresentableTinyRtScene::PrepareReconstructionFrame(const RtSceneFrameInputs& frame,
     VkExtent2D extent,std::string& diagnostic)
 {
+#if !HORDE_RT_COMPILED_GUIDE_MODE
+    (void)frame;
+    (void)extent;
+    diagnostic = "This build has no reconstruction guides.";
+    return false;
+#else
     using horde::graphics::temporal::MakeHordeCamera;
     using horde::graphics::temporal::Dot;
     if (reconstructionOutput_ && (reconstructionOutput_->output.width != extent.width ||
@@ -123,6 +131,7 @@ bool PresentableTinyRtScene::PrepareReconstructionFrame(const RtSceneFrameInputs
     };
     return UploadReconstructionGuideFrame(toGuide(out.pending),toGuide(out.reset?out.pending:out.previous),
         out.jitter,!out.reset,diagnostic);
+#endif
 }
 
 bool PresentableTinyRtScene::RecordReconstruction(VkCommandBuffer cb,float exposure,std::string& diagnostic)

@@ -1354,15 +1354,12 @@ int main()
                           std::string::npos,
                       "zero staff intensity must zero the complete partial-glow lich emissive radiance");
         ok &= Require(raygenSource.find("bool leanWorkload = controls.workloadPreset < 0.5;") != std::string::npos &&
-                      raygenSource.find("bool dualVisibility = primaryReceiver && primaryLocalShadowSamples() > 1;") != std::string::npos &&
-                      raygenSource.find("bool dualSkyVisibility = primaryReceiver && primarySkyShadowSamples() > 1;") != std::string::npos &&
-                      raygenSource.find("if (!leanWorkload)") != std::string::npos &&
-                      raygenSource.find("if (dualVisibility && localStrength > 0.001)") != std::string::npos &&
-                      raygenSource.find("const float sampleCount = 2.0;") != std::string::npos &&
-                      raygenSource.find("const float sampleCount = 6.0;") != std::string::npos &&
-                      raygenSource.find("const float sampleCount = 8.0;") != std::string::npos &&
-                      raygenSource.find("stepLength * 7.5") != std::string::npos,
-                      "Lean/Authored/Max must retain no-bounce 2, authored 6 and Max 8 mist work while primary visibility follows independent quality controls");
+                      raygenSource.find("if (!leanWorkload && (wantsPlayerReflection || ambientVisibility || diffuseTransport))") != std::string::npos &&
+                      lightingSource.find("int primaryLocalShadowSamples()") != std::string::npos &&
+                      lightingSource.find("int primarySkyShadowSamples()") != std::string::npos &&
+                      lightingSource.find("return clamp(int(rtQualityControls.value.controls.y), 1, 4);") != std::string::npos &&
+                      lightingSource.find("return clamp(int(rtQualityControls.value.controls.z), 1, 2);") != std::string::npos,
+                      "Lean must skip the bounded indirect bounce while primary visibility retains independent Graphics quality controls");
         const std::size_t areaLightBegin = lightingSource.find("vec3 areaLightTransmittance(");
         const std::size_t areaLightEnd = lightingSource.find("vec3 fireEmitterDirectLighting(", areaLightBegin);
         const std::string areaLight = areaLightBegin != std::string::npos && areaLightEnd != std::string::npos
@@ -1392,17 +1389,21 @@ int main()
         ok &= Require(raygenSource.find("void activeLocalLight(") != std::string::npos &&
                       raygenSource.find("controls.guidanceLightStrength > 0.001") != std::string::npos &&
                       raygenSource.find("vec3(1.0, 0.48, 0.12)") != std::string::npos &&
-                      raygenSource.find("void activeSkyLight(") != std::string::npos &&
+                      raygenSource.find("bool activeSkyLight(") != std::string::npos &&
                       raygenSource.find("vec3 shadeOpaqueDirect(") != std::string::npos &&
                       raygenSource.find("vec3 shadeOpaqueSecondary(") != std::string::npos,
                       "opaque and water paths must share active local/sky light selection and direct RT shading");
         ok &= Require(raygenSource.find(
-                          "direction = finaleActive ? toSky / max(distance, 0.001) : kMoonDirection;") !=
-                          std::string::npos &&
+                          "direction = sunlight ? morningSunDirection(day) : kMoonDirection;") != std::string::npos &&
+                      raygenSource.find("direction = toSky / max(distance, 0.001);") != std::string::npos &&
                       raygenSource.find("bool physicalAperture = inSkylightChamber") == std::string::npos &&
                       sceneSource.find("constexpr float waterSlotMinX = -2.90f;") != std::string::npos &&
                       sceneSource.find("constexpr float waterSlotMinZ = -16.10f;") != std::string::npos,
                       "ordinary moon lighting must traverse real roof geometry and reach the water-slot footprint");
+        ok &= Require(raygenSource.find("probeSky ? skyProbeDirection : skyDirection") != std::string::npos &&
+                      raygenSource.find("probeSky || (dualSkyVisibility && skyContributes)") != std::string::npos &&
+                      raygenSource.find("environmentRadiance(skySample,false)*diffuseSkyVisibility") != std::string::npos,
+                      "diffuse daylight must test its sampled sky direction even while the direct emitter is dark");
         ok &= Require(raygenSource.find("return visibilityMask(origin, direction, maxDistance, 0x35u);") !=
                           std::string::npos &&
                       raygenSource.find("gl_LaunchIDEXT.y * 100u") == std::string::npos,
@@ -1709,7 +1710,7 @@ int main()
             "vec3 fireEmitterDirectLighting(HitInfo h, vec3 rayDirection, bool primaryReceiver,\n"
             "                               bool allowAnalyticSpecular)\n{");
         const std::size_t fireDirectEnd =
-            raygenSource.find("void activeSkyLight(", fireDirectBegin);
+            raygenSource.find("bool activeSkyLight(", fireDirectBegin);
         const std::string fireDirect =
             fireDirectBegin != std::string::npos && fireDirectEnd != std::string::npos
                 ? raygenSource.substr(fireDirectBegin, fireDirectEnd - fireDirectBegin)

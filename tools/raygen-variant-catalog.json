@@ -53,7 +53,7 @@
       "strategy": "GenericRetained",
       "shippingAllowed": false,
       "artifactPath": "src/vulkan/raytracing/variants/diagnostic_high_generic_dielectric.inc",
-      "dependencySha256": "0dd36dbc69f9e8a10f79a776f2791d499c3d108edc5d209daa25140dd3a111bf",
+      "dependencySha256": "22e664cd87015d853e399ae598e6f2530d9fdeda95e5e5b7eda5faa5bbb33ca3",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.rgen",
@@ -81,7 +81,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "d84f148f5efc27553958274696956e7ccd39f95a5a9a53efc72ee0b521d86352"
+          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
         },
         {
           "path": "shaders/raytracing/include/rt_fire.glsl",
@@ -105,7 +105,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "477dd6048b30cc5e138fdedd3c8b70d26eef2f68bc9fbe9ec1712d7ed010acd4"
+          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_transport.glsl",
@@ -128,16 +128,16 @@
           "sha256": "8d043fae9db9c3efb31071045bfc5b2922cc0ae929e748416e164988c01b4649"
         }
       ],
-      "includeSha256": "cf815104546051f92ea1d6ee75065d074a881d7e26e0e1f6f483b35cb10bce76",
-      "spirvSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
-      "bytes": 256532,
-      "words": 64133,
-      "instructions": 14696,
-      "branchOperations": 992,
+      "includeSha256": "30da66a0911bf76e3c21cb9c73e847473a1c955073bd72b3d71610fcd41783f9",
+      "spirvSha256": "19fe364f71c144db471d360b57c4d041e7c4e13bdddae223274b235f2096ebfa",
+      "bytes": 257296,
+      "words": 64324,
+      "instructions": 14729,
+      "branchOperations": 988,
       "loops": 21,
       "selectionMerges": 428,
       "functions": 86,
-      "functionCalls": 271,
+      "functionCalls": 272,
       "rayQueryInitializations": 2,
       "atomicInstructions": 41,
       "hasDiagnosticsBinding": true,
@@ -191,7 +191,7 @@
       "strategy": "LegacyInlined",
       "shippingAllowed": false,
       "artifactPath": "src/vulkan/raytracing/variants/diagnostic_high_opaque_fast.inc",
-      "dependencySha256": "e642aaf84266dc3d961bc64b505cab7d1fa78891e05868d3544c724f928cfc3b",
+      "dependencySha256": "a5c9bb065ab099edd2f685ad17532c4d5702829f24714b811c41ab8efb738870",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.rgen",
@@ -219,7 +219,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "d84f148f5efc27553958274696956e7ccd39f95a5a9a53efc72ee0b521d86352"
+          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
         },
         {
           "path": "shaders/raytracing/include/rt_fire.glsl",
@@ -243,7 +243,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "477dd6048b30cc5e138fdedd3c8b70d26eef2f68bc9fbe9ec1712d7ed010acd4"
+          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_transport.glsl",
@@ -266,14 +266,14 @@
           "sha256": "8d043fae9db9c3efb31071045bfc5b2922cc0ae929e748416e164988c01b4649"
         }
       ],
-      "includeSha256": "19bed04ecab8cec33ef15a9ea7226d3af3fc66853fa7e008f54a61a750f0c53f",
-      "spirvSha256": "eb6916bd0e797f504d4b5471b90f1a30596c86264258cccbdcf4ce07c9bbe802",
-      "bytes": 541644,
-      "words": 135411,
-      "instructions": 29840,
-      "branchOperations": 4093,
+      "includeSha256": "fff469faa034ff3070ec281e895664c1b6a72ce1fbcd8c39d3a358ed0d897d4d",
+      "spirvSha256": "4bdff437b86f075730862bd95ea4f6c5cdedb23f6ee589c35f731ab3a96f423e",
+      "bytes": 530276,
+      "words": 132569,
+      "instructions": 29040,
+      "branchOperations": 3870,
       "loops": 74,
-      "selectionMerges": 1636,
+      "selectionMerges": 1551,
       "functions": 1,
       "functionCalls": 0,
       "rayQueryInitializations": 25,
@@ -319,7 +319,7 @@
       "strategy": "GenericRetained",
       "shippingAllowed": false,
       "artifactPath": "src/vulkan/raytracing/variants/diagnostic_mobile_generic_dielectric.inc",
-      "dependencySha256": "6867f8509d2029bbd0a8809eb6a4e837cb9d5c4a3c32fd376eb8da4b166d9c34",
+      "dependencySha256": "abecd2eb427ba4a71149fd8a1ff66ba6315db4d72e4230beb4d458f3dee6766d",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.rgen",
@@ -347,7 +347,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "d84f148f5efc27553958274696956e7ccd39f95a5a9a53efc72ee0b521d86352"
+          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
         },
         {
           "path": "shaders/raytracing/include/rt_fire.glsl",
@@ -371,7 +371,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "477dd6048b30cc5e138fdedd3c8b70d26eef2f68bc9fbe9ec1712d7ed010acd4"
+          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_transport.glsl",
@@ -394,16 +394,16 @@
           "sha256": "8d043fae9db9c3efb31071045bfc5b2922cc0ae929e748416e164988c01b4649"
         }
       ],
-      "includeSha256": "db597b3e2326e67e39cfebc56b864ce1010a367af415bf6a2d4f6f2610360a35",
-      "spirvSha256": "0e5c1eb26b660c4e3e6fc5feff825a81a9d15da29ea2543e0f416761225a2ad9",
-      "bytes": 255440,
-      "words": 63860,
-      "instructions": 14628,
-      "branchOperations": 985,
+      "includeSha256": "8a9be78e5001a58a25f051e5d08032e955f375a5c42832b87e712963c6753261",
+      "spirvSha256": "b3591df4d9322d5584f2b2b3d7fff5ba0bf098e8602964d9699634261f8206fe",
+      "bytes": 256204,
+      "words": 64051,
+      "instructions": 14661,
+      "branchOperations": 981,
       "loops": 20,
       "selectionMerges": 426,
       "functions": 86,
-      "functionCalls": 268,
+      "functionCalls": 269,
       "rayQueryInitializations": 2,
       "atomicInstructions": 41,
       "hasDiagnosticsBinding": true,
@@ -457,7 +457,7 @@
       "strategy": "LegacyInlined",
       "shippingAllowed": false,
       "artifactPath": "src/vulkan/raytracing/variants/diagnostic_mobile_opaque_fast.inc",
-      "dependencySha256": "e32a03d8e99da800c96704bc899cf75b84c9347b001e9e199da2987a79947b13",
+      "dependencySha256": "73996e743e1ea88d033dd2e0f444c16da7a74b2017440ad6b83064b99257f32b",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.rgen",
@@ -485,7 +485,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "d84f148f5efc27553958274696956e7ccd39f95a5a9a53efc72ee0b521d86352"
+          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
         },
         {
           "path": "shaders/raytracing/include/rt_fire.glsl",
@@ -509,7 +509,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "477dd6048b30cc5e138fdedd3c8b70d26eef2f68bc9fbe9ec1712d7ed010acd4"
+          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_transport.glsl",
@@ -532,14 +532,14 @@
           "sha256": "8d043fae9db9c3efb31071045bfc5b2922cc0ae929e748416e164988c01b4649"
         }
       ],
-      "includeSha256": "e471c0af733548b8175e16ee35a91545c5637f8b36593e4bc0a689233a9baa9b",
-      "spirvSha256": "b8b7296f111e61334ad49396faec75fa28923601ffc7a3e8f2bc51b2d74ea13c",
-      "bytes": 540144,
-      "words": 135036,
-      "instructions": 29748,
-      "branchOperations": 4077,
+      "includeSha256": "09e60ecaaca48554078c509734ae730d5571fa7a702ea4305ec98ed28dd0bcc6",
+      "spirvSha256": "1a199382fa506b9ee5cbf5ca609d5a82b69eacf03a5d3cce59662a03412002d7",
+      "bytes": 528776,
+      "words": 132194,
+      "instructions": 28948,
+      "branchOperations": 3854,
       "loops": 72,
-      "selectionMerges": 1632,
+      "selectionMerges": 1547,
       "functions": 1,
       "functionCalls": 0,
       "rayQueryInitializations": 24,
@@ -585,7 +585,7 @@
       "strategy": "GenericRetained",
       "shippingAllowed": true,
       "artifactPath": "src/vulkan/raytracing/variants/shipping_high_generic_dielectric.inc",
-      "dependencySha256": "3772c8af3e6ec3a2a925cf45294fa0ec450cb78f526e5fd5b66adfa66e627f28",
+      "dependencySha256": "cb4e06f666be9562254ea35d263efc0fd3c8284723e8eb35dd7b809c825b45a9",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.rgen",
@@ -613,7 +613,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "d84f148f5efc27553958274696956e7ccd39f95a5a9a53efc72ee0b521d86352"
+          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
         },
         {
           "path": "shaders/raytracing/include/rt_fire.glsl",
@@ -637,7 +637,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "477dd6048b30cc5e138fdedd3c8b70d26eef2f68bc9fbe9ec1712d7ed010acd4"
+          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_transport.glsl",
@@ -660,16 +660,16 @@
           "sha256": "8d043fae9db9c3efb31071045bfc5b2922cc0ae929e748416e164988c01b4649"
         }
       ],
-      "includeSha256": "6ab2d9edf1a71ab23f192ee5e75b6fa1653971264328d5d59d4cdd2411a44a66",
-      "spirvSha256": "d1116bcf80cfcc0b906043e15deca8a09c6727ab65c1ff76ec4e09375a6d268e",
-      "bytes": 247412,
-      "words": 61853,
-      "instructions": 14235,
-      "branchOperations": 920,
+      "includeSha256": "7832d0e42906d836837493b43b8b6a05ebf88f622d7303da7c5ffd08d4bcdacc",
+      "spirvSha256": "fbc8a46c38a88ddcd483a96e49944113ea62460b8c6f3fb861cffe6f504e209f",
+      "bytes": 248176,
+      "words": 62044,
+      "instructions": 14268,
+      "branchOperations": 916,
       "loops": 21,
       "selectionMerges": 397,
       "functions": 86,
-      "functionCalls": 271,
+      "functionCalls": 272,
       "rayQueryInitializations": 2,
       "atomicInstructions": 0,
       "hasDiagnosticsBinding": false,
@@ -723,7 +723,7 @@
       "strategy": "LegacyInlined",
       "shippingAllowed": true,
       "artifactPath": "src/vulkan/raytracing/variants/shipping_high_opaque_fast.inc",
-      "dependencySha256": "6f50fe765820b5626c1eeab413f2c7036d24c57bc58793169f88b813966a11e4",
+      "dependencySha256": "7e05a924497f19273c8f77eadf9f26e83384649d3021e5a33553cd1f8c5ab7ae",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.rgen",
@@ -751,7 +751,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "d84f148f5efc27553958274696956e7ccd39f95a5a9a53efc72ee0b521d86352"
+          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
         },
         {
           "path": "shaders/raytracing/include/rt_fire.glsl",
@@ -775,7 +775,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "477dd6048b30cc5e138fdedd3c8b70d26eef2f68bc9fbe9ec1712d7ed010acd4"
+          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_transport.glsl",
@@ -798,14 +798,14 @@
           "sha256": "8d043fae9db9c3efb31071045bfc5b2922cc0ae929e748416e164988c01b4649"
         }
       ],
-      "includeSha256": "bbae8a3b40df80b450da6ac682d4415825aea73916414014437847a1e76de444",
-      "spirvSha256": "2aac35b239a8a23e4fb88bebccf644b17e957f96d01330b4ab9ca5b3db82d22d",
-      "bytes": 537408,
-      "words": 134352,
-      "instructions": 29661,
-      "branchOperations": 4071,
+      "includeSha256": "5e0537957ddcd157a70dfc447c9151cc1658593e8613affef93b8227c84cb2c2",
+      "spirvSha256": "82a10346c66c0565475c0df054ce1dfedd5697f5add58041989673f4f38d7a35",
+      "bytes": 526040,
+      "words": 131510,
+      "instructions": 28861,
+      "branchOperations": 3848,
       "loops": 74,
-      "selectionMerges": 1627,
+      "selectionMerges": 1542,
       "functions": 1,
       "functionCalls": 0,
       "rayQueryInitializations": 25,
@@ -851,7 +851,7 @@
       "strategy": "GenericRetained",
       "shippingAllowed": true,
       "artifactPath": "src/vulkan/raytracing/variants/shipping_mobile_generic_dielectric.inc",
-      "dependencySha256": "7e7db9da761ad48848f0d4ed6dcf96b96851b2eda875fb79c0ec34209d81b782",
+      "dependencySha256": "610532fdc800fb3997c15ec637bfa9bb50734a3e16b85edff0c59968b820ae9b",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.rgen",
@@ -879,7 +879,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "d84f148f5efc27553958274696956e7ccd39f95a5a9a53efc72ee0b521d86352"
+          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
         },
         {
           "path": "shaders/raytracing/include/rt_fire.glsl",
@@ -903,7 +903,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "477dd6048b30cc5e138fdedd3c8b70d26eef2f68bc9fbe9ec1712d7ed010acd4"
+          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_transport.glsl",
@@ -926,16 +926,16 @@
           "sha256": "8d043fae9db9c3efb31071045bfc5b2922cc0ae929e748416e164988c01b4649"
         }
       ],
-      "includeSha256": "67a9d178986172b11cb69b7caeb1575eb07637d818df1e21eb731a182d566b39",
-      "spirvSha256": "13d1a423e29fe689d3b2cdad52443a12878c8a5da1c7aa986b5f0be2e234545c",
-      "bytes": 246320,
-      "words": 61580,
-      "instructions": 14167,
-      "branchOperations": 913,
+      "includeSha256": "c4c80ef3bdbbd215f8fca8ed632461365f8823942885fd5d7f538a1595405580",
+      "spirvSha256": "3082c0463e53a82c0ffd4809b8438ca84f8e2dd326f72aa4894d66ff30c3ad84",
+      "bytes": 247084,
+      "words": 61771,
+      "instructions": 14200,
+      "branchOperations": 909,
       "loops": 20,
       "selectionMerges": 395,
       "functions": 86,
-      "functionCalls": 268,
+      "functionCalls": 269,
       "rayQueryInitializations": 2,
       "atomicInstructions": 0,
       "hasDiagnosticsBinding": false,
@@ -989,7 +989,7 @@
       "strategy": "LegacyInlined",
       "shippingAllowed": true,
       "artifactPath": "src/vulkan/raytracing/variants/shipping_mobile_opaque_fast.inc",
-      "dependencySha256": "97616b1cd56d6eae3e46bf6c4b2b45143dfcbfca24bc16f2b37cba92616c62bc",
+      "dependencySha256": "f84b9dab1a2d89be5a7b77744fbcc73ec2e5961b29cfd224a2f71fc47a048aad",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.rgen",
@@ -1017,7 +1017,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "d84f148f5efc27553958274696956e7ccd39f95a5a9a53efc72ee0b521d86352"
+          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
         },
         {
           "path": "shaders/raytracing/include/rt_fire.glsl",
@@ -1041,7 +1041,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "477dd6048b30cc5e138fdedd3c8b70d26eef2f68bc9fbe9ec1712d7ed010acd4"
+          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_transport.glsl",
@@ -1064,14 +1064,14 @@
           "sha256": "8d043fae9db9c3efb31071045bfc5b2922cc0ae929e748416e164988c01b4649"
         }
       ],
-      "includeSha256": "e9ff0acefd09726ec50e7728dfaba33e599eebc6a078da264ccdc6a00fe6a1d4",
-      "spirvSha256": "b7ef63c8982d89cae245a14342a2f886761ba92d61c54d1ab2b5c4eef0bf6af7",
-      "bytes": 535908,
-      "words": 133977,
-      "instructions": 29569,
-      "branchOperations": 4055,
+      "includeSha256": "a10c0324338b5b7dda450fbbf0843b4b0f226fe29e9ba02c9fec6ad8d4e62496",
+      "spirvSha256": "ddc87d17b0e4f4d3a7ee3ed8fbfde1d702a6ce093bec8c7325f2bf043c999887",
+      "bytes": 524540,
+      "words": 131135,
+      "instructions": 28769,
+      "branchOperations": 3832,
       "loops": 72,
-      "selectionMerges": 1623,
+      "selectionMerges": 1538,
       "functions": 1,
       "functionCalls": 0,
       "rayQueryInitializations": 24,
