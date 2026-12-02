@@ -272,3 +272,78 @@ def verify_android_resident_roundtrip(west=False):
 verify_android_resident_roundtrip()
 verify_android_resident_roundtrip(west=True)
 print('Android resident round-trip verification accepted exact roles and rejected stale roster and faulty timing join.')
+
+
+def verify_bellwether_track_extents():
+    phases = ('warmup-outbound', 'gate', 'market', 'threshold', 'staffed-interior', 'complete')
+
+    def rows_for(extents, windows):
+        rows = []
+        for phase in phases:
+            count = 1 if phase in ('warmup-outbound', 'complete') else 61
+            for frame in range(count):
+                serial = len(rows) + 1
+                row = dict(phase=phase, submission_serial=serial, tick=serial,
+                    gpu_ns=40_000_000, scene_epoch='4', generation='3', backend='RayTracingPipeline',
+                    internal_width=extents[0], internal_height=extents[1],
+                    output_width=extents[2], output_height=extents[3], shader_sha256='a' * 64)
+                if windows:
+                    row.update(gpu_status='valid', cpu_eligible='1', wholeFrameCycleCpuMs_ns='41000000')
+                else:
+                    row.update(completion_serial=serial, present_serial=serial, gpu_serial=serial,
+                        cpu_cycle_ns=41_000_000, present_return_ns=serial * 16_000_000)
+                rows.append(row)
+        return rows
+
+    with TemporaryDirectory() as root:
+        root_directory = pathlib.Path(root)
+
+        def analyze(rows, windows, name, declared_extents=None):
+            directory = root_directory / pathlib.Path(name).stem
+            directory.mkdir()
+            filename = 'completed-frames.csv' if windows else 'bellwether-track-v1.csv'
+            with (directory / filename).open('w', newline='') as output:
+                writer = csv.DictWriter(output, fieldnames=rows[0])
+                writer.writeheader()
+                writer.writerows(rows)
+            if windows:
+                internal = declared_extents[:2] if declared_extents else (
+                    int(rows[0]['internal_width']), int(rows[0]['internal_height']))
+                output = declared_extents[2:] if declared_extents else (
+                    int(rows[0]['output_width']), int(rows[0]['output_height']))
+                (directory / 'run.json').write_text(json.dumps({
+                    'complete': True,
+                    'internal': list(internal), 'output': list(output)}))
+            with redirect_stdout(StringIO()):
+                m.analyze_bellwether_track(directory, name)
+            return json.loads((directory / name).read_text())
+
+        android = analyze(rows_for((640, 360, 1280, 720), False), False, 'android.json')
+        assert android['platform'] == 'Android' and android['internal'] == [640, 360] and android['output'] == [1280, 720]
+        windows = analyze(rows_for((1920, 1080, 1920, 1080), True), True, 'windows.json')
+        assert windows['platform'] == 'Windows' and windows['internal'] == [1920, 1080] and windows['output'] == [1920, 1080]
+
+        def reject(rows, message, name='invalid.json', declared_extents=None):
+            try:
+                analyze(rows, True, name, declared_extents)
+            except ValueError as error:
+                assert message in str(error), error
+            else:
+                raise AssertionError(f'Invalid Windows track passed: {message}')
+
+        reject(rows_for((640, 360, 1280, 720), True), 'positive equal native')
+        reject(rows_for((1920, 1080, 1920, 1080), True), 'run.json dimensions differ', 'declared-mismatch.json',
+               declared_extents=(1280, 720, 1280, 720))
+        changed = rows_for((1920, 1080, 1920, 1080), True)
+        changed[2]['output_width'] = 1280
+        reject(changed, 'changed graphics extent', 'frame-drift.json')
+        try:
+            analyze(rows_for((800, 450, 1600, 900), False), False, 'android-rescaled.json')
+        except ValueError as error:
+            assert 'Android track requires the fixed' in str(error), error
+        else:
+            raise AssertionError('A rescaled Android track passed')
+
+
+verify_bellwether_track_extents()
+print('Bellwether track sizing accepted Android fixed output and Windows native extents; rejected Windows half-scale and drift.')

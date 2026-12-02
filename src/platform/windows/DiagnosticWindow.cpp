@@ -10890,7 +10890,6 @@ int RunDiagnosticSwapchainWindow(HWND hWnd,
         context.graphicsPreviewDelta = 0.0;
         if (ParseCaptureLaunchOptions().measureBellwetherTrack)
         {
-            context.renderScale = horde::gameplay::validation::kBellwetherBenchmarkRenderPercent / 100.0f;
             context.waterQuality = horde::vulkan::raytracing::WaterQuality::Mobile;
             context.fireDetail = horde::graphics::FireDetail::Low;
             context.shadowQuality = horde::graphics::ShadowQuality::Current;
@@ -14323,15 +14322,13 @@ int CreateAndShowWindow(const std::string& diagnosticText,
                         const horde::vulkan::raytracing::RtWorkloadPreset nativeMotionRtWorkloadPreset,
                         const std::optional<horde::graphics::DustQuality> captureDustQuality)
 {
-    // Keep the ordinary client size for package stress measurements. Existing
-    // authored captures continue to use their fixed comparison surface.
+    // Package stress measurements and the Windows benchmark use the ordinary client size.
+    // Authored comparison captures use their fixed surface.
+    const auto captureLaunch = ParseCaptureLaunchOptions();
     const bool fixedCaptureExtent=captureDirectory!=nullptr &&
-        !ParseCaptureLaunchOptions().measureBellwetherFromPackage;
-    const bool bellwetherTrack = ParseCaptureLaunchOptions().measureBellwetherTrack;
-    const auto captureWidth = bellwetherTrack ? horde::gameplay::validation::kBellwetherBenchmarkOutputWidth
-        : (portraitCapture ? kCaptureHeight : kCaptureWidth);
-    const auto captureHeight = bellwetherTrack ? horde::gameplay::validation::kBellwetherBenchmarkOutputHeight
-        : (portraitCapture ? kCaptureWidth : kCaptureHeight);
+        !captureLaunch.measureBellwetherFromPackage && !captureLaunch.measureBellwetherTrack;
+    const auto captureWidth = portraitCapture ? kCaptureHeight : kCaptureWidth;
+    const auto captureHeight = portraitCapture ? kCaptureWidth : kCaptureHeight;
     const HINSTANCE instance = GetModuleHandleA(nullptr);
     INITCOMMONCONTROLSEX commonControls{sizeof(INITCOMMONCONTROLSEX), ICC_BAR_CLASSES};
     InitCommonControlsEx(&commonControls);

@@ -179,7 +179,7 @@ if(Test-Path -LiteralPath $cachePath) {
 $scope=if($fromPackage){'Extracted private Debug playtest; hidden Bellwether round trip at ordinary Windows client size'}
 elseif($BellwetherWest){'Debug configuration; hidden Bellwether west round trip; native timing and resource evidence'}
 elseif($residentRoundTrip){'Debug configuration; hidden Bellwether resident round trip; native timing and resource evidence'}
-elseif($BellwetherTrack){'Private Bellwether 640x360 RT dispatch into 1280x720 Windows capture; completed CPU/GPU timings'}
+elseif($BellwetherTrack){'Private Bellwether Windows capture at native client resolution; completed CPU/GPU timings'}
 elseif($doorway){'Debug CPU; hidden Bellwether doorway route with resident fixture; GPU and resource evidence only'}else{
  $Configuration+' CPU with Shipping High shaders; uncovered visible wall-clock scripted out/back and tomb backtrack after staged Keeper death; automatic static-detail lifetime; not owner/phone acceptance'
 }

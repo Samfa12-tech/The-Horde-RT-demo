@@ -739,10 +739,23 @@ def analyze_bellwether_track(name, analysis_name):
     groups = {phase: list(group) for phase, group in itertools.groupby(rows, key=lambda row: row['phase'])}
     if tuple(phase for phase, _ in itertools.groupby(rows, key=lambda row: row['phase'])) != phases:
         raise ValueError('Incomplete or reordered Bellwether track phases')
-    if windows and not json.loads((root / 'run.json').read_text())['complete']:
-        raise ValueError('Windows route owner did not prove completion')
+    run = None
+    if windows:
+        run = json.loads((root / 'run.json').read_text())
+        if run.get('complete') is not True:
+            raise ValueError('Windows route owner did not prove completion')
     previous_serial = previous_tick = None
     identity = None
+    width, height, output_width, output_height = tuple(int(rows[0][key]) for key in (
+        'internal_width', 'internal_height', 'output_width', 'output_height'))
+    if windows:
+        if (run.get('internal') != [width, height] or
+                run.get('output') != [output_width, output_height]):
+            raise ValueError('Windows run.json dimensions differ from observed frame extents')
+        if min(width, height, output_width, output_height) <= 0 or (width, height) != (output_width, output_height):
+            raise ValueError('Windows track requires positive equal native internal/output extents')
+    elif (width, height, output_width, output_height) != (640, 360, 1280, 720):
+        raise ValueError('Android track requires the fixed 640x360 internal and 1280x720 output extent')
     for row in rows:
         serial, tick = int(row['submission_serial']), int(row['tick'])
         if previous_serial is not None and (serial != previous_serial + 1 or tick < previous_tick or tick - previous_tick > 4):
@@ -756,13 +769,14 @@ def analyze_bellwether_track(name, analysis_name):
             'internal_width', 'internal_height', 'output_width', 'output_height'))
         if current[2] not in ('RayTracingPipeline', 'RayQueryCompute', 'raytracing-pipeline', 'rayquery-compute'):
             raise ValueError(f'Frame {serial} has an unsupported RT backend')
-        if tuple(map(int, current[3:])) != (640, 360, 1280, 720) or (identity and current != identity):
+        if identity and current != identity:
             raise ValueError(f'Frame {serial} changed graphics extent or frame owner')
         if not re.fullmatch(r'[0-9a-f]{64}', row['shader_sha256']):
             raise ValueError(f'Frame {serial} has an invalid shader identity')
         identity = current
     result = dict(track='bellwether-track-v1', complete=True, classification='private',
-        backend=identity[2], internal=[640, 360], output=[1280, 720],
+        platform='Windows' if windows else 'Android', backend=identity[2],
+        internal=[width, height], output=[output_width, output_height],
         measuredShaderSha256s=sorted({row['shader_sha256'] for name in phases[1:-1] for row in groups[name]}),
         warmupSamples=len(groups['warmup-outbound']), sections={})
     cycle = 'wholeFrameCycleCpuMs_ns' if windows else 'cpu_cycle_ns'

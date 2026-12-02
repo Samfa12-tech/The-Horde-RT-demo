@@ -50,11 +50,10 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
         return false;
     }
     if (benchmarkTrack && (!baseline.dimensions ||
-        baseline.dimensions->outputWidth != kBellwetherBenchmarkOutputWidth ||
-        baseline.dimensions->outputHeight != kBellwetherBenchmarkOutputHeight ||
-        baseline.dimensions->internalWidth != kBellwetherBenchmarkOutputWidth / 2 ||
-        baseline.dimensions->internalHeight != kBellwetherBenchmarkOutputHeight / 2)) {
-        error="Bellwether benchmark requires actual 640x360 RT dispatch and 1280x720 output.";return false;
+        baseline.dimensions->outputWidth == 0 || baseline.dimensions->outputHeight == 0 ||
+        baseline.dimensions->internalWidth != baseline.dimensions->outputWidth ||
+        baseline.dimensions->internalHeight != baseline.dimensions->outputHeight)) {
+        error="Windows Bellwether benchmark requires native RT dispatch at the client output resolution.";return false;
     }
     ChapterRoundTripProbe probe;
     BellwetherDoorwayProbe bellwether;
@@ -417,7 +416,9 @@ bool RunChapterShippingRouteMeasurement(VulkanSurfaceContext& context,
     summary<<"{\"schema\":"<<(doorway?5:4)<<",\"scope\":\""<<build;
     if(benchmarkTrack)summary<<" with "<<RtInstrumentationModeName(instrumentation)
         <<" High shaders; private Bellwether gate, market, threshold and staffed interior\","
-        <<"\"track\":\"bellwether-track-v1\",\"internal\":[640,360],\"output\":[1280,720],";
+        <<"\"track\":\"bellwether-track-v1\",\"internal\":["<<baseline.dimensions->internalWidth
+        <<','<<baseline.dimensions->internalHeight<<"],\"output\":["<<baseline.dimensions->outputWidth
+        <<','<<baseline.dimensions->outputHeight<<"],";
     else if(doorway)summary<<" with "<<RtInstrumentationModeName(instrumentation)
         <<(residentRoundTrip ? " High shaders; hidden Bellwether resident round trip; GPU and resource evidence only\"," :
             " High shaders; hidden Bellwether doorway route with keeper fixture; GPU and resource evidence only\",")

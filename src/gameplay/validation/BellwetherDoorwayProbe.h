@@ -19,7 +19,6 @@ inline constexpr std::size_t kBellwetherBenchmarkThresholdStation = traversal::k
 inline constexpr std::size_t kBellwetherBenchmarkInteriorStation = traversal::kBellwetherSouthDoorStation + 1;
 inline constexpr unsigned kBellwetherBenchmarkOutputWidth = 1280u;
 inline constexpr unsigned kBellwetherBenchmarkOutputHeight = 720u;
-inline constexpr unsigned kBellwetherBenchmarkRenderPercent = 50u;
 
 constexpr bool IsBellwetherResidentRoundTrip(BellwetherMeasurementRoute route) {
     return route == BellwetherMeasurementRoute::EastRoundTrip || route == BellwetherMeasurementRoute::WestRoundTrip;

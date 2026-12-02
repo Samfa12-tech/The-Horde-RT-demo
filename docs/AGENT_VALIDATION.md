@@ -292,8 +292,10 @@ to the gate during warm-up, then measures the gate approach, market, tavern
 threshold and staffed interior in order. The final short hearth hold remains
 part of the interior section.
 
-The private track requests 640×360 dispatch and 1280×720 output, with Mobile
-water, Low fire, Current shadows, Glass On, Mist Off, and particles Off.
+Android requests 640×360 dispatch and 1280×720 output. Windows renders at
+100% of the ordinary game window's client resolution and records the actual
+dispatch and output dimensions. Compare Windows timings at matching dimensions.
+Both tracks use Mobile water, Low fire, Current shadows, Glass On, Mist Off, and particles Off.
 Platform shader optics, instrumentation, and backend remain explicit in the
 evidence. Keep those fixed within a comparison. These commands use the chapter
 measurement owners and private reports. Opening benchmark rules and public
