@@ -1,0 +1,163 @@
+{
+  "device": {
+    "model": "Samsung Galaxy S26 Ultra SM-S948B",
+    "productDevice": "m3q",
+    "android": "17 / API 37",
+    "gpu": "Adreno (TM) 840",
+    "driverVersion": "raw 2150932499 (vendor-specific)",
+    "driverInfo": "Driver Build: 089d643e2a, Icecd8f0534, 1782882597\nDate: 07/01/26\nCompiler Version: E031.50.19.27\nDriver Branch: \n"
+  },
+  "package": {
+    "id": "com.samfa12.hordelanternrt.debug.bellwether.playtest",
+    "baseApkSha256": "d6c301bd34aadd2d793dd61d3951887ae2bbb0dd14c4809243bc7b996242ad0a",
+    "testNamespace": "equipment-ab-20261202-a",
+    "copiedSlotSha256BeforeAndAfter": "f582f6bb9f43923857061b396ad65686b9dcfabd4e7579e058f838275ceb8c69",
+    "defaultCampaignV1ListingUnchanged": true
+  },
+  "fixedStation": {
+    "checkpointId": 350,
+    "checkpoint": "bellwether-square-frontage",
+    "launchExtras": {
+      "campaign_test_namespace": "equipment-ab-20261202-a",
+      "horde.debug.checkpoint": "bellwether-square-frontage",
+      "horde.debug.overlay": false
+    },
+    "playerCameraStationXZ": [
+      82.3,
+      131.7
+    ],
+    "supportWorldY": -11.8317,
+    "yawRadians": -0.35,
+    "pitchRadians": 0.02,
+    "groundedHeightSource": "terrain-supported; supportWorldY read from actual combat-contact telemetry",
+    "diagnosticsOverlay": "off"
+  },
+  "renderSettings": {
+    "backend": "RayTracingPipeline",
+    "rtPresented": true,
+    "pipeline": "shipping_mobile_opaque_fast",
+    "pipelineSha256": "7a589e7205accd97d215eae313a4e55efed1b05a2f5d51f68a0097a5063af8ab",
+    "dielectricQuality": "mobile",
+    "waterQuality": "mobile",
+    "internalExtent": [
+      475,
+      980
+    ],
+    "outputExtent": [
+      1440,
+      2971
+    ],
+    "cameraAspect": 0.484693885,
+    "dynamicResolutionEnabled": false,
+    "shadowQuality": {
+      "mode": "current",
+      "localPrimarySamples": 1,
+      "skyPrimarySamples": 1,
+      "reserved": 0
+    },
+    "fireQuality": {
+      "quality": "Mobile",
+      "volumeSteps": 4,
+      "reflectionSamples": 1,
+      "reflectedVolumeSteps": 4
+    },
+    "fireEmitterCount": 4,
+    "fireEmitterStableIds": [
+      1110454608,
+      1112361804,
+      1112756556,
+      1279348308
+    ]
+  },
+  "heldLight": {
+    "state": "RewardLantern / Low",
+    "telemetry": "HORDE_CONTEXTUAL_STATE light=2 pose=2",
+    "unchangedAcrossA1_B_A2": true,
+    "ordinaryOffOrStowControl": "none; UI exposes Raise/Lower only; no off state in HeldLightKind"
+  },
+  "weaponStateEvidence": {
+    "A1": "normal SWING tap; playerAction=1, visible blade in screenshot",
+    "B": "fresh reload of the same square-frontage checkpoint whose authored campaign boundary has swordStowed=true; no blade in screenshot",
+    "A2": "same normal SWING tap; playerAction=1 and visible blade in screenshot",
+    "holdAttempt": "two ordinary holds (2 s and 10 s) emitted only swing sequences 220 and 221; no verified sheath event, so they are excluded from B"
+  },
+  "states": {
+    "A1_drawn": {
+      "recordSerial": 1830,
+      "sampleCount": 1829,
+      "reported120WindowFps": 3.310253,
+      "reported120WindowFrameMs": 302.091736,
+      "gpuRollingAverageMs": 273.472839,
+      "gpuLatestMs": 283.278107,
+      "individualFrameGpuMs": 283.278118,
+      "wholeFrameCycleCpuMs": 309.090781,
+      "frameFenceWaitCpuMs": 291.136823,
+      "skinCpuMs": 11.027708,
+      "playerSkinCpuMs": 6.663229,
+      "characterSkinCpuMs": 4.364479,
+      "viewmodelVerticesCpuMs": 1.63526,
+      "dynamicUploadCpuMs": 0.46578,
+      "blasRefitRecordCpuMs": 0.040989,
+      "tlasUpdateRecordCpuMs": 0.011197,
+      "playerSkinUpdateCount": 1351,
+      "blasCount": 37,
+      "tlasInstances": 45,
+      "skinTempLines": [
+        "Temperature{mValue=42.0, mType=3, mName=SKIN, mStatus=2}",
+        "Temperature{mValue=44.4, mType=3, mName=SKIN, mStatus=2}"
+      ]
+    },
+    "B_known_stowed": {
+      "recordSerial": 750,
+      "sampleCount": 749,
+      "reported120WindowFps": 3.383789,
+      "reported120WindowFrameMs": 295.526672,
+      "gpuRollingAverageMs": 292.02951,
+      "gpuLatestMs": 284.994202,
+      "individualFrameGpuMs": 284.994212,
+      "wholeFrameCycleCpuMs": 297.680572,
+      "frameFenceWaitCpuMs": 280.007917,
+      "skinCpuMs": 10.322134,
+      "playerSkinCpuMs": 5.587655,
+      "characterSkinCpuMs": 4.734479,
+      "viewmodelVerticesCpuMs": 1.073125,
+      "dynamicUploadCpuMs": 0.737657,
+      "blasRefitRecordCpuMs": 0.035937,
+      "tlasUpdateRecordCpuMs": 0.009427,
+      "playerSkinUpdateCount": 271,
+      "blasCount": 37,
+      "tlasInstances": 45,
+      "skinTempLines": [
+        "\tTemperature{mValue=45.0, mType=3, mName=SKIN, mStatus=3}",
+        "\tTemperature{mValue=44.4, mType=3, mName=SKIN, mStatus=3}"
+      ]
+    },
+    "A2_drawn": {
+      "recordSerial": 1350,
+      "sampleCount": 1349,
+      "reported120WindowFps": 3.209596,
+      "reported120WindowFrameMs": 311.565674,
+      "gpuRollingAverageMs": 288.664307,
+      "gpuLatestMs": 295.585449,
+      "individualFrameGpuMs": 295.585462,
+      "wholeFrameCycleCpuMs": 310.972708,
+      "frameFenceWaitCpuMs": 294.103073,
+      "skinCpuMs": 10.16302,
+      "playerSkinCpuMs": 5.673802,
+      "characterSkinCpuMs": 4.489218,
+      "viewmodelVerticesCpuMs": 0.915625,
+      "dynamicUploadCpuMs": 0.483384,
+      "blasRefitRecordCpuMs": 0.034687,
+      "tlasUpdateRecordCpuMs": 0.008177,
+      "playerSkinUpdateCount": 871,
+      "blasCount": 37,
+      "tlasInstances": 45,
+      "skinTempLines": [
+        "\tTemperature{mValue=45.0, mType=3, mName=SKIN, mStatus=3}",
+        "\tTemperature{mValue=44.4, mType=3, mName=SKIN, mStatus=3}"
+      ]
+    }
+  },
+  "measurement": "One completed 120-frame report per stable state, in drawn, stowed, drawn order at the same outdoor checkpoint. The stowed state came from a fresh load of that checkpoint. Rolling GPU times also include earlier frames; they are not independent interval-only means.",
+  "interpretation": "The stowed FPS was slightly above both drawn windows. This single warm-device sequence cannot distinguish a small posture effect from run-to-run or thermal changes. The active acceleration-structure counts were equal. The lantern remained low and lit; no off comparison was possible."
+}

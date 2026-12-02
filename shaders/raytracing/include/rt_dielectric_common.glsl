@@ -324,18 +324,6 @@ vec3 shadeThinWater(HitInfo h, vec3 rayDirection)
     return mix(surfaceRadiance, scatteringRadiance, entrainedAir);
 }
 
-// One stable cosine-weighted direction per receiver. World-space phase keeps
-// the lighting on the surface as the camera moves. The continuous triangle
-// wave distributes squared radius uniformly on the sampling disk.
-vec3 diffuseHemisphere(HitInfo h)
-{
-    vec3 n=h.geometricNormal;
-    vec3 t=normalize(cross(abs(n.y)<0.95 ? vec3(0,1,0) : vec3(1,0,0),n));
-    float phi=dot(h.position,vec3(2.71,1.13,1.73));
-    float radial=0.08+0.84*abs(2.0*fract(dot(h.position,vec3(0.31,0.23,0.37)))-1.0);
-    return sqrt(1.0-radial)*n + sqrt(radial)*(cos(phi)*t+sin(phi)*cross(n,t));
-}
-
 vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
 {
     bool leanWorkload = controls.workloadPreset < 0.5;
@@ -358,10 +346,14 @@ vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
     bool diffuseTransport = rtHeldLight.value.playerTransform.w > 0.5;
     if (!leanWorkload && (wantsPlayerReflection || ambientVisibility || diffuseTransport))
     {
-        vec3 bounceDirection = wantsPlayerReflection ? reflect(rayDirection, h.normal) : diffuseHemisphere(h);
+        // The sky is a broad source. Probe nearby surfaces towards the
+        // ground-facing half of the diffuse lobe to collect local colour bleed.
+        // Coplanar receivers share their basis as the camera and player move.
+        vec3 bounceDirection = wantsPlayerReflection ? reflect(rayDirection, h.normal) :
+            normalize(h.geometricNormal - vec3(0.0,0.55,0.0));
         uint bounceMask = wantsPlayerReflection ? 0x37u : 0x23u;
         HitInfo bounceHit = traceScene(offsetRayOrigin(h, bounceDirection), bounceDirection,
-                                       wantsPlayerReflection ? 12.0 : 96.0, bounceMask, 0.002, false, false);
+                                       wantsPlayerReflection ? 12.0 : 4.0, bounceMask, 0.002, false, false);
         if (wantsPlayerReflection)
             bounce = bounceSample(bounceHit, bounceDirection, true);
         else
@@ -372,8 +364,22 @@ vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
                 color -= h.base*h.occlusion*vec3(0.025,0.028,0.032)*(1.0-smoothstep(0.03,1.25,bounceHit.t));
             if (diffuseTransport)
             {
-                vec3 incident = bounceHit.hit ? shadeOpaqueSecondary(bounceHit,bounceDirection) :
-                                               environmentRadiance(bounceDirection,false);
+                // For a uniform upper sky this is its cosine-weighted share of
+                // the receiver hemisphere. Use the RT-tested sky visibility
+                // from direct lighting; roofs and enclosed rooms still occlude it.
+                float skyFraction=0.5+0.5*h.geometricNormal.y;
+                vec3 skySample=normalize(vec3(h.geometricNormal.x,1.0,h.geometricNormal.z));
+                vec3 incident=environmentRadiance(skySample,false)*skyVisibility*skyFraction;
+                if (bounceHit.hit)
+                {
+                    // A finite patch subtends progressively less solid angle.
+                    // One remote triangle cannot stand in for an entire hemisphere.
+                    // Fade to zero at the query boundary to keep the cutoff continuous.
+                    float distanceSquared=bounceHit.t*bounceHit.t;
+                    float patchWeight=0.64/(0.64+distanceSquared) *
+                        (1.0-smoothstep(2.0,4.0,bounceHit.t));
+                    incident=mix(incident,shadeOpaqueSecondary(bounceHit,bounceDirection),patchWeight);
+                }
                 color += h.base*(1.0-h.metallic)*h.occlusion*incident;
             }
         }

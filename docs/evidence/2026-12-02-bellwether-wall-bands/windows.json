@@ -1,0 +1,329 @@
+{
+  "hypothesis": "The world-position phase in the one-ray diffuse estimator sweeps its direction along diagonal lines of constant phase on flat surfaces.",
+  "repair": "Resolve broad sky radiance from sky visibility. Use the existing secondary hardware ray to collect bounded local colour transfer, reducing a sampled patch by distance and fading at four metres. Glossy reflection retains its separate direction and range.",
+  "rejected": "A position-independent normal ray removed the repetition but projected distinct foliage shapes onto the plaster. Its full-distance hit/miss result was rejected.",
+  "evidenceClass": "Matching private Windows RTX 5050 Laptop GPU views, driver 621.47. See the corresponding handset receipt for Android.",
+  "method": "median luma across diagonal-aligned scanlines, then linear detrend and RMS in 9-42 pixel period band. Differences in each same-build GI-on minus GI-off isolate bounce contribution.",
+  "timingScope": "12 fixed view settling frames, GPU command means and final completed-frame timestamps. Exploratory shader workload samples on one warmed device, independent of normal gameplay FPS.",
+  "views": {
+    "market-customer": {
+      "region": {
+        "crop": [
+          786,
+          184,
+          945,
+          286
+        ],
+        "sample": [
+          858,
+          219,
+          914,
+          275
+        ],
+        "slope": -0.27
+      },
+      "metrics": {
+        "original": {
+          "meanGIContributionLuma255": 16.97384349489796,
+          "positiveFraction": 0.8801020408163265,
+          "broadBandProfileRmsLuma255": 3.3833238877960685,
+          "p05P50P95GiLuma255": [
+            0.0,
+            14.947299999999998,
+            35.21880000000001
+          ],
+          "edgeFractionAbove24Luma": 0.048051948051948054
+        },
+        "repaired": {
+          "meanGIContributionLuma255": 12.615627678571428,
+          "positiveFraction": 1.0,
+          "broadBandProfileRmsLuma255": 0.07652665699519269,
+          "p05P50P95GiLuma255": [
+            8.434400000000002,
+            12.506600000000006,
+            16.933099999999996
+          ],
+          "edgeFractionAbove24Luma": 0.0
+        }
+      },
+      "wholeFrameGi": {
+        "positiveFraction": 0.5132638888888889,
+        "meanLumaDelta255": 5.157535572145061,
+        "surfaceP95Delta255": 17.297999999999995
+      },
+      "images": {
+        "original": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 3.141593,
+            "pitch": -0.03
+          },
+          "simulationTick": 5469,
+          "shaderSha256": "10f1dab186de2eb14d1fb52bcece5c1dd166b8d48d7086f38d4a654de7876a00",
+          "backend": "RayTracingPipeline",
+          "rasterOutputExtent": [
+            960,
+            540
+          ],
+          "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+          "binarySha256": "5421b3662a9abb4794011553443105e0acbc90bdcf3fc0f74fb003db0b752110",
+          "pngSha256": "57b7e9775a6a77cb64505e1907290da0e54e74c3b738cd1ee12c5bc813c07a57",
+          "ioFrameSamples": 12,
+          "gpuRtCommandAverageMs": 5.560845
+        },
+        "original-no-gi": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 3.141593,
+            "pitch": -0.03
+          },
+          "simulationTick": 5469,
+          "shaderSha256": "10f1dab186de2eb14d1fb52bcece5c1dd166b8d48d7086f38d4a654de7876a00",
+          "backend": "RayTracingPipeline",
+          "rasterOutputExtent": [
+            960,
+            540
+          ],
+          "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+          "binarySha256": "5421b3662a9abb4794011553443105e0acbc90bdcf3fc0f74fb003db0b752110",
+          "pngSha256": "2a689e98381892a45e3456767e71f8f744a7ef51330a1884ce5d9179fa71283b",
+          "ioFrameSamples": 12,
+          "gpuRtCommandAverageMs": 12.742715
+        },
+        "repaired": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 3.141593,
+            "pitch": -0.03
+          },
+          "simulationTick": 5469,
+          "shaderSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+          "backend": "RayTracingPipeline",
+          "rasterOutputExtent": [
+            960,
+            540
+          ],
+          "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+          "binarySha256": "3d1c1294daaa7354b3bb7cc116fe7934421022628101be2e0a43955fa5663fb3",
+          "pngSha256": "5147c5ecf654f8eb26a6c11e9ac3a1b95e4dc8f440490d8f32f200617925dd8b",
+          "ioFrameSamples": 12,
+          "gpuRtCommandAverageMs": 6.849024
+        },
+        "repaired-no-gi": {
+          "camera": {
+            "x": 73.497833,
+            "z": 131.499954,
+            "yaw": 3.141593,
+            "pitch": -0.03
+          },
+          "simulationTick": 5469,
+          "shaderSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+          "backend": "RayTracingPipeline",
+          "rasterOutputExtent": [
+            960,
+            540
+          ],
+          "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+          "binarySha256": "3d1c1294daaa7354b3bb7cc116fe7934421022628101be2e0a43955fa5663fb3",
+          "pngSha256": "2facc40f95bff91d70c51edb3d2bb44ca9d92f1e5ccc16bd436fcd7f7c2f7ce0",
+          "ioFrameSamples": 12,
+          "gpuRtCommandAverageMs": 6.207955
+        }
+      }
+    },
+    "square-frontage": {
+      "region": {
+        "crop": [
+          515,
+          0,
+          930,
+          258
+        ],
+        "sample": [
+          834,
+          167,
+          901,
+          233
+        ],
+        "slope": -0.36
+      },
+      "metrics": {
+        "original": {
+          "meanGIContributionLuma255": 11.995315694255991,
+          "positiveFraction": 0.4601990049751244,
+          "broadBandProfileRmsLuma255": 0.6013430189448113,
+          "p05P50P95GiLuma255": [
+            0.0,
+            0.7151999999999998,
+            54.530899999999974
+          ],
+          "edgeFractionAbove24Luma": 0.07644628099173553
+        },
+        "repaired": {
+          "meanGIContributionLuma255": 0.0,
+          "positiveFraction": 0.0,
+          "broadBandProfileRmsLuma255": 0.0,
+          "p05P50P95GiLuma255": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "edgeFractionAbove24Luma": 0.0
+        }
+      },
+      "wholeFrameGi": {
+        "positiveFraction": 0.39982060185185186,
+        "meanLumaDelta255": 4.556029570601851,
+        "surfaceP95Delta255": 18.455600000000004
+      },
+      "images": {
+        "original": {
+          "camera": {
+            "x": 82.306534,
+            "z": 131.699905,
+            "yaw": -0.35,
+            "pitch": 0.02
+          },
+          "simulationTick": 5295,
+          "shaderSha256": "10f1dab186de2eb14d1fb52bcece5c1dd166b8d48d7086f38d4a654de7876a00",
+          "backend": "RayTracingPipeline",
+          "rasterOutputExtent": [
+            960,
+            540
+          ],
+          "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+          "binarySha256": "5421b3662a9abb4794011553443105e0acbc90bdcf3fc0f74fb003db0b752110",
+          "pngSha256": "9cdadb22942f6d3992855878f01c6e10a7350918a14c98e1a42484cbeefec951",
+          "ioFrameSamples": 12,
+          "gpuRtCommandAverageMs": 8.957507
+        },
+        "original-no-gi": {
+          "camera": {
+            "x": 82.306534,
+            "z": 131.699905,
+            "yaw": -0.35,
+            "pitch": 0.02
+          },
+          "simulationTick": 5295,
+          "shaderSha256": "10f1dab186de2eb14d1fb52bcece5c1dd166b8d48d7086f38d4a654de7876a00",
+          "backend": "RayTracingPipeline",
+          "rasterOutputExtent": [
+            960,
+            540
+          ],
+          "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+          "binarySha256": "5421b3662a9abb4794011553443105e0acbc90bdcf3fc0f74fb003db0b752110",
+          "pngSha256": "13ad33c722653fe7c16a4e55df6575536446d92e43affe48f8ec172053e9842f",
+          "ioFrameSamples": 12,
+          "gpuRtCommandAverageMs": 7.875411
+        },
+        "repaired": {
+          "camera": {
+            "x": 82.306534,
+            "z": 131.699905,
+            "yaw": -0.35,
+            "pitch": 0.02
+          },
+          "simulationTick": 5295,
+          "shaderSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+          "backend": "RayTracingPipeline",
+          "rasterOutputExtent": [
+            960,
+            540
+          ],
+          "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+          "binarySha256": "3d1c1294daaa7354b3bb7cc116fe7934421022628101be2e0a43955fa5663fb3",
+          "pngSha256": "b5b1f42eb55356c98ea10c87912d3d1c0fcf7d0283ead65700c3e673ea248c48",
+          "ioFrameSamples": 12,
+          "gpuRtCommandAverageMs": 8.63756
+        },
+        "repaired-no-gi": {
+          "camera": {
+            "x": 82.306534,
+            "z": 131.699905,
+            "yaw": -0.35,
+            "pitch": 0.02
+          },
+          "simulationTick": 5295,
+          "shaderSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+          "backend": "RayTracingPipeline",
+          "rasterOutputExtent": [
+            960,
+            540
+          ],
+          "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+          "binarySha256": "3d1c1294daaa7354b3bb7cc116fe7934421022628101be2e0a43955fa5663fb3",
+          "pngSha256": "0ad96eafb9d8780789a5ffb91832589e16626479c170b244f7986adefc44ae48",
+          "ioFrameSamples": 12,
+          "gpuRtCommandAverageMs": 7.399448
+        }
+      }
+    }
+  },
+  "querySquare": {
+    "region": {
+      "crop": [
+        515,
+        0,
+        930,
+        258
+      ],
+      "sample": [
+        834,
+        167,
+        901,
+        233
+      ],
+      "slope": -0.36
+    },
+    "standaloneImageBroadBandProfileRmsLuma255": {
+      "original": 0.5604297581769594,
+      "repaired": 0.2062970493458274
+    },
+    "images": {
+      "original": {
+        "camera": {
+          "x": 82.306534,
+          "z": 131.699905,
+          "yaw": -0.35,
+          "pitch": 0.02
+        },
+        "simulationTick": 5295,
+        "shaderSha256": "6d86d60689ea8af8ffecdc6cf9d103506c681c4e8b415ece60c8f5de2ce145d6",
+        "backend": "RayQueryCompute",
+        "rasterOutputExtent": [
+          960,
+          540
+        ],
+        "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+        "binarySha256": "5421b3662a9abb4794011553443105e0acbc90bdcf3fc0f74fb003db0b752110",
+        "pngSha256": "6c1afe1e4d4fba2dfea34889327c8c646f373a77a9b905483eb92ac30b3cb0bc",
+        "ioFrameSamples": 12,
+        "gpuRtCommandAverageMs": 9.439842
+      },
+      "repaired": {
+        "camera": {
+          "x": 82.306534,
+          "z": 131.699905,
+          "yaw": -0.35,
+          "pitch": 0.02
+        },
+        "simulationTick": 5295,
+        "shaderSha256": "df4252fa398e2a646c214a066a5b68fd49cef7dbffb07d6b744cc7afbc5b17dc",
+        "backend": "RayQueryCompute",
+        "rasterOutputExtent": [
+          960,
+          540
+        ],
+        "assetRosterSha256": "8015784e5672550983129ef63e2206930d607db8225026caf43d8d74049bdbbf",
+        "binarySha256": "3d1c1294daaa7354b3bb7cc116fe7934421022628101be2e0a43955fa5663fb3",
+        "pngSha256": "8a19cbfc9bfb77fa1d5c142d6df381847f41c24aa9426dc5b19673084da80ce1",
+        "ioFrameSamples": 12,
+        "gpuRtCommandAverageMs": 10.014362
+      }
+    }
+  }
+}
