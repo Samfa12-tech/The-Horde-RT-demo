@@ -696,11 +696,11 @@ int main()
             "the keeper acknowledgment uses only the spoken hearth reply clock, retains foot contact, and holds on pause");
         const HeadNeckAttentionPose visitor{.31f,-.08f};
         const auto start = horde::scene::SampleTavernKeeperReply(0.f, visitor);
-        const auto beat = horde::scene::SampleTavernKeeperReply(.62f, visitor);
+        const auto beat = horde::scene::SampleTavernKeeperReply(.72f, visitor);
         const auto settled = horde::scene::SampleTavernKeeperReply(horde::scene::kTavernKeeperReplyMotionEnd, visitor);
         ok &= Require(start.attention == visitor && settled.attention == visitor &&
                 beat.attention.yaw == visitor.yaw && beat.attention.pitch > .12f &&
-                beat.rotations[2].nodeName == "RightForeArm" && beat.rotations[2].rotation[3] < .94f &&
+                beat.rotations[2].nodeName == "RightForeArm" && beat.rotations[2].rotation[3] < .7071f &&
                 std::ranges::all_of(settled.rotations, [](const auto& joint) {
                     return joint.rotation == std::array{0.f,0.f,0.f,1.f};
                 }), "the authored phrase lifts the forearm, owns the nod, and settles back to the existing attention");

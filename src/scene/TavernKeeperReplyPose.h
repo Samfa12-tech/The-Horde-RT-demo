@@ -29,12 +29,12 @@ struct TavernKeeperReplyKey {
 // remains the timing authority, while the chest, head and arm carry the beat.
 inline constexpr std::array kTavernKeeperReplyKeys{
     TavernKeeperReplyKey{0.f,  0.f, 0.f,  0.f,  0.f, 1.f},
-    TavernKeeperReplyKey{.18f, 1.f, 2.f,  3.f, 10.f, .70f},
-    TavernKeeperReplyKey{.62f, 5.f, 8.f, 14.f, 50.f, 0.f},
-    TavernKeeperReplyKey{1.35f, 4.f, 1.f, 12.f, 43.f, 0.f},
-    TavernKeeperReplyKey{2.48f, 2.f, 0.f,  7.f, 29.f, 0.f},
-    TavernKeeperReplyKey{2.92f, 3.f, 4.f, 11.f, 39.f, 0.f},
-    TavernKeeperReplyKey{3.42f, 2.f, 1.f,  7.f, 23.f, .30f},
+    TavernKeeperReplyKey{.18f, 1.f, 2.f,  6.f, 12.f, .70f},
+    TavernKeeperReplyKey{.72f, 5.f, 8.f, 37.f, 100.f, 0.f},
+    TavernKeeperReplyKey{1.55f, 4.f, 1.f, 35.f, 94.f, 0.f},
+    TavernKeeperReplyKey{2.48f, 2.f, 0.f, 21.f, 58.f, 0.f},
+    TavernKeeperReplyKey{2.92f, 3.f, 4.f, 25.f, 68.f, 0.f},
+    TavernKeeperReplyKey{3.42f, 2.f, 1.f, 16.f, 38.f, .30f},
     TavernKeeperReplyKey{kTavernKeeperReplyMotionEnd, 0.f, 0.f, 0.f, 0.f, 1.f},
 };
 
@@ -61,13 +61,13 @@ inline TavernKeeperReplyPose SampleTavernKeeperReply(float seconds,
         const float sine = std::sin(halfAngle);
         return SkinnedNodeRotation{node, {axis[0] * sine, axis[1] * sine, axis[2] * sine, std::cos(halfAngle)}};
     };
-    // Actor-space sagittal rotation expressed in each joint's local axes at
-    // Warden|idle. The spine and arms are the only additive body joints.
+    // Local Warden|idle joint axes. Her elbow opens to her right so the hand
+    // rises across her chest on "My grandfather" even when viewed head-on.
     const auto& nodes = kTavernKeeperReplyNodes;
     const float pitchWeight = sample(&TavernKeeperReplyKey::restingPitchWeight);
     return {{rotate(nodes[0], { .999970f, .005452f,-.005537f}, sample(&TavernKeeperReplyKey::leanDegrees)),
-             rotate(nodes[1], { .615450f, .315517f,-.722267f}, sample(&TavernKeeperReplyKey::upperArmDegrees)),
-             rotate(nodes[2], { .401459f, .175926f,-.898822f}, sample(&TavernKeeperReplyKey::forearmDegrees))},
+             rotate(nodes[1], { .007544f, .000002f,-.999972f}, sample(&TavernKeeperReplyKey::upperArmDegrees)),
+             rotate(nodes[2], { .733133f,-.000002f,-.680085f}, sample(&TavernKeeperReplyKey::forearmDegrees))},
             {restingAttention.yaw,
              restingAttention.pitch * pitchWeight +
                 sample(&TavernKeeperReplyKey::nodDegrees) * std::numbers::pi_v<float> / 180.f}};
