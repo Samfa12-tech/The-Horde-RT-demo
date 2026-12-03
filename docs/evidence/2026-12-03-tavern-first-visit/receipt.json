@@ -1,0 +1,1360 @@
+{
+  "gameplayCandidate": "970a0eee12771b8ac9a7ddfe11fc1317326f2064",
+  "baseline": "154571746155b5d4fab502fea167370bc69aec55",
+  "windows": {
+    "ordinaryControl": {
+      "townSha256": "64e2b88a620c8dc45443af8b9f0a4121ea4101a1f15b00b590d0d4ebbd4e2a8a",
+      "exeSha256": "4e691159e401495dfeb07a98f8bcdc2f94267e94b7837d18714a19e0b037a0c2",
+      "migratedInputSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+      "backend": "RayTracingPipeline",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "driver": "621.47",
+      "rtPresented": true,
+      "exitCode": 0,
+      "sourceUnchanged": true,
+      "ownerSlotsAndSettingsUnchanged": true,
+      "candidateSlotsUnchanged": true
+    },
+    "earnedHearthCheck": {
+      "saveSha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+      "startingTavernLines": 0,
+      "schema": 22,
+      "checkpoint": 4
+    },
+    "output": [
+      1232,
+      803
+    ],
+    "internalRenderScalePercent": 100,
+    "presentation": "RayTracingPipeline",
+    "sourceMaterials": 7,
+    "runtimePrimitives": 8,
+    "townTriangles": 59270,
+    "fullSceneMaterialRows": 59,
+    "capacity": 59,
+    "capturesRoot": "tavern-first-visit-polish",
+    "sourceVideo": [
+      "windows/repeat/baseline-wgc.mp4",
+      "windows/final-ordinary/final.mp4"
+    ],
+    "cueTimings": "dialogue-timing.csv",
+    "graphics": {
+      "pipeline": {
+        "executionBackend": "RayTracingPipeline",
+        "instrumentation": "shipping",
+        "dielectricQuality": "high",
+        "bundleKey": "shipping_high_pair",
+        "opaqueFast": {
+          "key": "shipping_high_opaque_fast",
+          "sha256": "82a10346c66c0565475c0df054ce1dfedd5697f5add58041989673f4f38d7a35"
+        },
+        "genericDielectric": {
+          "key": "shipping_high_generic_dielectric",
+          "sha256": "fbc8a46c38a88ddcd483a96e49944113ea62460b8c6f3fb861cffe6f504e209f"
+        },
+        "activeStrategy": "generic-dielectric",
+        "activeKey": "shipping_high_generic_dielectric",
+        "activeSha256": "fbc8a46c38a88ddcd483a96e49944113ea62460b8c6f3fb861cffe6f504e209f",
+        "waterQuality": "high"
+      },
+      "submittedDimensions": {
+        "internalExtent": [
+          1232,
+          803
+        ],
+        "outputExtent": [
+          1232,
+          803
+        ],
+        "cameraAspect": 1.53424656,
+        "presentationTransform": 0,
+        "dynamicResolutionEnabled": false,
+        "linearBlit": false,
+        "aspectPreserved": true
+      },
+      "shadowQuality": {
+        "mode": "higher",
+        "localPrimarySamples": 4,
+        "skyPrimarySamples": 2,
+        "reserved": 0
+      },
+      "fireQuality": {
+        "quality": "High",
+        "volumeSteps": 10,
+        "reflectionSamples": 2,
+        "reflectedVolumeSteps": 8
+      },
+      "actualUploadedDustQuality": 2,
+      "actualUploadedMistEnabled": true
+    },
+    "ordinaryFirstGestureCandidate": {
+      "townSha256": "c768c4e0137912fd6e6fa6598425eda817cd10f1c4dcd48f493400b95a197fe5",
+      "exeSha256": "457d82ede6f2d98a44132009bf8a7dc9979fef4034b141ee8251003d0b5c72b4",
+      "migratedInputSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+      "backend": "RayTracingPipeline",
+      "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+      "driver": "621.47",
+      "rtPresented": true,
+      "exitCode": 0,
+      "sourceUnchanged": true,
+      "ownerSlotsAndSettingsUnchanged": true,
+      "candidateSlotsUnchanged": true
+    },
+    "independentWalkFirstGestureCandidate": {
+      "type": "First-time visual agent in ordinary Windows play. Before launching, the agent had identified a likely ramp in two unlabelled market images. No operator directions during play. The optional in-world fingerpost and resident directions were available.",
+      "seed": {
+        "schema": 1,
+        "format": 1,
+        "contentRevision": 2,
+        "checkpoint": 3,
+        "zone": 3,
+        "sha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+        "record": "slot-1-auto.hrd"
+      },
+      "milestones": [
+        "Loaded lookout",
+        "Found market, initially stopped at fence",
+        "Read tankard fingerpost",
+        "Walked up ramp and through south door",
+        "Talked to Kit and heard three-line exchange",
+        "Asked keeper for directions",
+        "Received compass",
+        "Rested until health and flask refilled",
+        "Left the tavern for the market",
+        "Navigated back to and through the open south door",
+        "Pause, Load, slot 1 returned to Kit beside the hearth"
+      ],
+      "finalSlot": {
+        "sha256": "3fe3fe41afad89d60a5963e3cec2f9b1ada93da85ca1ffad7972ae528bf16226",
+        "schema": 22,
+        "contentRevision": 3,
+        "checkpoint": 4,
+        "zone": 1,
+        "position": [
+          84.5199966430664,
+          -8.709550857543945,
+          107.68000030517578
+        ],
+        "vitality": 3,
+        "flaskCharges": 2,
+        "hearthLines": 3,
+        "tavernLines": 3,
+        "archive": 0,
+        "shrineReveal": false,
+        "registerRecovered": false,
+        "registerInterpreted": false,
+        "coins": 0,
+        "registerReward": false,
+        "hinge": false,
+        "ward": false,
+        "millPrep": 0,
+        "shorePractice": false,
+        "silver": 0,
+        "ragDelivered": false,
+        "ankleAssessed": false,
+        "millTally": 0,
+        "compass": true,
+        "record": "slot-1-auto.hrd"
+      },
+      "gameExit": 0,
+      "preservation": {
+        "sourceUnchanged": true,
+        "ownerSlotsAndSettingsUnchanged": true,
+        "candidateSlotsUnchanged": true
+      }
+    },
+    "firstGestureFocusedHearthClips": [
+      {
+        "path": "windows/focused-baseline/hearth-live-aligned.mp4",
+        "sha256": "70969dd9ebe7a45a17b27516dd0ad946634ab0306f1d951d3e40940ba1c1d589",
+        "bytes": 2351123
+      },
+      {
+        "path": "windows/focused-candidate/hearth-live-aligned.mp4",
+        "sha256": "3c891d4ba36f85c7c3eabc9d9d00ceabf51c85a416369de54b5752834e07ea54",
+        "bytes": 2573409
+      }
+    ],
+    "firstGestureNativeSkinTest": {
+      "runsPerVariant": 5,
+      "samplesPerRun": 140,
+      "sameMovingGaze": true,
+      "baselineMedianUs": 690.6,
+      "greetingMedianUs": 690.1,
+      "baselineP95Us": 889.045,
+      "greetingP95Us": 1042.305,
+      "scope": "Cost of one changing pose. A stationary listener can reuse the previous pose between changes. This test excludes GPU structure refits."
+    },
+    "finalExeSha256": "9ff300e62d26c49bb1cf5ff23ddfe089bad07f67bdc30426e97b9de8f0efa13a",
+    "rigAtPeak": {
+      "timeSeconds": 0.72,
+      "units": "metres in admitted rig space, Warden|idle starting pose",
+      "rightWristIdle": [
+        -0.26044,
+        0.93173,
+        0.041
+      ],
+      "rightWristReply": [
+        -0.1253,
+        1.3028,
+        0.2178
+      ],
+      "footDisplacement": 0,
+      "reason": "The earlier peak mostly moved toward the camera. The adjusted elbow carries the hand across the front of the chest on the first phrase."
+    },
+    "firstGestureSubtitleHiddenRead": "The first visual reviewer could not distinguish talking from listening in either masked clip and reported no large or awkward joint motion. The reviewer used sampled frames and could not hear the soundtrack.",
+    "finalSubtitleHiddenRead": {
+      "method": "A reviewer saw an 18-second silent, subtitle-masked excerpt at normal framing, sampling first at two frames per second. They then examined enlarged crops.",
+      "keeperCueStartsInClipSeconds": 6.0,
+      "reviewerFirstInferredTurnSeconds": 6.5,
+      "reviewerInferredTurnThroughSeconds": 9.0,
+      "observation": "She faces the player and brings the near arm across her torso. Reviewer inferred a probable speaking turn. Mouth articulation remained unclear and an idle gesture remained a possible interpretation."
+    },
+    "firstControlledRouteTiming": {
+      "baseline": {
+        "firstCaptionPtsSeconds": 211.7,
+        "framesFile": "market-to-reply.mp4.source-frames.csv",
+        "timingUnit": "milliseconds",
+        "windowMethod": "Source WGC callback clock and the native public capability report write clock. PTS zero approximates first callback, before encoder startup. WGC measures acquisition on a busy capture thread. Native stage samples are sparse; frame intervals are not display refresh.",
+        "kitIntro": {
+          "wgcSourceFrameInterval": {
+            "n": 190,
+            "median": 18.182,
+            "p95": 36.364,
+            "maximum": 42.429
+          },
+          "rangeSeconds": [
+            207.7,
+            211.7
+          ],
+          "wgcCallbackInterval": {
+            "n": 190,
+            "median": 16.0,
+            "p95": 32.0,
+            "maximum": 47.0
+          },
+          "sourceTimestampsAvailable": true,
+          "native": {
+            "skinMs": {
+              "n": 2,
+              "median": 2.204,
+              "p95": 2.249,
+              "maximum": 2.254
+            },
+            "frameCycleMs": {
+              "n": 2,
+              "median": 11.442,
+              "p95": 12.23,
+              "maximum": 12.318
+            },
+            "gpuMs": {
+              "n": 2,
+              "median": 14.321,
+              "p95": 14.672,
+              "maximum": 14.711
+            },
+            "blasRecordMs": {
+              "n": 2,
+              "median": 0.064,
+              "p95": 0.067,
+              "maximum": 0.067
+            }
+          }
+        },
+        "keeperGesture": {
+          "wgcSourceFrameInterval": {
+            "n": 243,
+            "median": 18.182,
+            "p95": 23.637,
+            "maximum": 42.425
+          },
+          "rangeSeconds": [
+            211.7,
+            216.35
+          ],
+          "wgcCallbackInterval": {
+            "n": 243,
+            "median": 16.0,
+            "p95": 32.0,
+            "maximum": 47.0
+          },
+          "sourceTimestampsAvailable": true,
+          "native": {
+            "skinMs": {
+              "n": 2,
+              "median": 0.0,
+              "p95": 0.0,
+              "maximum": 0.0
+            },
+            "frameCycleMs": {
+              "n": 2,
+              "median": 8.209,
+              "p95": 9.047,
+              "maximum": 9.14
+            },
+            "gpuMs": {
+              "n": 2,
+              "median": 14.677,
+              "p95": 14.692,
+              "maximum": 14.694
+            },
+            "blasRecordMs": {
+              "n": 2,
+              "median": 0.042,
+              "p95": 0.044,
+              "maximum": 0.044
+            }
+          }
+        },
+        "kitAnswers": {
+          "wgcSourceFrameInterval": {
+            "n": 173,
+            "median": 18.182,
+            "p95": 36.364,
+            "maximum": 42.425
+          },
+          "rangeSeconds": [
+            217.3,
+            220.95
+          ],
+          "wgcCallbackInterval": {
+            "n": 173,
+            "median": 16.0,
+            "p95": 32.0,
+            "maximum": 47.0
+          },
+          "sourceTimestampsAvailable": true,
+          "native": {
+            "skinMs": {
+              "n": 2,
+              "median": 1.969,
+              "p95": 1.986,
+              "maximum": 1.988
+            },
+            "frameCycleMs": {
+              "n": 2,
+              "median": 9.925,
+              "p95": 9.934,
+              "maximum": 9.935
+            },
+            "gpuMs": {
+              "n": 2,
+              "median": 15.348,
+              "p95": 16.808,
+              "maximum": 16.97
+            },
+            "blasRecordMs": {
+              "n": 2,
+              "median": 0.087,
+              "p95": 0.12,
+              "maximum": 0.124
+            }
+          }
+        }
+      },
+      "candidate": {
+        "firstCaptionPtsSeconds": 88.0,
+        "framesFile": "market-to-reply.mp4.source-frames.csv",
+        "timingUnit": "milliseconds",
+        "windowMethod": "Source WGC callback clock and the native public capability report write clock. PTS zero approximates first callback, before encoder startup. WGC measures acquisition on a busy capture thread. Native stage samples are sparse; frame intervals are not display refresh.",
+        "kitIntro": {
+          "wgcSourceFrameInterval": {
+            "n": 219,
+            "median": 18.182,
+            "p95": 18.185,
+            "maximum": 18.189
+          },
+          "rangeSeconds": [
+            84.0,
+            88.0
+          ],
+          "wgcCallbackInterval": {
+            "n": 219,
+            "median": 16.0,
+            "p95": 31.0,
+            "maximum": 32.0
+          },
+          "sourceTimestampsAvailable": true,
+          "native": {
+            "skinMs": {
+              "n": 2,
+              "median": 2.427,
+              "p95": 2.948,
+              "maximum": 3.006
+            },
+            "frameCycleMs": {
+              "n": 2,
+              "median": 9.02,
+              "p95": 10.228,
+              "maximum": 10.363
+            },
+            "gpuMs": {
+              "n": 2,
+              "median": 11.682,
+              "p95": 12.381,
+              "maximum": 12.459
+            },
+            "blasRecordMs": {
+              "n": 2,
+              "median": 0.214,
+              "p95": 0.304,
+              "maximum": 0.314
+            }
+          }
+        },
+        "keeperGesture": {
+          "wgcSourceFrameInterval": {
+            "n": 251,
+            "median": 18.181,
+            "p95": 18.185,
+            "maximum": 36.364
+          },
+          "rangeSeconds": [
+            88.0,
+            92.65
+          ],
+          "wgcCallbackInterval": {
+            "n": 251,
+            "median": 16.0,
+            "p95": 32.0,
+            "maximum": 47.0
+          },
+          "sourceTimestampsAvailable": true,
+          "native": {
+            "skinMs": {
+              "n": 2,
+              "median": 0.746,
+              "p95": 0.813,
+              "maximum": 0.82
+            },
+            "frameCycleMs": {
+              "n": 2,
+              "median": 6.553,
+              "p95": 7.307,
+              "maximum": 7.391
+            },
+            "gpuMs": {
+              "n": 2,
+              "median": 11.209,
+              "p95": 11.36,
+              "maximum": 11.377
+            },
+            "blasRecordMs": {
+              "n": 2,
+              "median": 0.051,
+              "p95": 0.053,
+              "maximum": 0.053
+            }
+          }
+        },
+        "kitAnswers": {
+          "wgcSourceFrameInterval": {
+            "n": 191,
+            "median": 18.182,
+            "p95": 18.187,
+            "maximum": 36.369
+          },
+          "rangeSeconds": [
+            93.6,
+            97.25
+          ],
+          "wgcCallbackInterval": {
+            "n": 191,
+            "median": 16.0,
+            "p95": 32.0,
+            "maximum": 47.0
+          },
+          "sourceTimestampsAvailable": true,
+          "native": {
+            "skinMs": {
+              "n": 2,
+              "median": 2.103,
+              "p95": 2.134,
+              "maximum": 2.138
+            },
+            "frameCycleMs": {
+              "n": 2,
+              "median": 8.611,
+              "p95": 10.191,
+              "maximum": 10.367
+            },
+            "gpuMs": {
+              "n": 2,
+              "median": 11.261,
+              "p95": 11.276,
+              "maximum": 11.278
+            },
+            "blasRecordMs": {
+              "n": 2,
+              "median": 0.055,
+              "p95": 0.06,
+              "maximum": 0.061
+            }
+          }
+        }
+      },
+      "limitations": "Separate guided visits and camera positions. Capture thread intervals include compositor and recording overhead. Each side supplied only two native published frames during this 4.65-second window. Cue-tagged live samples on the final executable are recorded separately."
+    },
+    "finalCueSamples": {
+      "cadence": "Sampling opt-in published frames about every 120 ms, excluding duplicate completed submissions. Camera stationary for the exchange. All times are milliseconds.",
+      "firstGestureSeconds": 4.65,
+      "kitIntroduction": {
+        "n": 19,
+        "medianAndP95": {
+          "character_skin_cpu_ms": [
+            2.181,
+            2.747
+          ],
+          "application_frame_ms": [
+            8.188,
+            9.908
+          ],
+          "gpu_ms": [
+            10.997,
+            11.561
+          ]
+        }
+      },
+      "keeperSpeaking": {
+        "n": 23,
+        "medianAndP95": {
+          "character_skin_cpu_ms": [
+            0.756,
+            0.986
+          ],
+          "application_frame_ms": [
+            6.806,
+            8.537
+          ],
+          "gpu_ms": [
+            11.459,
+            12.599
+          ]
+        }
+      },
+      "kitAnswer": {
+        "n": 18,
+        "medianAndP95": {
+          "character_skin_cpu_ms": [
+            2.056,
+            2.523
+          ],
+          "application_frame_ms": [
+            8.233,
+            11.475
+          ],
+          "gpu_ms": [
+            11.118,
+            11.613
+          ]
+        }
+      }
+    },
+    "guidedPair": {
+      "saveSha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+      "control": {
+        "path": "windows/controlled-baseline-matched/controlled-live-partial.mp4",
+        "bytes": 26813014,
+        "sha256": "bf99418085861c581cdb44302a8aca379e303f2f16060708f51458abb27e2b94"
+      },
+      "candidate": {
+        "path": "windows/controlled-candidate/controlled-live-reply-only.mp4",
+        "bytes": 31089161,
+        "sha256": "ba50ccf948080aeeb570b95a042f6edf26d656f47a4dc2bbe954ffcca2f0252a"
+      },
+      "inputRecipe": [
+        "Walk forward 8 s",
+        "Walk forward 4 s",
+        "Move right 1 s",
+        "Turn toward keeper",
+        "Talk",
+        "Hold view through reply"
+      ],
+      "limits": "Both normal-speed uninterrupted approaches with the keeper in view. The candidate has a silent prefix and longer positioning pauses. The earlier baseline audio ends during Kit\u2019s last answer. Native capture cadence includes recording overhead.",
+      "heuristicActualWindowsCadence": [
+        {
+          "run": "controlled-baseline-matched",
+          "keeper_source_frames": 305,
+          "capture_span_seconds": 5.531,
+          "mean_source_interval_ms": 18.19407894736842,
+          "median_source_interval_ms": 16.0,
+          "min_ms": 15.0,
+          "max_ms": 47.0,
+          "not_gameplay_fps": true
+        },
+        {
+          "run": "controlled-candidate",
+          "keeper_source_frames": 299,
+          "capture_span_seconds": 5.531,
+          "mean_source_interval_ms": 18.56040268456376,
+          "median_source_interval_ms": 16.0,
+          "min_ms": 0.0,
+          "max_ms": 47.0,
+          "not_gameplay_fps": true
+        }
+      ],
+      "baselineRun": {
+        "exeSha256": "4e691159e401495dfeb07a98f8bcdc2f94267e94b7837d18714a19e0b037a0c2",
+        "townSha256": "64e2b88a620c8dc45443af8b9f0a4121ea4101a1f15b00b590d0d4ebbd4e2a8a",
+        "rtPresented": true,
+        "before": {
+          "sha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+          "schema": 22,
+          "contentRevision": 3,
+          "checkpoint": 4,
+          "zone": 1,
+          "position": [
+            84.5199966430664,
+            -8.709550857543945,
+            107.68000030517578
+          ],
+          "vitality": 1,
+          "flaskCharges": 2,
+          "hearthLines": 3,
+          "tavernLines": 0,
+          "archive": 0,
+          "shrineReveal": false,
+          "registerRecovered": false,
+          "registerInterpreted": false,
+          "coins": 0,
+          "registerReward": false,
+          "hinge": false,
+          "ward": false,
+          "millPrep": 0,
+          "shorePractice": false,
+          "silver": 0,
+          "ragDelivered": false,
+          "ankleAssessed": false,
+          "millTally": 0,
+          "compass": true,
+          "record": "slot-1-auto.hrd"
+        },
+        "after": [
+          {
+            "sha256": "0a906871abfb4906ca9fbd18f5b8e09a0eb99ab69b3a4fb8e848ae4d56567d8f",
+            "schema": 22,
+            "contentRevision": 3,
+            "checkpoint": 4,
+            "zone": 1,
+            "position": [
+              84.5199966430664,
+              -8.709550857543945,
+              107.68000030517578
+            ],
+            "vitality": 1,
+            "flaskCharges": 2,
+            "hearthLines": 3,
+            "tavernLines": 3,
+            "archive": 0,
+            "shrineReveal": false,
+            "registerRecovered": false,
+            "registerInterpreted": false,
+            "coins": 0,
+            "registerReward": false,
+            "hinge": false,
+            "ward": false,
+            "millPrep": 0,
+            "shorePractice": false,
+            "silver": 0,
+            "ragDelivered": false,
+            "ankleAssessed": false,
+            "millTally": 0,
+            "compass": true,
+            "record": "slot-1-auto.hrd"
+          }
+        ],
+        "exitCode": 0,
+        "sourceUnchanged": true,
+        "ownerSlotsAndSettingsUnchanged": true,
+        "candidateSlotsUnchanged": true
+      },
+      "candidateRun": {
+        "exeSha256": "9ff300e62d26c49bb1cf5ff23ddfe089bad07f67bdc30426e97b9de8f0efa13a",
+        "townSha256": "c768c4e0137912fd6e6fa6598425eda817cd10f1c4dcd48f493400b95a197fe5",
+        "rtPresented": true,
+        "before": {
+          "sha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+          "schema": 22,
+          "contentRevision": 3,
+          "checkpoint": 4,
+          "zone": 1,
+          "position": [
+            84.5199966430664,
+            -8.709550857543945,
+            107.68000030517578
+          ],
+          "vitality": 1,
+          "flaskCharges": 2,
+          "hearthLines": 3,
+          "tavernLines": 0,
+          "archive": 0,
+          "shrineReveal": false,
+          "registerRecovered": false,
+          "registerInterpreted": false,
+          "coins": 0,
+          "registerReward": false,
+          "hinge": false,
+          "ward": false,
+          "millPrep": 0,
+          "shorePractice": false,
+          "silver": 0,
+          "ragDelivered": false,
+          "ankleAssessed": false,
+          "millTally": 0,
+          "compass": true,
+          "record": "slot-1-auto.hrd"
+        },
+        "after": [
+          {
+            "sha256": "6dae68a8c188e8a0123820900c7c14121eeb954c37dd9ab36a8c3c9d93dd6318",
+            "schema": 22,
+            "contentRevision": 3,
+            "checkpoint": 4,
+            "zone": 1,
+            "position": [
+              84.5199966430664,
+              -8.709550857543945,
+              107.68000030517578
+            ],
+            "vitality": 1,
+            "flaskCharges": 2,
+            "hearthLines": 3,
+            "tavernLines": 3,
+            "archive": 0,
+            "shrineReveal": false,
+            "registerRecovered": false,
+            "registerInterpreted": false,
+            "coins": 0,
+            "registerReward": false,
+            "hinge": false,
+            "ward": false,
+            "millPrep": 0,
+            "shorePractice": false,
+            "silver": 0,
+            "ragDelivered": false,
+            "ankleAssessed": false,
+            "millTally": 0,
+            "compass": true,
+            "record": "slot-1-auto.hrd"
+          }
+        ],
+        "exitCode": 0,
+        "sourceUnchanged": true,
+        "ownerSlotsAndSettingsUnchanged": true,
+        "candidateSlotsUnchanged": true
+      }
+    },
+    "noPreviewWalk": {
+      "build": "970a0eee12771b8ac9a7ddfe11fc1317326f2064",
+      "seed": {
+        "schema": 1,
+        "format": 1,
+        "contentRevision": 2,
+        "checkpoint": 3,
+        "zone": 3,
+        "sha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+        "record": "slot-1-auto.hrd"
+      },
+      "aid": "Ordinary game controls and screenshots. Agent knew the interior from a silent hearth clip. No prior exterior preview, route hints, pose displays or operator directions.",
+      "outcome": "Found town, stalls and square; explored apparent service fronts and gabled house openings; failed to identify tavern and stopped when a hint was needed. Conversation, service, return and reload were not reached.",
+      "finalSave": {
+        "schema": 20,
+        "format": 2,
+        "contentRevision": 2,
+        "checkpoint": 3,
+        "zone": 3,
+        "sha256": "5136c7f9ee53182d95e911318ad505245fd445ce7e8842d0022ab5be530ca718",
+        "record": "slot-1-auto.hrd"
+      },
+      "preservation": {
+        "sourceUnchanged": true,
+        "ownerSlotsAndSettingsUnchanged": true,
+        "candidateSlotsUnchanged": true
+      },
+      "exitCode": 0
+    },
+    "matched30Seconds": {
+      "gameplayCandidate": "970a0eee12771b8ac9a7ddfe11fc1317326f2064",
+      "cameraAndInput": "Same 30-second normal-speed continuous recipe from the foot of the ramp with well and south frontage in view, holding ordinary interaction range and looking at keeper during the three-line exchange. Earned pre-reply save. Live PID-only audio in both clips.",
+      "baseline": {
+        "clip": "windows/final-take-baseline/market-to-reply-live.mp4",
+        "sha256": "4f750d811e0225ad5fb04e1718d8a86e2b9742fc24b0f685fd9d23a00fa0fd2f",
+        "bytes": 25399580,
+        "buildAndSave": {
+          "exeSha256": "4e691159e401495dfeb07a98f8bcdc2f94267e94b7837d18714a19e0b037a0c2",
+          "townSha256": "64e2b88a620c8dc45443af8b9f0a4121ea4101a1f15b00b590d0d4ebbd4e2a8a",
+          "migratedInputSha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+          "backend": "RayTracingPipeline",
+          "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+          "driver": "621.47",
+          "rtPresented": true,
+          "exitCode": 0,
+          "sourceUnchanged": true,
+          "ownerSlotsAndSettingsUnchanged": true,
+          "candidateSlotsUnchanged": true
+        },
+        "captionTimes": [
+          {
+            "reference": 16.0,
+            "first": 14.333333,
+            "last": 18.366667,
+            "matchingFrames": 122
+          },
+          {
+            "reference": 20.0,
+            "first": 18.4,
+            "last": 23.933333,
+            "matchingFrames": 167
+          },
+          {
+            "reference": 26.0,
+            "first": 23.966667,
+            "last": 27.9,
+            "matchingFrames": 119
+          }
+        ],
+        "sourceFrameTiming": {
+          "firstCaptionPtsSeconds": 18.4,
+          "framesFile": "take.mp4.source-frames.csv",
+          "timingUnit": "milliseconds",
+          "windowMethod": "Source WGC callback clock and the native public capability report write clock. PTS zero approximates first callback, before encoder startup. WGC measures acquisition on a busy capture thread. Native stage samples are sparse; frame intervals are not display refresh.",
+          "kitIntro": {
+            "wgcSourceFrameInterval": {
+              "n": 211,
+              "median": 18.182,
+              "p95": 18.185,
+              "maximum": 36.364
+            },
+            "rangeSeconds": [
+              14.4,
+              18.4
+            ],
+            "wgcCallbackInterval": {
+              "n": 211,
+              "median": 16.0,
+              "p95": 31.5,
+              "maximum": 47.0
+            },
+            "sourceTimestampsAvailable": true,
+            "native": {
+              "skinMs": {
+                "n": 1,
+                "median": 2.175,
+                "p95": 2.175,
+                "maximum": 2.175
+              },
+              "frameCycleMs": {
+                "n": 1,
+                "median": 8.835,
+                "p95": 8.835,
+                "maximum": 8.835
+              },
+              "gpuMs": {
+                "n": 1,
+                "median": 11.227,
+                "p95": 11.227,
+                "maximum": 11.227
+              },
+              "blasRecordMs": {
+                "n": 1,
+                "median": 0.056,
+                "p95": 0.056,
+                "maximum": 0.056
+              }
+            }
+          },
+          "keeperGesture": {
+            "wgcSourceFrameInterval": {
+              "n": 253,
+              "median": 18.182,
+              "p95": 18.185,
+              "maximum": 36.366
+            },
+            "rangeSeconds": [
+              18.4,
+              23.05
+            ],
+            "wgcCallbackInterval": {
+              "n": 253,
+              "median": 16.0,
+              "p95": 31.0,
+              "maximum": 47.0
+            },
+            "sourceTimestampsAvailable": true,
+            "native": {
+              "skinMs": {
+                "n": 3,
+                "median": 0.0,
+                "p95": 0.0,
+                "maximum": 0.0
+              },
+              "frameCycleMs": {
+                "n": 3,
+                "median": 6.229,
+                "p95": 7.657,
+                "maximum": 7.816
+              },
+              "gpuMs": {
+                "n": 3,
+                "median": 11.187,
+                "p95": 11.401,
+                "maximum": 11.424
+              },
+              "blasRecordMs": {
+                "n": 3,
+                "median": 0.058,
+                "p95": 0.059,
+                "maximum": 0.059
+              }
+            }
+          },
+          "kitAnswers": {
+            "wgcSourceFrameInterval": {
+              "n": 188,
+              "median": 18.182,
+              "p95": 36.362,
+              "maximum": 36.372
+            },
+            "rangeSeconds": [
+              24.0,
+              27.65
+            ],
+            "wgcCallbackInterval": {
+              "n": 188,
+              "median": 16.0,
+              "p95": 32.0,
+              "maximum": 47.0
+            },
+            "sourceTimestampsAvailable": true,
+            "native": {
+              "skinMs": {
+                "n": 2,
+                "median": 1.954,
+                "p95": 1.994,
+                "maximum": 1.999
+              },
+              "frameCycleMs": {
+                "n": 2,
+                "median": 6.582,
+                "p95": 6.706,
+                "maximum": 6.72
+              },
+              "gpuMs": {
+                "n": 2,
+                "median": 11.399,
+                "p95": 11.834,
+                "maximum": 11.882
+              },
+              "blasRecordMs": {
+                "n": 2,
+                "median": 0.053,
+                "p95": 0.053,
+                "maximum": 0.054
+              }
+            }
+          }
+        },
+        "audio": "COMPLETE frames=1763559 discontinuities=0"
+      },
+      "candidate": {
+        "clip": "windows/final-take-candidate/market-to-reply-live.mp4",
+        "sha256": "4512eb8bda6c5640b64135cdb0c7c6bfb8fe4b524bc145c8b4d24c33084e36c8",
+        "bytes": 25405548,
+        "buildAndSave": {
+          "exeSha256": "9ff300e62d26c49bb1cf5ff23ddfe089bad07f67bdc30426e97b9de8f0efa13a",
+          "townSha256": "c768c4e0137912fd6e6fa6598425eda817cd10f1c4dcd48f493400b95a197fe5",
+          "migratedInputSha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+          "backend": "RayTracingPipeline",
+          "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+          "driver": "621.47",
+          "rtPresented": true,
+          "exitCode": 0,
+          "sourceUnchanged": true,
+          "ownerSlotsAndSettingsUnchanged": true,
+          "candidateSlotsUnchanged": true
+        },
+        "captionTimes": [
+          {
+            "reference": 16.0,
+            "first": 14.366667,
+            "last": 18.4,
+            "matchingFrames": 122
+          },
+          {
+            "reference": 20.0,
+            "first": 18.433333,
+            "last": 24.0,
+            "matchingFrames": 168
+          },
+          {
+            "reference": 26.0,
+            "first": 24.033333,
+            "last": 27.933333,
+            "matchingFrames": 118
+          }
+        ],
+        "sourceFrameTiming": {
+          "firstCaptionPtsSeconds": 18.433333,
+          "framesFile": "take.mp4.source-frames.csv",
+          "timingUnit": "milliseconds",
+          "windowMethod": "Source WGC callback clock and the native public capability report write clock. PTS zero approximates first callback, before encoder startup. WGC measures acquisition on a busy capture thread. Native stage samples are sparse; frame intervals are not display refresh.",
+          "kitIntro": {
+            "wgcSourceFrameInterval": {
+              "n": 214,
+              "median": 18.182,
+              "p95": 18.186,
+              "maximum": 36.367
+            },
+            "rangeSeconds": [
+              14.433,
+              18.433
+            ],
+            "wgcCallbackInterval": {
+              "n": 214,
+              "median": 16.0,
+              "p95": 31.0,
+              "maximum": 47.0
+            },
+            "sourceTimestampsAvailable": true,
+            "native": {
+              "skinMs": {
+                "n": 2,
+                "median": 1.982,
+                "p95": 2.05,
+                "maximum": 2.057
+              },
+              "frameCycleMs": {
+                "n": 2,
+                "median": 6.824,
+                "p95": 7.927,
+                "maximum": 8.05
+              },
+              "gpuMs": {
+                "n": 2,
+                "median": 11.171,
+                "p95": 11.517,
+                "maximum": 11.555
+              },
+              "blasRecordMs": {
+                "n": 2,
+                "median": 0.08,
+                "p95": 0.097,
+                "maximum": 0.099
+              }
+            }
+          },
+          "keeperGesture": {
+            "wgcSourceFrameInterval": {
+              "n": 254,
+              "median": 18.182,
+              "p95": 18.185,
+              "maximum": 36.364
+            },
+            "rangeSeconds": [
+              18.433,
+              23.083
+            ],
+            "wgcCallbackInterval": {
+              "n": 254,
+              "median": 16.0,
+              "p95": 31.0,
+              "maximum": 32.0
+            },
+            "sourceTimestampsAvailable": true,
+            "native": {
+              "skinMs": {
+                "n": 2,
+                "median": 0.803,
+                "p95": 0.827,
+                "maximum": 0.83
+              },
+              "frameCycleMs": {
+                "n": 2,
+                "median": 6.184,
+                "p95": 7.394,
+                "maximum": 7.529
+              },
+              "gpuMs": {
+                "n": 2,
+                "median": 11.707,
+                "p95": 11.822,
+                "maximum": 11.835
+              },
+              "blasRecordMs": {
+                "n": 2,
+                "median": 0.058,
+                "p95": 0.06,
+                "maximum": 0.061
+              }
+            }
+          },
+          "kitAnswers": {
+            "wgcSourceFrameInterval": {
+              "n": 197,
+              "median": 18.182,
+              "p95": 18.185,
+              "maximum": 36.372
+            },
+            "rangeSeconds": [
+              24.033,
+              27.683
+            ],
+            "wgcCallbackInterval": {
+              "n": 197,
+              "median": 16.0,
+              "p95": 31.0,
+              "maximum": 32.0
+            },
+            "sourceTimestampsAvailable": true,
+            "native": {
+              "skinMs": {
+                "n": 2,
+                "median": 1.915,
+                "p95": 1.99,
+                "maximum": 1.999
+              },
+              "frameCycleMs": {
+                "n": 2,
+                "median": 6.823,
+                "p95": 7.15,
+                "maximum": 7.186
+              },
+              "gpuMs": {
+                "n": 2,
+                "median": 11.065,
+                "p95": 11.269,
+                "maximum": 11.291
+              },
+              "blasRecordMs": {
+                "n": 2,
+                "median": 0.075,
+                "p95": 0.094,
+                "maximum": 0.096
+              }
+            }
+          }
+        },
+        "audio": "COMPLETE frames=1763559 discontinuities=0"
+      }
+    }
+  },
+  "doorStudies": {
+    "market-customer": {
+      "day": {
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 3.141593,
+          "pitch": -0.03
+        },
+        "extent": [
+          960,
+          540
+        ],
+        "pixelsAboveDelta8": 14099,
+        "meanAbsoluteRgbDelta": 2.223244598765432
+      },
+      "night": {
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 3.141593,
+          "pitch": -0.03
+        },
+        "extent": [
+          960,
+          540
+        ],
+        "pixelsAboveDelta8": 13662,
+        "meanAbsoluteRgbDelta": 2.3871688528806585
+      }
+    },
+    "market-tavern-return": {
+      "day": {
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 0.535,
+          "pitch": -0.03
+        },
+        "extent": [
+          960,
+          540
+        ],
+        "pixelsAboveDelta8": 9892,
+        "meanAbsoluteRgbDelta": 1.891721965020576
+      },
+      "night": {
+        "camera": {
+          "x": 73.497833,
+          "z": 131.499954,
+          "yaw": 0.535,
+          "pitch": -0.03
+        },
+        "extent": [
+          960,
+          540
+        ],
+        "pixelsAboveDelta8": 9892,
+        "meanAbsoluteRgbDelta": 1.0900405092592593
+      }
+    },
+    "south-approach": {
+      "day": {
+        "camera": {
+          "x": 82.300003,
+          "z": 125.194519,
+          "yaw": 0.0,
+          "pitch": -0.23
+        },
+        "extent": [
+          960,
+          540
+        ],
+        "pixelsAboveDelta8": 17866,
+        "meanAbsoluteRgbDelta": 2.698568029835391
+      },
+      "night": {
+        "camera": {
+          "x": 82.300003,
+          "z": 125.194519,
+          "yaw": 0.0,
+          "pitch": -0.23
+        },
+        "extent": [
+          960,
+          540
+        ],
+        "pixelsAboveDelta8": 17865,
+        "meanAbsoluteRgbDelta": 1.4629726080246914
+      }
+    }
+  },
+  "android": {
+    "model": "SM-S948B",
+    "gpu": "Adreno (TM) 840",
+    "backend": "RayTracingPipeline",
+    "surface": {
+      "dispatch": [
+        475,
+        980
+      ],
+      "swapchain": [
+        1440,
+        2971
+      ],
+      "orientation": "ROTATION_0 portrait",
+      "physicalPanel": [
+        1440,
+        3120
+      ]
+    },
+    "baselineControl": "ed005f225504ce5cdc9409278a076ad7e30a5cf5feb3539c4a88bfbea29c163b",
+    "copiedSaveSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "guide": "Guided normal Android touchscreen input against authored route station positions. Overlay visible in passage for steering and disabled before the first exchange. No route automation, checkpoint teleport, reload, or debug camera.",
+    "safeExcerpt": {
+      "path": "android/baseline-selected-safe.mp4",
+      "sha256": "591e706b72a629462d83d3929a06c026907736b7e08c49825ad5b6e81a88e56f",
+      "bytes": 12938620
+    },
+    "audioRecorded": false,
+    "finalApkSha256": "6d47fabbf51891f9e9ea4024e9a534f5e45ede567d8bf490eba50c3766a4749e",
+    "arm64PrivateResidentFiles": 25,
+    "archivedVoiceTakes": 26,
+    "privateSigningScheme": "v2",
+    "nativeLibraryZipAlignmentBytes": 16384,
+    "physicalFinalCandidatePlayed": false,
+    "firstGestureApkSha256": "b9b2ff50d7f2f988a869957b463f198b633466e3f6d827e796c8af3cd733805a",
+    "changedPayloadsFromFirstGesture": {
+      "lib/arm64-v8a/libhorde_rt_probe_android.so": [
+        "c84244ec17ca14f2bee5c78831a3b4dea8511b6865fc344beb941d089b961d54",
+        "19e900e4af16a0d5ef1271c14792ea08a40e9b6e07e25f917c98fa05a49137da"
+      ]
+    },
+    "baselineGraphics": {
+      "pipeline": {
+        "executionBackend": "RayTracingPipeline",
+        "instrumentation": "shipping",
+        "dielectricQuality": "mobile",
+        "bundleKey": "shipping_mobile_pair",
+        "opaqueFast": {
+          "key": "shipping_mobile_opaque_fast",
+          "sha256": "ddc87d17b0e4f4d3a7ee3ed8fbfde1d702a6ce093bec8c7325f2bf043c999887"
+        },
+        "genericDielectric": {
+          "key": "shipping_mobile_generic_dielectric",
+          "sha256": "3082c0463e53a82c0ffd4809b8438ca84f8e2dd326f72aa4894d66ff30c3ad84"
+        },
+        "activeStrategy": "opaque-fast",
+        "activeKey": "shipping_mobile_opaque_fast",
+        "activeSha256": "ddc87d17b0e4f4d3a7ee3ed8fbfde1d702a6ce093bec8c7325f2bf043c999887",
+        "waterQuality": "mobile"
+      },
+      "shadowQuality": {
+        "mode": "current",
+        "localPrimarySamples": 1,
+        "skyPrimarySamples": 1,
+        "reserved": 0
+      },
+      "fireQuality": {
+        "quality": "Mobile",
+        "volumeSteps": 4,
+        "reflectionSamples": 1,
+        "reflectedVolumeSteps": 4
+      },
+      "actualUploadedDustQuality": 1,
+      "actualUploadedMistEnabled": false
+    }
+  },
+  "livePlaytestLink": {
+    "windowsCapture": "Windows Graphics Capture",
+    "androidIntermediatePrivateApk": "b5ee7e2c71746a9c8ee63d679ed02dabc0103119d3728f24213280d265c3c207",
+    "androidIntermediatePresentedSubmission": 1829,
+    "androidIntermediateSurface": [
+      1440,
+      2971
+    ],
+    "voiceTest": "Synthesized English speech went through the offline recognizer and the marked-view queue. Owner microphone remains untested.",
+    "firstGestureExeSha256": "457d82ede6f2d98a44132009bf8a7dc9979fef4034b141ee8251003d0b5c72b4",
+    "firstGestureWindowsCompletedSubmissions": [
+      7972,
+      7999
+    ],
+    "finalWindowsExeSha256": "9ff300e62d26c49bb1cf5ff23ddfe089bad07f67bdc30426e97b9de8f0efa13a",
+    "finalWindowsCompletedSubmissions": [
+      5453,
+      5475
+    ],
+    "finalWindowsRenderExtent": [
+      1232,
+      803
+    ],
+    "finalWindowsLocation": [
+      82.6852,
+      125.204
+    ]
+  },
+  "focusedHostChecks": {
+    "passed": 7,
+    "total": 7,
+    "tests": [
+      "campaign_session",
+      "campaign_codec",
+      "chapter_dialogue",
+      "campaign_checkpoint",
+      "bellwether_shell",
+      "scene_resource_inventory",
+      "character_render_slot_smoke"
+    ],
+    "build": "cf9080f4f10093532cbd110671469be20233480a"
+  },
+  "firstGestureCandidate": "cf9080f4f10093532cbd110671469be20233480a",
+  "finalGestureHostChecks": {
+    "tests": [
+      "chapter_dialogue",
+      "character_render_slot_smoke"
+    ],
+    "passed": 2,
+    "total": 2
+  }
+}

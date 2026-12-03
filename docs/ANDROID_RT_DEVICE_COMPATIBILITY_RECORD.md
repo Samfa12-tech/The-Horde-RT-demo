@@ -17,7 +17,15 @@ provides visual and caption evidence. The copied save and original reports were
 verified before the test namespace was removed. The baseline and restoration
 receipts are retained locally under `tavern-first-visit-polish/android`.
 The handset disconnected before the final combined candidate's ordinary replay.
-The interim live-link smoke used a separate APK and has its own receipt.
+The interim live-link smoke captured the game surface and returned completion
+serial 1829 on APK `b5ee7e2c71746a9c8ee63d679ed02dabc0103119d3728f24213280d265c3c207`.
+The corrected full-roster study used APK
+`b9b2ff50d7f2f988a869957b463f198b633466e3f6d827e796c8af3cd733805a`.
+The revised gesture at `970a0eee` is private APK
+`6d47fabbf51891f9e9ea4024e9a534f5e45ede567d8bf490eba50c3766a4749e`.
+Only the ARM64 game library changed between those last two packages. The
+revised package passed signature and 16 KiB alignment checks.
+[First-visit build and capture evidence](evidence/2026-12-03-tavern-first-visit/receipt.json)
 
 ## 2026-11-21 - Bellwether three-actor Debug checkpoints
 

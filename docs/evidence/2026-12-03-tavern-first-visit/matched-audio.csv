@@ -1,0 +1,7 @@
+run,cue,caption_start_video_s,caption_end_video_s,audio_cue_start_raw_s,waveform_correlation
+baseline,kit_intro,14.333333,18.366667,14.295917,0.9318
+baseline,keeper_reply,18.4,23.933333,18.385917,0.9175
+baseline,kit_answer,23.966667,27.9,23.965917,0.9773
+candidate,kit_intro,14.366667,18.4,14.315917,0.9014
+candidate,keeper_reply,18.433333,24.0,18.405917,0.9031
+candidate,kit_answer,24.033333,27.933333,23.985917,0.9595
