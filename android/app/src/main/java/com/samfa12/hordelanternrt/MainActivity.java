@@ -359,6 +359,7 @@ public class MainActivity extends Activity {
 
     private SharedPreferences preferences;
     private SurfaceView surfaceView;
+    private LivePlaytestLink livePlaytestLink;
     private Surface currentSurface;
     private FrameLayout menuScrim;
     private ScrollView diagnosticsPanel;
@@ -817,6 +818,7 @@ public class MainActivity extends Activity {
             catch (RuntimeException | LinkageError unavailable) { /* Report through the entry screen after views exist. */ }
         }
         configureSurface();
+        enableLivePlaytestLink(getIntent());
         openingBenchmarkRecoveryStoragePending=openingBenchmarkPending();
         if(!openingBenchmarkPending() && !openingBenchmarkRecoveryRejected)configureCampaignStorage();
         if(!openingBenchmarkRecoveryLaunch)collectInitialDiagnostics();
@@ -9835,6 +9837,12 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void enableLivePlaytestLink(Intent intent) {
+        if (BuildConfig.DEBUG && livePlaytestLink == null && surfaceView != null &&
+                getPackageName().endsWith(".bellwether.playtest") && intent.getBooleanExtra("horde.playtest.link", false))
+            livePlaytestLink = new LivePlaytestLink(surfaceView);
+    }
+
     @Override
     protected void onNewIntent(final Intent intent) {
         super.onNewIntent(intent);
@@ -9849,6 +9857,7 @@ public class MainActivity extends Activity {
             return;
         }
         setIntent(intent);
+        enableLivePlaytestLink(intent);
         if (consumeBenchmarkAutomationIntent(intent, false)) {
             clearVerticalProofFeedbackSelection();
         } else {
@@ -9996,6 +10005,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (livePlaytestLink != null) livePlaytestLink.close();
         if(compatibilityReportDialog!=null)compatibilityReportDialog.close();
         if (environmentSurveyMode) {
             finishEnvironmentSurvey(3);

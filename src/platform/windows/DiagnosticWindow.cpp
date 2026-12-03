@@ -57,6 +57,7 @@
 #include "gameplay/campaign/CampaignLoadBarrier.h"
 #include "platform/windows/GraphicsMenuNavigation.h"
 #include "platform/windows/WindowsPlaytestReport.h"
+#include "platform/windows/WindowsLivePlaytest.h"
 #include "platform/windows/WindowsBenchmarkReviewPayload.h"
 #include "platform/windows/WindowsStatisticsSubmission.h"
 #include "platform/windows/WindowsCompatibilityReport.h"
@@ -11914,6 +11915,8 @@ int RunDiagnosticSwapchainWindow(HWND hWnd,
         const auto publication = context.rtFrameEvidence.PublishedStateByValue();
         const auto* evidencePublication = context.rtFrameEvidenceInitialised && context.rtFrameEvidence.ObserverAvailable()
             ? &publication : nullptr;
+        static horde::platform::windows::WindowsLivePlaytest livePlaytest;
+        livePlaytest.Update(context.simulation.Snapshot(), evidencePublication, context.simulationPaused, frameTimeMs);
         if (timingSamples.size() >= 120u)
         {
             std::vector<double> sortedSamples = timingSamples;

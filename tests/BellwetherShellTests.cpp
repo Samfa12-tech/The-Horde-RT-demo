@@ -1303,7 +1303,9 @@ int main(int argc,char** argv) {
             if(all(43.335,43.425,-7.62853,-7.50852,112.20,124.20))return 3;
             return -1;
         };
-        constexpr std::size_t originalLinenTriangles=732u;
+        // The authored finish pass moves 188 canopy faces and 84 door-surround
+        // faces from the original 732-face linen prefix into existing rows.
+        constexpr std::size_t originalLinenTriangles=460u;
         bool originalLinenFound=false;
         double originalLinenVolume=0.;
         for(std::size_t j=1;j<world.primitives.size();++j) {
@@ -1363,7 +1365,7 @@ int main(int argc,char** argv) {
             }
         }
         check(originalLinenFound && originalLinenVolume>.005,
-              "the 732 original single-material linen awning triangles retain their outward native volume");
+              "the original faces still using linen retain their outward native volume");
         constexpr std::array<std::size_t,4> expectedPanelFaces{60u,20u,20u,12u};
         std::size_t wallPanelTriangleCount=0;
         for(std::size_t i=0;i<panelFaces.size();++i) {

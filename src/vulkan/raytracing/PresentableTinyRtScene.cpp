@@ -12,6 +12,7 @@
 #include "scene/RescueLidFinish.h"
 #include "scene/CompanionPose.h"
 #include "scene/CompanionAnimationAsset.h"
+#include "scene/TavernKeeperReplyPose.h"
 #include "vulkan/raytracing/RtWorldSurfaceRange.h"
 #include "scene/assets/StaticPrimitiveGrouping.h"
 #include "vulkan/raytracing/RtWorldMaterialPalette.h"
@@ -3682,6 +3683,7 @@ bool PresentableTinyRtScene::LoadChapterResidents(std::string& diagnostic)
         resident.uploadedClip=horde::scene::SkinnedClip::Idle;
         resident.uploadedTime=-1.f;
         resident.uploadedHeadAttention={};
+        resident.uploadedTavernKeeperReplySeconds=0.f;
         resident.hasPbrMaps = false;
         std::optional<std::array<std::int32_t, 3>> sharedMaps;
         for (auto& material : actor.Asset().materials) {
@@ -3701,6 +3703,10 @@ bool PresentableTinyRtScene::LoadChapterResidents(std::string& diagnostic)
             }
         }
         resident.hasPbrMaps = sharedMaps.has_value();
+        resident.hasTavernKeeperReplyRig = resident.hasPbrMaps &&
+            source.stableId == horde::gameplay::dialogue::kTavernKeeperActorId &&
+            std::ranges::all_of(horde::scene::kTavernKeeperReplyNodes,
+                [&](auto joint) { return actor.HasNode(joint); });
     }
     return true;
 }
@@ -4180,6 +4186,10 @@ bool PresentableTinyRtScene::CommitChapterResidentReplacement(std::uint32_t acti
     resident.actor = std::move(candidate);
     resident.hasAttentionHead=resident.actor.HasNode("Head");
     resident.hasAttentionNeck=resident.actor.HasNode("neck");
+    resident.hasTavernKeeperReplyRig = resident.hasPbrMaps &&
+        current->stableId == horde::gameplay::dialogue::kTavernKeeperActorId &&
+        std::ranges::all_of(horde::scene::kTavernKeeperReplyNodes,
+            [&](auto joint) { return resident.actor.HasNode(joint); });
     resident.retiredBlas = std::exchange(resident.blas, std::exchange(resident.replacementBlas, {}));
     DestroyBuffer(resident.scratch);
     resident.scratch = std::exchange(resident.replacementScratch, {});
@@ -4187,6 +4197,7 @@ bool PresentableTinyRtScene::CommitChapterResidentReplacement(std::uint32_t acti
     resident.uploadedClip = horde::scene::SkinnedClip::Idle;
     resident.uploadedTime = 0.f;
     resident.uploadedHeadAttention = {};
+    resident.uploadedTavernKeeperReplySeconds = 0.f;
     resident.needsRefit = resident.refitRecorded = false;
 #if defined(_DEBUG)
     const auto now = std::chrono::steady_clock::now();
@@ -4230,6 +4241,8 @@ bool PresentableTinyRtScene::PrepareChapterResidents(const RtSceneFrameInputs& f
         const auto lane = static_cast<std::size_t>(source - chapterResidentSources_.begin());
         if (source == chapterResidentSources_.end() || byLane[lane] ||
             !std::isfinite(pose.time) || pose.time < 0 || !std::isfinite(pose.yaw) ||
+            !std::isfinite(pose.tavernKeeperReplySeconds) || pose.tavernKeeperReplySeconds < 0.f ||
+            pose.tavernKeeperReplySeconds > horde::scene::kTavernKeeperReplyMotionEnd ||
             !std::isfinite(pose.headAttention.yaw) || !std::isfinite(pose.headAttention.pitch) ||
             std::abs(pose.headAttention.yaw)>.45f || std::abs(pose.headAttention.pitch)>.24f ||
             !std::all_of(pose.foot.begin(), pose.foot.end(), [](float value) { return std::isfinite(value); })) {
@@ -4254,19 +4267,30 @@ bool PresentableTinyRtScene::PrepareChapterResidents(const RtSceneFrameInputs& f
         if (!geometry.Resolve(staticMeshSlot_, kFirstResidentMetadataIndex + lane,
                 resident.actor.Asset(), staticVertexBuffer_, staticIndexBuffer_, diagnostic))
             return false;
-        // Residents sample one clip without additive posing or blending. Equal
-        // authored keys share the same geometry even while facing changes.
+        // Constant keys and equal additive poses reuse the existing BLAS data.
         const float sampleTime = resident.actor.HasConstantClipPose(pose->clip) ? 0.f : pose->time;
         const auto attention=(resident.hasAttentionHead || resident.hasAttentionNeck)?
             pose->headAttention:horde::gameplay::dialogue::HeadNeckAttentionPose{};
-        const auto additive=horde::scene::ResidentHeadNeckRotations(attention,
-            resident.hasAttentionHead,resident.hasAttentionNeck);
+        const float replyTime = resident.hasTavernKeeperReplyRig ? pose->tavernKeeperReplySeconds : 0.f;
         if (resident.uploadedClip != pose->clip || resident.uploadedTime != sampleTime ||
-            resident.uploadedHeadAttention!=attention) {
+            resident.uploadedHeadAttention!=attention || resident.uploadedTavernKeeperReplySeconds != replyTime) {
+            std::array<horde::scene::SkinnedNodeRotation, horde::scene::kTavernKeeperReplyNodes.size() + 2> rotations{};
+            auto resolvedAttention = attention;
+            std::size_t rotationCount = 0;
+            if (replyTime > 0.f) {
+                const auto reply = horde::scene::SampleTavernKeeperReply(replyTime, attention);
+                std::ranges::copy(reply.rotations, rotations.begin());
+                rotationCount = reply.rotations.size();
+                resolvedAttention = reply.attention;
+            }
+            const auto headRotations = horde::scene::ResidentHeadNeckRotations(resolvedAttention,
+                resident.hasAttentionHead, resident.hasAttentionNeck);
+            std::copy_n(headRotations.rotations.begin(), headRotations.count, rotations.begin() + rotationCount);
+            rotationCount += headRotations.count;
             RtSceneStageScope skin(observation, horde::telemetry::RtStage::CharacterSkin);
             horde::scene::SkinWorkMetrics work;
             if (!resident.actor.Pose(pose->clip, sampleTime, diagnostic,
-                    std::span(additive.rotations).first(additive.count),nullptr,
+                    std::span(rotations).first(rotationCount), nullptr,
                     WantsSkinWorkMetrics(observation) ? &work : nullptr)) {
                 skin.Cancel();
                 return false;
@@ -4280,6 +4304,7 @@ bool PresentableTinyRtScene::PrepareChapterResidents(const RtSceneFrameInputs& f
             resident.uploadedClip = pose->clip;
             resident.uploadedTime = sampleTime;
             resident.uploadedHeadAttention=attention;
+            resident.uploadedTavernKeeperReplySeconds = replyTime;
             resident.needsRefit = true;
         }
         const float sine = std::sin(pose->yaw), cosine = std::cos(pose->yaw);

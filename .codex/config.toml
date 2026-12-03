@@ -1,0 +1,5 @@
+[mcp_servers.horde_playtest]
+command = "uv"
+args = ["run", "--script", "tools/playtest-link/link.py", "serve"]
+tool_timeout_sec = 80
+startup_timeout_sec = 30

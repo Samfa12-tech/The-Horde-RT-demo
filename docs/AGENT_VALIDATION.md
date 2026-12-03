@@ -17,6 +17,8 @@ Use the section relevant to the requested change. This guide is not a requiremen
 
 Run broader checks when coupling or a failure warrants them. After fixing a change-related failure, rerun the affected check; repeat a full lane only when the fix invalidates its evidence. Do not weaken an assertion, skip a failing gate, or change rendering quality merely to manufacture a pass. Separate pre-existing failures and environment blockers from regressions introduced by the task.
 
+For a player-led session, the [live playtest link](../tools/playtest-link/README.md) pairs a marked game frame with local voice notes and engine telemetry on Windows or the private Android app.
+
 ## Host and build commands
 
 Run from the repository root unless stated otherwise. Check current script parameters/presets when the tooling itself has changed; machine-specific SDK paths and historical test counts are not permanent requirements.

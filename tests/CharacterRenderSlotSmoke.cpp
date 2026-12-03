@@ -9,6 +9,7 @@
 #include "platform/windows/WindowsCaptureContracts.h"
 #include "KeeperLowerBodyWitnesses.h"
 #include "scene/TriangleDissolve.h"
+#include "scene/TavernKeeperReplyPose.h"
 #include "CompiledShaderContracts.h"
 #include "gameplay/effects/KeeperCastPresentation.h"
 
@@ -670,6 +671,17 @@ int main()
         const auto moving = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
         staffed.tavernKeeper->travelled = 0.f;
         const auto stopped = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
+        staffed.chapterDialogue.line = Line::TavernHordeArmy;
+        staffed.chapterDialogue.elapsed = .62f;
+        const auto walkingReply = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
+        staffed.tavernKeeper->stage = TavernKeeperStage::AtHearth;
+        const auto speaking = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
+        staffed.chapterDialogue.paused = true;
+        const auto paused = BuildRtSceneFrameInputs(staffed, 1.75f).chapterResidents.front();
+        staffed.chapterDialogue.line = Line::TavernWelcome;
+        const auto welcome = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
+        staffed.chapterDialogue.line = Line::None;
+        const auto quiet = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
         staffed.tavernKeeper.reset();
         const auto vacant = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
         ok &= Require(moving.stableId == kTavernKeeperActorId && moving.foot == std::array{85.65f,-8.70955f,111.f} &&
@@ -677,6 +689,21 @@ int main()
                 Near(moving.time, .8f) && stopped.stableId == moving.stableId &&
                 stopped.clip == horde::scene::SkinnedClip::Idle && stopped.time == 0.f && !vacant.stableId,
             "keeper presentation uses the immutable foot, facing and admitted walk clock");
+        ok &= Require(walkingReply.tavernKeeperReplySeconds == 0.f && speaking.foot == stopped.foot &&
+                speaking.yaw == stopped.yaw && Near(speaking.tavernKeeperReplySeconds, .62f) &&
+                speaking.tavernKeeperReplySeconds == paused.tavernKeeperReplySeconds &&
+                welcome.tavernKeeperReplySeconds == 0.f && quiet.tavernKeeperReplySeconds == 0.f,
+            "the keeper acknowledgment uses only the spoken hearth reply clock, retains foot contact, and holds on pause");
+        const HeadNeckAttentionPose visitor{.31f,-.08f};
+        const auto start = horde::scene::SampleTavernKeeperReply(0.f, visitor);
+        const auto beat = horde::scene::SampleTavernKeeperReply(.62f, visitor);
+        const auto settled = horde::scene::SampleTavernKeeperReply(horde::scene::kTavernKeeperReplyMotionEnd, visitor);
+        ok &= Require(start.attention == visitor && settled.attention == visitor &&
+                beat.attention.yaw == visitor.yaw && beat.attention.pitch > .12f &&
+                beat.rotations[2].nodeName == "RightForeArm" && beat.rotations[2].rotation[3] < .94f &&
+                std::ranges::all_of(settled.rotations, [](const auto& joint) {
+                    return joint.rotation == std::array{0.f,0.f,0.f,1.f};
+                }), "the authored phrase lifts the forearm, owns the nod, and settles back to the existing attention");
     }
     ok &= Require(Near(chapterInteriorFrame.tuning.fogDensityScale, 0.f) &&
                   chapterInteriorFrame.lich.roomMistDensityScale == chapterInterior.lich.roomMistDensityScale,

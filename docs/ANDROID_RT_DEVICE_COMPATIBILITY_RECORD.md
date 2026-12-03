@@ -1,5 +1,24 @@
 # Android RT Device Compatibility Record
 
+## 2026-12-03 - Bellwether ordinary first tavern visit baseline
+
+The Galaxy S26 Ultra (SM-S948B, Android 17/API 37, Adreno 840, Vulkan 1.4.295,
+driver `2150932499`) ran the private ARM64 APK from `15457174`, SHA-256
+`ed005f225504ce5cdc9409278a076ad7e30a5cf5feb3539c4a88bfbea29c163b`.
+Installed bytes matched. Shipping/Mobile hardware RayTracingPipeline presented
+475 × 980 into 1440 × 2971 in portrait. The physical display stayed 1440 × 3120.
+
+From an isolated copy of the historical lookout autosave, guided normal
+touchscreen input reached the market, south ramp, tavern door and hearth in
+one visit. Talk to Kit showed his opening line, the Tavern keeper's first
+Horde Army reply and Kit's answer. The developer pose overlay was used while
+steering and disabled before the exchange. The 720 × 1560 screen recording
+provides visual and caption evidence. The copied save and original reports were
+verified before the test namespace was removed. The baseline and restoration
+receipts are retained locally under `tavern-first-visit-polish/android`.
+The handset disconnected before the final combined candidate's ordinary replay.
+The interim live-link smoke used a separate APK and has its own receipt.
+
 ## 2026-11-21 - Bellwether three-actor Debug checkpoints
 
 Physical SM-S948B / Android 17 / Adreno 840, Vulkan 1.4.295 and driver

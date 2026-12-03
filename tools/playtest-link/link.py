@@ -1,0 +1,392 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["mcp==1.30.0", "pywhispercpp==1.5.1", "sounddevice==0.5.3", "pillow==12.3.0", "windows-capture==2.0.1; sys_platform == 'win32'"]
+# ///
+"""Local Codex tools for observing an opted-in Horde playtest."""
+import argparse
+import base64
+import ctypes as ct
+from ctypes import wintypes as wt
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import sys
+import time
+import uuid
+
+from PIL import Image as PillowImage
+from PIL import ImageGrab
+
+ROOT = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "HordePlaytestLink"
+HERE = Path(__file__).resolve().parent
+QUEUE_LIMIT = 16
+
+
+def library_call(dll, name, result, *args):
+    function = getattr(dll, name)
+    function.restype = result
+    function.argtypes = args
+    return function
+
+
+def windows_target():
+    user = ct.windll.user32
+    windows = []
+    callback = ct.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+
+    @callback
+    def visit(hwnd, _):
+        name = ct.create_unicode_buffer(96)
+        user.GetClassNameW(wt.HWND(hwnd), name, len(name))
+        if name.value == "HordeRtDiagnosticWindowClass" and user.IsWindowVisible(wt.HWND(hwnd)):
+            pid = wt.DWORD()
+            user.GetWindowThreadProcessId(wt.HWND(hwnd), ct.byref(pid))
+            windows.append((hwnd, pid.value))
+        return True
+
+    user.EnumWindows(visit, 0)
+    if len(windows) != 1:
+        raise RuntimeError(f"Expected one open Horde game window, found {len(windows)}.")
+    if user.IsIconic(wt.HWND(windows[0][0])):
+        raise RuntimeError("The game is minimized.")
+    return windows[0]
+
+
+def live_sample(pid):
+    kernel = ct.windll.kernel32
+    open_map = library_call(kernel, "OpenFileMappingW", wt.HANDLE, wt.DWORD, wt.BOOL, wt.LPCWSTR)
+    view_map = library_call(kernel, "MapViewOfFile", ct.c_void_p, wt.HANDLE, wt.DWORD, wt.DWORD, wt.DWORD, ct.c_size_t)
+    close = library_call(kernel, "CloseHandle", wt.BOOL, wt.HANDLE)
+    unmap = library_call(kernel, "UnmapViewOfFile", wt.BOOL, ct.c_void_p)
+    handle = open_map(4, False, f"Local\\HordeLanternRT.Playtest.{pid}")
+    if not handle:
+        raise RuntimeError("Live telemetry is closed. Start this build using Play with Codex.")
+    address = view_map(handle, 4, 0, 0, 2056)
+    try:
+        if not address:
+            raise RuntimeError("Could not open the game's telemetry page.")
+        for _ in range(10):
+            stamp = ct.c_uint32.from_address(address).value
+            length = ct.c_uint32.from_address(address + 4).value
+            if stamp and not stamp % 2 and 0 < length < 2048:
+                raw = ct.string_at(address + 8, length)
+                if ct.c_uint32.from_address(address).value == stamp:
+                    sample = json.loads(raw)
+                    now = library_call(kernel, "GetTickCount64", ct.c_uint64)()
+                    sample["age_ms"] = now - sample["sample_ms"]
+                    if sample["age_ms"] > 1500:
+                        raise RuntimeError("The game stopped updating its telemetry.")
+                    return sample
+            time.sleep(.01)
+        raise RuntimeError("Waiting for a coherent game sample.")
+    finally:
+        if address:
+            unmap(address)
+        close(handle)
+
+
+def jpeg(image):
+    image.thumbnail((1280, 900), PillowImage.Resampling.LANCZOS)
+    stream = io.BytesIO()
+    image.convert("RGB").save(stream, format="JPEG", quality=88)
+    return stream.getvalue()
+
+
+def unobscured_client(hwnd):
+    """Physical client bounds only while no other visible window overlaps them."""
+    user = ct.windll.user32
+    foreground = library_call(user, "GetForegroundWindow", wt.HWND)
+    if foreground() != hwnd:
+        return None
+    rect = wt.RECT()
+    origin = wt.POINT()
+    if not user.GetClientRect(wt.HWND(hwnd), ct.byref(rect)) or not user.ClientToScreen(wt.HWND(hwnd), ct.byref(origin)):
+        return None
+    left, top = origin.x, origin.y
+    right, bottom = left + rect.right, top + rect.bottom
+    vx, vy, vw, vh = (user.GetSystemMetrics(i) for i in (76, 77, 78, 79))
+    if right <= left or bottom <= top or left < vx or top < vy or right > vx + vw or bottom > vy + vh:
+        return None
+    previous = library_call(user, "GetWindow", wt.HWND, wt.HWND, wt.UINT)
+    other = previous(hwnd, 3)  # GW_HWNDPREV, toward the top of the Z order
+    while other:
+        if user.IsWindowVisible(wt.HWND(other)):
+            cloaked = wt.DWORD()
+            ct.windll.dwmapi.DwmGetWindowAttribute(wt.HWND(other), 14, ct.byref(cloaked), 4)
+            bounds = wt.RECT()
+            if not cloaked.value and user.GetWindowRect(wt.HWND(other), ct.byref(bounds)):
+                if left < bounds.right and right > bounds.left and top < bounds.bottom and bottom > bounds.top:
+                    return None
+        other = previous(other, 3)
+    return left, top, right, bottom
+
+
+def capture_window(hwnd, directory):
+    from windows_capture import WindowsCapture
+    directory = Path(directory)
+    capture = WindowsCapture(window_hwnd=hwnd, cursor_capture=False, secondary_window=False)
+    count = 0
+
+    @capture.event
+    def on_frame_arrived(frame, control):
+        nonlocal count
+        count += 1
+        if count == 2:
+            stamp = time.time_ns()
+            frame.save_as_image(str(directory / "frame.jpg"))
+            (directory / "ready").write_text(str(stamp), encoding="ascii")
+        elif count >= 3:
+            control.stop()
+
+    @capture.event
+    def on_closed():
+        pass
+
+    capture.start()
+
+
+def windows_observation():
+    ct.windll.user32.SetThreadDpiAwarenessContext(ct.c_void_p(-4))
+    hwnd, pid = windows_target()
+    first = live_sample(pid)
+    bounds = unobscured_client(hwnd)
+    if bounds:
+        stamp = time.time_ns()
+        image = ImageGrab.grab(bbox=bounds, all_screens=True, include_layered_windows=True)
+        if unobscured_client(hwnd) == bounds:
+            return {"target": "windows", "pid": pid, "capture": "foreground client", "capture_unix_ns": stamp,
+                    "before": first, "after": live_sample(pid)}, jpeg(image)
+    # Run the capture loop on its own thread of execution, as in the game's
+    # video recorder. The SDK can wait for another frame during shutdown.
+    with tempfile.TemporaryDirectory(prefix="horde-window-") as temp:
+        directory = Path(temp)
+        ready = directory / "ready"
+        worker = subprocess.Popen([sys.executable, str(HERE / "link.py"), "_window", str(hwnd), temp],
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+        try:
+            deadline = time.monotonic() + 12
+            while not ready.exists() and worker.poll() is None and time.monotonic() < deadline:
+                time.sleep(.025)
+            if not ready.exists():
+                raise RuntimeError("Windows Graphics Capture did not return a game frame.")
+            stamp = int(ready.read_text(encoding="ascii"))
+            with PillowImage.open(directory / "frame.jpg") as image:
+                picture = jpeg(image)
+            last = live_sample(pid)
+        finally:
+            try:
+                worker.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                worker.kill()
+                worker.wait()
+    if windows_target() != (hwnd, pid):
+        raise RuntimeError("Game window changed during capture.")
+    return {"target": "windows", "pid": pid, "capture": "Windows Graphics Capture", "capture_unix_ns": stamp,
+            "before": first, "after": last}, picture
+
+def observe(target):
+    if target == "android":
+        from phone import phone_observation
+        return phone_observation()
+    return windows_observation()
+
+
+def publish(packet):
+    ROOT.mkdir(parents=True, exist_ok=True)
+    stem = f"note-{time.time_ns()}-{uuid.uuid4().hex[:8]}"
+    temporary = ROOT / (stem + ".tmp")
+    temporary.write_text(json.dumps(packet, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(ROOT / (stem + ".json"))
+    for old in sorted(ROOT.glob("note-*.json"))[:-QUEUE_LIMIT]:
+        old.unlink(missing_ok=True)
+    return stem
+
+
+def set_session(session):
+    temp = ROOT / "session.tmp"
+    temp.write_text(json.dumps(session), encoding="utf-8")
+    temp.replace(ROOT / "session.json")
+
+
+def session_state():
+    try:
+        session = json.loads((ROOT / "session.json").read_bytes())
+    except FileNotFoundError:
+        return {}
+    if session.get("active"):
+        kernel = ct.windll.kernel32
+        handle = library_call(kernel,"OpenProcess",wt.HANDLE,wt.DWORD,wt.BOOL,wt.DWORD)(0x100000,False,session["pid"])
+        try:
+            session["active"] = bool(handle and kernel.WaitForSingleObject(wt.HANDLE(handle),0) == 258)
+        finally:
+            if handle:
+                library_call(kernel,"CloseHandle",wt.BOOL,wt.HANDLE)(handle)
+    return session
+
+
+def next_note(after, seconds):
+    until = time.monotonic() + max(0, min(seconds, 60))
+    while True:
+        session = session_state()
+        entries = [p for p in sorted(ROOT.glob("note-*.json")) if p.stem > max(after, session.get("first", ""))]
+        if entries:
+            try:
+                return entries[0].stem, json.loads(entries[0].read_bytes())
+            except FileNotFoundError:
+                continue
+        if session.get("active") is False or time.monotonic() >= until:
+            return None, None
+        time.sleep(.15)
+
+
+def speak(text):
+    command = ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-File",
+               str(HERE / "speech.ps1")]
+    result = subprocess.run(command, input=text.encode("utf-8"), capture_output=True,
+                            timeout=22, creationflags=subprocess.CREATE_NO_WINDOW)
+    if result.returncode:
+        raise RuntimeError(result.stderr.decode("utf-8", errors="replace")[-800:])
+    return result.stdout.decode("utf-8-sig").strip()
+
+
+def listen(target):
+    from voice import hear, model
+    recognizer = model(ROOT / "speech")
+    user = ct.windll.user32
+    hotkey, stop = 0x127, 0x128
+    # Dedicated hotkeys. No other keyboard input is inspected.
+    if not user.RegisterHotKey(None, hotkey, 0x4003, 0x77):  # Ctrl+Alt+F8
+        raise RuntimeError("The playtest voice hotkey is in use.")
+    session = None
+    try:
+        if not user.RegisterHotKey(None, stop, 0x4003, 0x78):  # Ctrl+Alt+F9
+            raise RuntimeError("The stop hotkey is in use.")
+        ROOT.mkdir(parents=True, exist_ok=True)
+        session = {"active": True, "target": target, "first": f"note-{time.time_ns()}-", "pid": os.getpid()}
+        set_session(session)
+        print("Ctrl+Alt+F8: capture the game and speak after the tone. Ctrl+Alt+F9: close.", flush=True)
+        msg = wt.MSG()
+        while user.GetMessageW(ct.byref(msg), None, 0, 0) > 0:
+            if msg.message != 0x312:
+                continue
+            if msg.wParam == stop:
+                break
+            if msg.wParam != hotkey:
+                continue
+            try:
+                info, image = observe(target)
+                remark = hear(recognizer)
+                if remark:
+                    note = publish({"comment": remark, "observation": info,
+                                    "jpeg": base64.b64encode(image).decode("ascii")})
+                    print("Saved", note, flush=True)
+                else:
+                    print("No words recognized. Press the hotkey to try again.", flush=True)
+            except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                print(str(exc), file=sys.stderr, flush=True)
+    finally:
+        user.UnregisterHotKey(None, hotkey)
+        user.UnregisterHotKey(None, stop)
+        if session:
+            set_session({**session, "active": False})
+
+
+def serve():
+    from typing import Literal
+    from mcp.server.fastmcp import FastMCP, Image
+    server = FastMCP("Horde live playtest", instructions=(
+        "When the player asks you to join an active live playtest, use next_playtest_comment in a loop. "
+        "It returns the player's words and the game view recorded when they pressed the hotkey. "
+        "Use observe_game for a fresh view and speak_to_player for a brief spoken response when requested. "
+        "Use the returned note ID as the next cursor. Stop when the session ends or the player asks."))
+
+    @server.tool()
+    def observe_game(target: Literal["windows", "android"] = "windows"):
+        """See the opted-in game window and its live telemetry without taking controls."""
+        report, image = observe(target)
+        return [json.dumps(report), Image(data=image, format="jpeg")]
+
+    @server.tool()
+    def next_playtest_comment(after: str = "", timeout_seconds: int = 30):
+        """Read the next spoken note with the view captured on its hotkey. Pass the last note ID to advance."""
+        name, packet = next_note(after, timeout_seconds)
+        if packet is None:
+            if session_state().get("active") is False:
+                return "The player ended the voice session."
+            return "No new comment."
+        image = base64.b64decode(packet.pop("jpeg"))
+        return [json.dumps({"id": name, **packet}, ensure_ascii=False), Image(data=image, format="jpeg")]
+
+    @server.tool()
+    def speak_to_player(reply: str):
+        """Read a short reply aloud through the Windows speakers during a live playtest."""
+        if not reply.strip() or len(reply) > 400:
+            raise ValueError("Supply a reply of 1 to 400 characters.")
+        if not session_state().get("active"):
+            raise RuntimeError("The player has not started a live voice session.")
+        speak(reply)
+        return "Reply spoken."
+
+    server.run()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("serve")
+    play = sub.add_parser("play")
+    play.add_argument("--target", choices=["windows", "android"], default="windows")
+    play.add_argument("--game", type=Path, default=Path("HordeLanternRT.exe"))
+    for command in ["listen", "snapshot"]:
+        p = sub.add_parser(command)
+        p.add_argument("--target", choices=["windows", "android"], default="windows")
+        if command == "snapshot":
+            p.add_argument("image", type=Path)
+    p = sub.add_parser("next")
+    p.add_argument("--after", default="")
+    p.add_argument("--timeout", type=int, default=30)
+    p.add_argument("--image", type=Path, required=True)
+    p = sub.add_parser("speak")
+    p.add_argument("reply")
+    args = parser.parse_args()
+    if args.action == "serve":
+        serve()
+    elif args.action == "play":
+        if args.target == "windows":
+            exe = args.game.resolve(strict=True)
+            if exe.name.lower() != "hordelanternrt.exe":
+                parser.error("--game must point to the packaged HordeLanternRT.exe")
+            subprocess.Popen([str(exe)], cwd=exe.parent, env={**os.environ, "HORDE_RT_PLAYTEST_LINK": "1"})
+        else:
+            from phone import start_phone_session
+            start_phone_session()
+        listen(args.target)
+    elif args.action == "listen":
+        listen(args.target)
+    elif args.action == "snapshot":
+        report, image = observe(args.target)
+        args.image.write_bytes(image)
+        print(json.dumps(report))
+    elif args.action == "next":
+        name, packet = next_note(args.after, args.timeout)
+        if packet:
+            args.image.write_bytes(base64.b64decode(packet.pop("jpeg")))
+            print(json.dumps({"id": name, **packet}, ensure_ascii=False))
+        else:
+            print("No new comment.")
+    elif args.action == "speak":
+        speak(args.reply[:400])
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "_window":
+        hwnd, pid = windows_target()
+        if hwnd != int(sys.argv[2]):
+            raise RuntimeError("The requested game window changed.")
+        live_sample(pid)
+        capture_window(hwnd, sys.argv[3])
+    else:
+        main()
