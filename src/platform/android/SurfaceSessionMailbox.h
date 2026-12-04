@@ -80,12 +80,38 @@ public:
         return action;
     }
 
-    // A worker with expiring resources can wait without consuming an action.
-    // Close also wakes this wait, so Take can distinguish process shutdown.
-    bool WaitForActionUntil(std::chrono::steady_clock::time_point deadline)
+    // The Android callback may arrive either side of Stop. The retired device
+    // belongs to its original surface, even after Stop advances generation_.
+    void SetIdlePipelineRetentionEligible(std::uint64_t generation, bool eligible)
+    {
+        std::lock_guard lock(mutex_);
+        if (!closed_ && generation != 0 && generation == generation_)
+            extendedIdleGeneration_ = eligible ? generation : 0;
+    }
+
+    void TrimIdlePipelineCache()
+    {
+        {
+            std::lock_guard lock(mutex_);
+            trimThroughGeneration_ = generation_;
+        }
+        ready_.notify_all();
+    }
+
+    std::chrono::seconds IdlePipelineLifetime(std::uint64_t retiredGeneration) const
+    {
+        std::lock_guard lock(mutex_);
+        if (closed_ || retiredGeneration <= trimThroughGeneration_) return std::chrono::seconds::zero();
+        return std::chrono::seconds(retiredGeneration == extendedIdleGeneration_ ? 90 : 15);
+    }
+
+    // Expiry and memory trim release idle resources on the owner. Neither
+    // enqueues a Stop nor cancels a replacement surface waiting for Take().
+    bool WaitForActionUntil(std::chrono::steady_clock::time_point deadline, std::uint64_t retiredGeneration)
     {
         std::unique_lock lock(mutex_);
-        return ready_.wait_until(lock, deadline, [this] { return closed_ || changed_; });
+        ready_.wait_until(lock, deadline, [&] { return closed_ || changed_ || retiredGeneration <= trimThroughGeneration_; });
+        return closed_ || changed_;
     }
 
     bool IsCurrent(const std::uint64_t generation) const
@@ -160,6 +186,8 @@ private:
     std::condition_variable ready_;
     std::optional<Request> pending_;
     std::uint64_t generation_ = 0;
+    std::uint64_t extendedIdleGeneration_ = 0;
+    std::uint64_t trimThroughGeneration_ = 0;
     bool changed_ = false;
     bool closed_ = false;
     bool suspended_ = false;

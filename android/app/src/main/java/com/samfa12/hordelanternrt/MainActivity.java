@@ -2,6 +2,7 @@ package com.samfa12.hordelanternrt;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.animation.ValueAnimator;
 import android.content.ClipData;
@@ -409,6 +410,8 @@ public class MainActivity extends Activity {
     private boolean surfaceAvailable;
     private boolean surfaceStarted;
     private long surfaceRequestGeneration;
+    private boolean terminalIdlePipelineTrimSignalled;
+    private static volatile boolean diagnosticNativeSessionStarted;
     private boolean menuVisible = true;
     private boolean entryMenuEnabled;
     private boolean entryMenuSidePage;
@@ -1393,6 +1396,7 @@ public class MainActivity extends Activity {
             }
             surfaceRequestGeneration = ProbeBridge.startDiagnosticSurface(currentSurface, getFilesDir().getAbsolutePath());
             surfaceStarted = false; // Accepted/pending is distinct from an RT-presented frame.
+            if (surfaceRequestGeneration > 0) diagnosticNativeSessionStarted = true;
             setGameplayPaused(menuVisible || diagnosticsVisible || openingBenchmarkCancelRequested);
             if (entryMenuEnabled) publishEntryMenuState();
             if (surfaceRequestGeneration == 0) {
@@ -1427,9 +1431,40 @@ public class MainActivity extends Activity {
         setBenchmarkStatusExpanded(false);
         if (musicPlayback != null) musicPlayback.setSuspended(true);
         final long generation = surfaceRequestGeneration;
+        final boolean terminal = shouldForceIdlePipelineTrim();
+        if (generation > 0) {
+            ProbeBridge.setIdlePipelineRetentionEligible(generation, !terminal && canRetainIdlePipelines());
+        }
         surfaceRequestGeneration = 0;
         surfaceStarted = false;
         if (generation != 0) ProbeBridge.stopDiagnosticSurface(generation); // Cancels pending starts too; no join.
+        if (terminal) signalTerminalIdlePipelineTrim();
+    }
+
+    private boolean canRetainIdlePipelines() {
+        try {
+            final ActivityManager manager = (ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null || manager.isLowRamDevice()) return false;
+            final ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+            manager.getMemoryInfo(memory);
+            return !memory.lowMemory;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    private boolean shouldForceIdlePipelineTrim() {
+        return isFinishing() && !isChangingConfigurations();
+    }
+
+    private void signalTerminalIdlePipelineTrim() {
+        if (terminalIdlePipelineTrimSignalled || !diagnosticNativeSessionStarted) return;
+        terminalIdlePipelineTrimSignalled = true;
+        ProbeBridge.trimIdlePipelineCache();
+    }
+
+    private void trimIdlePipelinesForMemoryPressure() {
+        if (diagnosticNativeSessionStarted) ProbeBridge.trimIdlePipelineCache();
     }
 
     private void suspendSurfaceForLifecycle() {
@@ -9998,11 +10033,31 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        if (environmentSurveyMode) { stopEnvironmentSurveySurface(); super.onStop(); return; }
+        if (environmentSurveyMode) {
+            stopEnvironmentSurveySurface();
+            if (shouldForceIdlePipelineTrim()) signalTerminalIdlePipelineTrim();
+            super.onStop(); return;
+        }
         if(openingBenchmarkRecoveryRejected){super.onStop();return;}
         logSurfaceLifecycle("stop");
         stopSurface();
         super.onStop();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        // UI_HIDDEN is a routine Home transition, not a memory pressure signal.
+        if ((level >= TRIM_MEMORY_RUNNING_LOW && level < TRIM_MEMORY_UI_HIDDEN) ||
+                level >= TRIM_MEMORY_BACKGROUND) {
+            trimIdlePipelinesForMemoryPressure();
+        }
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        trimIdlePipelinesForMemoryPressure();
     }
 
     @Override
@@ -10020,6 +10075,7 @@ public class MainActivity extends Activity {
         if (environmentSurveyMode) {
             finishEnvironmentSurvey(3);
             stopEnvironmentSurveySurface();
+            if (shouldForceIdlePipelineTrim()) signalTerminalIdlePipelineTrim();
             reportExecutor.shutdownNow();
             updateExecutor.shutdownNow();
             super.onDestroy();
@@ -10028,6 +10084,7 @@ public class MainActivity extends Activity {
         if(campaignEndFailureDialog!=null)campaignEndFailureDialog.dismiss();
         retainOpeningBenchmarkClient(); // Includes finish/swipe paths with no Bundle callback.
         if(openingBenchmarkRecoveryRejected) {
+            if (shouldForceIdlePipelineTrim()) signalTerminalIdlePipelineTrim();
             handler.removeCallbacksAndMessages(null);
             if(inputManager!=null)inputManager.unregisterInputDeviceListener(controllerDevices);
             if(debugRetryReceiver!=null)unregisterReceiver(debugRetryReceiver);

@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <condition_variable>
+#include <future>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -506,14 +507,53 @@ void TestExpiringWorkerWaitPreservesAction()
 {
     Mailbox mailbox;
     using Clock = std::chrono::steady_clock;
-    Check(!mailbox.WaitForActionUntil(Clock::now()), "idle wait expires without creating a lifecycle action");
     auto ledger = std::make_shared<ReleaseLedger>();
     const auto generation = mailbox.Start(FakeWindow{ledger, 15});
-    Check(mailbox.WaitForActionUntil(Clock::now()), "a pending action takes precedence over expiration");
+    Check(mailbox.WaitForActionUntil(Clock::now(), generation), "a pending action takes precedence over expiration");
     const auto action = mailbox.Take();
     Check(action && action->request && action->generation == generation, "expiration wait leaves request ownership for Take");
+    Check(!mailbox.WaitForActionUntil(Clock::now(), generation), "idle wait expires without creating a lifecycle action");
     mailbox.Close();
-    Check(mailbox.WaitForActionUntil(Clock::now()) && !mailbox.Take(), "closed mailbox wakes either worker wait");
+    Check(mailbox.WaitForActionUntil(Clock::now(), generation) && !mailbox.Take(), "closed mailbox wakes either worker wait");
+}
+
+void TestIdlePipelineRetention()
+{
+    using namespace std::chrono_literals;
+    Mailbox mailbox;
+    auto ledger = std::make_shared<ReleaseLedger>();
+    const auto generation = mailbox.Start(FakeWindow{ledger, 20});
+    const auto start = mailbox.Take();
+    Check(mailbox.IdlePipelineLifetime(generation) == 15s, "missing memory admission keeps the short window");
+    mailbox.SetIdlePipelineRetentionEligible(generation, true);
+    mailbox.SetIdlePipelineRetentionEligible(generation, false);
+    Check(mailbox.IdlePipelineLifetime(generation) == 15s, "a low-memory admission can replace a healthy one");
+    mailbox.SetIdlePipelineRetentionEligible(generation, true);
+    mailbox.Stop(generation);
+    const auto stop = mailbox.Take();
+    // The measured 30.368-second Home trip must fit, while idle retention stays bounded.
+    Check(mailbox.IdlePipelineLifetime(generation) == 90s, "healthy retirement survives an ordinary Home interruption");
+
+    auto idleOwner = std::async(std::launch::async, [&] {
+        return mailbox.WaitForActionUntil(std::chrono::steady_clock::now() + 2 * kWaitLimit, generation);
+    });
+    Check(idleOwner.wait_for(kParkObservation) == std::future_status::timeout, "idle owner waits with resources retained");
+    mailbox.TrimIdlePipelineCache();
+    Check(idleOwner.wait_for(kWaitLimit) == std::future_status::ready && !idleOwner.get(),
+          "memory trim releases the idle wait without generating a surface action");
+    Check(mailbox.IdlePipelineLifetime(generation) == 0s, "trim after stop covers the retired surface");
+
+    const auto next = mailbox.Start(FakeWindow{ledger, 21});
+    const auto replacement = mailbox.Take();
+    mailbox.SetIdlePipelineRetentionEligible(generation, true);
+    Check(mailbox.IdlePipelineLifetime(next) == 15s, "a new generation needs its own memory admission");
+    mailbox.SetIdlePipelineRetentionEligible(next, true);
+    Check(mailbox.IdlePipelineLifetime(next) == 90s, "an older trim does not poison a new surface");
+    mailbox.Publish(next, 1u);
+    mailbox.TrimIdlePipelineCache();
+    mailbox.SetIdlePipelineRetentionEligible(next, true);
+    Check(mailbox.IsCurrent(next) && mailbox.State(next) == 1u && mailbox.IdlePipelineLifetime(next) == 0s,
+          "pressure before retirement preserves active presentation and prevents later retention");
 }
 
 void TestLifecycleChangeWakesBothWaiters(const WakeAction wakeAction, const char* label, const int newId)
@@ -576,6 +616,7 @@ int main()
     TestSameGenerationSuspendResumePreservesPresentedState();
     TestStaleGenerationCannotResumeReplacement();
     TestExpiringWorkerWaitPreservesAction();
+    TestIdlePipelineRetention();
     TestLifecycleChangeWakesBothWaiters(WakeAction::Stop,
         "Stop wakes render and Take waiters", 20);
     TestLifecycleChangeWakesBothWaiters(WakeAction::Replace,

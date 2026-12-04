@@ -56,6 +56,10 @@ public final class ProbeBridge {
     public static native void stopDiagnosticSurface(long generation);
     /** Suspend owner work on a still-valid surface; Stop still retires its resources. */
     public static native boolean setDiagnosticSurfaceSuspended(long generation, boolean suspended);
+    /** Foreground memory admission for this generation's bounded idle RT pipeline retention. */
+    public static native void setIdlePipelineRetentionEligible(long generation, boolean eligible);
+    /** Pressure cutoff for cached/retiring generations; active rendering is unaffected. */
+    public static native void trimIdlePipelineCache();
     public static native int getSurfaceRuntimeState(long generation);
     public static native void setViewControls(float yaw, float pitch, float torchLightStrength, float moveStrafe, float moveForward, boolean crouchHeld, boolean analogueMovement);
     public static native void requestToggleCrouch();

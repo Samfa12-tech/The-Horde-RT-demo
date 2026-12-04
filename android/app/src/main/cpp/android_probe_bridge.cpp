@@ -564,7 +564,6 @@ struct RetiredAndroidDevice
     std::uint64_t surfaceGeneration = 0u;
 };
 RetiredAndroidDevice gRetiredDevice;
-constexpr auto kRetiredDeviceLifetime = std::chrono::seconds(15);
 // Failed retirement retains exactly one context; a later lifecycle action may
 // retry its proof, but can never overwrite it with another device/swapchain.
 std::atomic<bool> gSurfaceRetirementBlocked{false};
@@ -4452,7 +4451,8 @@ bool DestroySwapchainContext(SwapchainContext& context, bool allowDeviceReuse = 
     if(!context.environmentSurvey)gGameSimulation.InvalidateWorldZoneReadiness();
     (void)gGameSimulation.ConfigureSkeletonRevivalPresentation(++gPrivateRevivalResourceGeneration,0,0,false);
     context.rtScene.Destroy();
-    const bool keepDevice = liveShowcase && gRetiredDevice.handles.device == VK_NULL_HANDLE &&
+    const auto idleLifetime = gSurfaceSessions.IdlePipelineLifetime(context.surfaceGeneration);
+    const bool keepDevice = liveShowcase && idleLifetime.count() > 0 && gRetiredDevice.handles.device == VK_NULL_HANDLE &&
         context.compiledPipelineCache != nullptr && !context.compiledPipelineCache->cache.Empty() &&
         !context.compiledPipelineCache->cache.HasLiveLeases();
     if (!keepDevice && !DestroyAndroidPipelineState(context, context.surfaceGeneration)) return false;
@@ -4533,12 +4533,12 @@ bool DestroySwapchainContext(SwapchainContext& context, bool allowDeviceReuse = 
     {
         auto& retired = gRetiredDevice;
         retired.surfaceGeneration = context.surfaceGeneration;
-        retired.expires = std::chrono::steady_clock::now() + kRetiredDeviceLifetime;
+        retired.expires = std::chrono::steady_clock::now() + idleLifetime;
         std::swap(retired.handles, static_cast<AndroidDeviceContext&>(context));
         __android_log_print(ANDROID_LOG_INFO, kTag,
             "HORDE_RT_IDLE_DEVICE_RETAIN generation=%llu pipeline_pairs=%zu timeout_ms=%lld",
             static_cast<unsigned long long>(retired.surfaceGeneration), retired.handles.compiledPipelineCache->cache.Size(),
-            static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(kRetiredDeviceLifetime).count()));
+            static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(idleLifetime).count()));
     }
     else
     {
@@ -6791,7 +6791,9 @@ bool StartSurfaceInternal(ANativeWindow* window,
     std::uint64_t previousDeviceGeneration = 0u;
     if (gRetiredDevice.handles.device != VK_NULL_HANDLE)
     {
-        if (std::chrono::steady_clock::now() >= gRetiredDevice.expires)
+        if (gSurfaceSessions.IdlePipelineLifetime(gRetiredDevice.surfaceGeneration).count() == 0)
+            ExpireRetiredAndroidDevice("memory-trim");
+        else if (std::chrono::steady_clock::now() >= gRetiredDevice.expires)
             ExpireRetiredAndroidDevice("expired");
         else if (environmentSurvey || requireRayQueryCompute)
             ExpireRetiredAndroidDevice("different-mode");
@@ -7031,8 +7033,11 @@ private:
             // Once the render owner has been joined, an idle device has no
             // remaining window or submission. Release it even without a new request.
             if (!gSwapchainThread.joinable() && gRetiredDevice.handles.device != VK_NULL_HANDLE &&
-                !gSurfaceSessions.WaitForActionUntil(gRetiredDevice.expires))
-                ExpireRetiredAndroidDevice("expired");
+                !gSurfaceSessions.WaitForActionUntil(gRetiredDevice.expires, gRetiredDevice.surfaceGeneration))
+            {
+                const bool trimmed = gSurfaceSessions.IdlePipelineLifetime(gRetiredDevice.surfaceGeneration).count() == 0;
+                ExpireRetiredAndroidDevice(trimmed ? "memory-trim" : "expired");
+            }
             auto action = gSurfaceSessions.Take();
             if (!action) break;
             StopSurfaceInternal(action->request && action->request->environmentSurvey);
@@ -7055,7 +7060,13 @@ private:
             if(!action->request->environmentSurvey)
                 gEnvironmentSurveyPreserveStops.store(false,std::memory_order_release);
             // A pending cold start may be paused before driver work begins.
-            gSurfaceSessions.WaitWhileSuspended(action->generation);
+            if (gSurfaceSessions.IsSuspended(action->generation))
+            {
+                // A replacement parked before initialization may never resume.
+                // Retire the old device before this potentially unbounded wait.
+                ExpireRetiredAndroidDevice("replacement-suspended");
+                gSurfaceSessions.WaitWhileSuspended(action->generation);
+            }
             if (!gSurfaceSessions.IsCurrent(action->generation)) continue;
             auto& request = *action->request;
             bool probeCompleted=false, startingSurface=false;
@@ -7529,6 +7540,19 @@ Java_com_samfa12_hordelanternrt_ProbeBridge_startDiagnosticSurface(JNIEnv* env, 
         __android_log_print(ANDROID_LOG_ERROR, kTag, "Could not request native surface owner.");
         return 0;
     }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_samfa12_hordelanternrt_ProbeBridge_setIdlePipelineRetentionEligible(JNIEnv*, jclass, jlong generation, jboolean eligible)
+{
+    if (generation > 0)
+        gSurfaceSessions.SetIdlePipelineRetentionEligible(static_cast<std::uint64_t>(generation), eligible == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_samfa12_hordelanternrt_ProbeBridge_trimIdlePipelineCache(JNIEnv*, jclass)
+{
+    gSurfaceSessions.TrimIdlePipelineCache();
 }
 
 extern "C" JNIEXPORT void JNICALL
