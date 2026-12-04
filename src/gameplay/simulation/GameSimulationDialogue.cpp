@@ -169,10 +169,15 @@ void GameSimulation::InteractWithClaimedChapter() {
         using dialogue::TavernGuidance;
         const auto guidance=waysideArchive_.registerInterpreted?TavernGuidance::Expeditions:
             waysideArchive_.registerRecovered?TavernGuidance::Register:TavernGuidance::Shrine;
-        chapterDialogue_.ShowTavernDirections(context,guidance);
+        if(chapterDialogue_.CanShowTavernDirections(context)) {
+            chapterDialogue_.ShowTavernDirections(context,guidance);
+            return;
+        }
     }
     // Written objects follow campaign and service interactions in this dispatch.
-    openLocalReading_=bellwether::StepLocalReading(CurrentLocalReading(context,context.yaw), openLocalReading_, true);
+    const auto reading=CurrentLocalReading(context,context.yaw);
+    openLocalReading_=bellwether::StepLocalReading(reading,openLocalReading_,true);
+    if(reading==bellwether::LocalReading::None)chapterDialogue_.TryGreetResident(context);
 }
 
 campaign::MillTallyAction GameSimulation::CurrentMillTallyAction(const dialogue::Context& c) const {
@@ -636,13 +641,13 @@ dialogue::Context GameSimulation::ChapterInteractionContext(bool paused,std::opt
         }
     }
     const auto observeShoreOrTradeResident=[&](const std::array<float,3>& foot,
-            std::optional<Tuple>& source,bool& inReach) {
+            std::optional<Tuple>& source,bool& inReach,float reach=2.1f) {
         if(!c.exterior || !c.kitSeated || !playerSupport_.grounded || !chapterTerrain_ ||
            chapterTerrainGeneration_!=worldRoute_.generation)return;
         if(const auto mouth=VisibleResidentMouth(c,foot,*chapterTerrain_)) {
             const float distance=std::hypot(mouth->x-c.player.x,mouth->z-c.player.z);
             source=*mouth;
-            inReach=distance<=2.1f &&
+            inReach=distance<=reach &&
                 std::sin(c.yaw)*(mouth->x-c.player.x)-std::cos(c.yaw)*(mouth->z-c.player.z)>=.65f*distance;
         }
     };
@@ -650,6 +655,28 @@ dialogue::Context GameSimulation::ChapterInteractionContext(bool paused,std::opt
         observeShoreOrTradeResident(salvager_->foot,c.salvagerSource,c.salvagerInReach);
     if(relicDealer_ && IsBellwetherResidentReady(traversal::kRelicDealerResident))
         observeShoreOrTradeResident(relicDealer_->foot,c.relicDealerSource,c.relicDealerInReach);
+    bool artificerInReach=false;
+    if(artificer_ && IsBellwetherResidentReady(traversal::kArtificerResident))
+        observeShoreOrTradeResident(artificer_->foot,c.artificerSource,artificerInReach,2.5f);
+    if(c.exterior && c.kitSeated && c.alive && !c.combat && !paused && !c.traversing &&
+       playerSupport_.grounded && chapterTerrain_ && chapterTerrainGeneration_==worldRoute_.generation) {
+        float bestAlignment=-1.f;
+        const auto consider=[&](Line greeting,const std::optional<Tuple>& mouth,bool inReach) {
+            if(!inReach || !mouth)return;
+            const float dx=mouth->x-c.player.x,dz=mouth->z-c.player.z;
+            const float alignment=(std::sin(c.yaw)*dx-std::cos(c.yaw)*dz)/std::max(.001f,std::hypot(dx,dz));
+            if(alignment>bestAlignment) { bestAlignment=alignment;c.greetingTarget=greeting; }
+        };
+        const auto nearMouth=[&](const std::optional<Tuple>& mouth) {
+            return mouth && ChapterTargetInReach(c,{mouth->x,mouth->y,mouth->z},2.1f,.65f);
+        };
+        consider(Line::KitGreeting,c.companionSource,nearMouth(c.companionSource));
+        consider(Line::TavernKeeperGreeting,c.tavernKeeperSource,nearMouth(c.tavernKeeperSource));
+        consider(Line::RecordKeeperGreeting,c.recordKeeperSource,c.recordKeeperInReach);
+        consider(Line::ArtificerGreeting,c.artificerSource,artificerInReach);
+        consider(Line::SalvagerGreeting,c.salvagerSource,c.salvagerInReach);
+        consider(Line::DealerGreeting,c.relicDealerSource,c.relicDealerInReach);
+    }
     const auto& mark=bellwether::kWaysideMechanism;
     if(config_.combatFoundation1_7 && !legacyCombatCheckpoint_ && c.alive && c.claimed && c.exterior &&
        !c.combat && !c.traversing && c.kitSeated && playerSupport_.grounded && chapterTerrain_ &&
@@ -729,18 +756,14 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
     };
     const auto line=chapterDialogue_.State().line;
     const bool updateResidentAttention=!c.paused && c.alive && !c.traversing;
-    std::optional<Tuple> visibleArtificer;
-    if(updateResidentAttention && artificer_ && IsBellwetherResidentReady(traversal::kArtificerResident) &&
-       c.exterior && c.kitSeated && playerSupport_.grounded &&
-       chapterTerrain_ && chapterTerrainGeneration_==worldRoute_.generation)
-        visibleArtificer=VisibleResidentMouth(c,artificer_->foot,*chapterTerrain_);
+    const auto& visibleArtificer=c.artificerSource;
     if(updateResidentAttention) {
         const bool recordVisible=recordKeeper_ && c.recordKeeperSource.has_value();
         if(recordKeeper_ && recordVisible)recordKeeper_->idleSeconds+=seconds;
         if(recordKeeper_)
             turnOutdoorResident(recordKeeper_->yaw,recordKeeper_->foot,kRecordKeeperRestYaw,
                 recordKeeperAttention_,recordVisible,
-                (line==Line::None && c.recordKeeperInReach) || IsRecordKeeperLine(line));
+                (line==Line::None && c.recordKeeperInReach) || IsRecordKeeperLine(line) || line==Line::RecordKeeperGreeting);
         else
             dialogue::StepResidentAttention(recordKeeperAttention_,false,seconds,kResidentAttentionDuration);
 
@@ -748,7 +771,7 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
             const bool offeringRig=visibleArtificer && millPreparation_==bellwether::MillPreparation::GearingVerified &&
                 CurrentMillAction(c)==bellwether::MillAction::TakeRig;
             turnOutdoorResident(artificer_->yaw,artificer_->foot,bellwether::kArtificerRestYaw,
-                artificerAttention_,visibleArtificer.has_value(),offeringRig);
+                artificerAttention_,visibleArtificer.has_value(),offeringRig || line==Line::ArtificerGreeting);
         } else
             dialogue::StepResidentAttention(artificerAttention_,false,seconds,kResidentAttentionDuration);
 
@@ -757,7 +780,7 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
         if(salvager_)
             turnOutdoorResident(salvager_->yaw,salvager_->foot,bellwether::kSalvagerRestYaw,
                 salvagerAttention_,salvagerVisible,
-                (line==Line::None && c.salvagerInReach) || IsSalvagerLine(line));
+                (line==Line::None && c.salvagerInReach) || IsSalvagerLine(line) || line==Line::SalvagerGreeting);
         else
             dialogue::StepResidentAttention(salvagerAttention_,false,seconds,kResidentAttentionDuration);
 
@@ -765,7 +788,7 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
         if(relicDealer_)
             turnOutdoorResident(relicDealer_->yaw,relicDealer_->foot,bellwether::kRelicDealerRestYaw,
                 relicDealerAttention_,dealerVisible,chapterDialogue_.CanStartRelicDealer(c) ||
-                    dialogue::IsRelicDealerLine(line));
+                    dialogue::IsRelicDealerLine(line) || line==Line::DealerGreeting);
         else
             dialogue::StepResidentAttention(relicDealerAttention_,false,seconds,kResidentAttentionDuration);
     }

@@ -1,5 +1,32 @@
 # Android RT Device Compatibility Record
 
+## 2026-12-04 - Quarter-scale Linear and Temporal on Galaxy S26 Ultra
+
+The Galaxy S26 Ultra (SM-S948B, Android 17/API 37) ran private ARM64 Debug APK
+`4b48cb12b659a2b2e6f3af95439c3c5fb7580e7447537b7e2e817a054163cc27`.
+The installed package matched the staged bytes. Shipping/Mobile hardware
+RayTracingPipeline completed the same private Bellwether route in Linear and
+Temporal at 320 × 180 into a 1280 × 720 swapchain. GPU timestamps and accepted
+presents matched their owning submissions in 5,233 Linear and 4,352 Temporal
+records. The observed thermal status remained 0 during both routes.
+
+| Section | GPU median, Linear / Temporal | Present API interval median, Linear / Temporal |
+| --- | ---: | ---: |
+| Gate | 14.77 / 19.95 ms | 23.00 / 29.17 ms |
+| Market | 23.03 / 28.66 ms | 32.33 / 38.33 ms |
+| Threshold | 32.49 / 39.71 ms | 42.35 / 50.08 ms |
+| Staffed interior | 27.42 / 34.52 ms | 35.87 / 43.82 ms |
+
+The ordinary portrait Graphics menu accepted 25%. The repeat-visit scene then
+presented 360 × 743 into 1440 × 2971 in both modes. At 149 completed frames,
+the latest whole-RT timestamps were 90.254 ms Linear and 136.397 ms Temporal.
+These are individual native-viewport samples. The moving Temporal hearth clip
+showed the fire and the surrounding stonework returning after a camera pan
+without a persistent visible trail. The private settings were restored and save
+fingerprints matched. This evidence applies to the first filtering candidate
+APK. The paired route intervals describe successful present API returns.
+[Device and artifact receipt](evidence/2026-12-04-quarter-scale/android.json)
+
 ## 2026-12-03 - Bellwether ordinary first tavern visit baseline
 
 The Galaxy S26 Ultra (SM-S948B, Android 17/API 37, Adreno 840, Vulkan 1.4.295,

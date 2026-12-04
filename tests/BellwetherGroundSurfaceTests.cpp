@@ -21,11 +21,14 @@ bool LoadTown(const std::filesystem::path& assetsRoot,assets::StaticMeshAsset& m
            assets::StaticMeshAsset::Load(directory/"bellwether-tavern-v1.glb",manifest,mesh,error);
 }
 
-auto WalkableTriangles(const assets::StaticMeshAsset& mesh) {
+auto OriginalWalkableTriangles(const assets::StaticMeshAsset& mesh) {
     std::map<assets::WorldTriangleKey,std::size_t> result;
     for(const auto& primitive:mesh.primitives) {
         if(mesh.nodeTransforms[primitive.nodeTransformIndex].name!="BellwetherWalkable")continue;
-        for(std::size_t i=0;i<primitive.indexCount;i+=3)
+        const bool stone=mesh.materials[primitive.materialIndex].name=="HordeTownStone";
+        const auto storeIndices=stone?3*horde::gameplay::bellwether::kStoreRoomExtraGround:0;
+        if(primitive.indexCount<storeIndices)return decltype(result){};
+        for(std::size_t i=0;i<primitive.indexCount-storeIndices;i+=3)
             ++result[assets::KeyWorldTriangle(mesh,primitive,i)];
     }
     return result;
@@ -89,9 +92,10 @@ int main(int argc,char** argv) {
     };
     std::string error;
     assets::StaticMeshAsset candidate;
-    check(LoadTown(root,candidate,error),error.c_str());
+    const bool loadedTown = LoadTown(root,candidate,error);
+    check(loadedTown,error.c_str());
     if(failures) return 1;
-    const auto candidateFaces=WalkableTriangles(candidate);
+    const auto candidateFaces=OriginalWalkableTriangles(candidate);
     constexpr std::uint64_t pinnedParentWalkableDigest=0x5f3cbe2d8ff393eaull;
     const auto actualWalkableDigest=WalkableDigest(candidateFaces);
     if(candidateFaces.size()!=4947 || actualWalkableDigest!=pinnedParentWalkableDigest)
@@ -106,20 +110,29 @@ int main(int argc,char** argv) {
             name=="ChapterTrailDampSand"?1u:2u;
         if(material<2)materialFaces[material]+=primitive.indexCount/3u;
     }
-    check(materialFaces[0]==2890 && materialFaces[1]==2057,
-          "the c768 parent walkable roster is exactly 2,890 town-stone paving and 2,057 damp-earth route faces");
+    check(materialFaces[0]==2890+horde::gameplay::bellwether::kStoreRoomExtraGround && materialFaces[1]==2057,
+          "the original paving and trail roster gains only the fourteen store entry and floor triangles");
     check(candidate.primitives.size()==8 && candidate.materials.size()==7,
           "the town GLB keeps the accepted earth-and-stone material roster");
 
     LoadedScene candidateScene;
-    check(LoadScene(root,candidateScene,error),error.c_str());
+    const bool loadedScene = LoadScene(root,candidateScene,error);
+    check(loadedScene,error.c_str());
     if(failures)return 1;
+    constexpr auto rayFootprintMip = static_cast<std::uint32_t>(
+        horde::vulkan::raytracing::RtMaterialFlag::RayFootprintMip);
+    for (const auto& material : candidateScene.world.materials) {
+        const bool terrain = material.name == "ChapterTrailDampSand" ||
+                             material.name == "ChapterForestGround";
+        check(((material.flags & rayFootprintMip) != 0u) == terrain,
+              "the terrain materials opt in to ray footprint mip selection");
+    }
     check(candidateScene.ground>=4947 && candidateScene.obstacles>0,
           "terrain and non-walkable building contacts remain admitted");
     check(candidateScene.obstacles==candidateScene.baseObstacles+
-              kBellwetherSolidTriangles-horde::gameplay::bellwether::kBellwetherHearthDressingVisualOnlyTriangles+
-              kBellwetherGlazingTriangles,
-          "the ordinary town load skips only the generated hearth visual span and keeps every original contact plus the 128-triangle ledge/log tail");
+              kBellwetherSolidTriangles-horde::gameplay::bellwether::kBellwetherHearthDressingVisualOnlyTriangles-
+              horde::gameplay::bellwether::kStoreRoomStockTriangles+kBellwetherGlazingTriangles,
+          "the town keeps the hearth and prop contacts and the physical store structure while ignoring render-only stock");
     const auto route=candidateScene.support->Query(48.3f,92.2f);
     check(route.found && route.walkable && route.surface==horde::gameplay::simulation::SupportSurface::Earth,
           "the mapped lower route uses Earth support under the authored soil material");

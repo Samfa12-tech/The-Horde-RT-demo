@@ -144,10 +144,13 @@ constexpr float kDefaultAndroidRtRenderScale = 0.50f;
 constexpr uint32_t kMaxFramesInFlight = 1u;
 #if HORDE_RT_BELLWETHER_RESIDENT_CANDIDATE
 constexpr std::int32_t kBellwetherDoorwayMeasurementCheckpoint = 337;
+constexpr std::int32_t kBellwetherBenchmarkTrackCheckpoint = 360;
+#if HORDE_RT_ANDROID_TEMPORAL
+constexpr std::int32_t kBellwetherQuarterScaleTrackCheckpoint = 399;
+#endif
 #if HORDE_RT_BELLWETHER_COMBINED_RESIDENTS
 constexpr std::int32_t kBellwetherResidentRoundtripMeasurementCheckpoint = 347;
 constexpr std::int32_t kBellwetherWestRoundtripMeasurementCheckpoint = 349;
-constexpr std::int32_t kBellwetherBenchmarkTrackCheckpoint = 360;
 #endif
 #endif
 
@@ -157,6 +160,9 @@ using BellwetherMeasurementRoute = horde::gameplay::validation::BellwetherMeasur
 std::optional<BellwetherMeasurementRoute> BellwetherMeasurementForCheckpoint(std::int32_t id) {
     if (id == kBellwetherDoorwayMeasurementCheckpoint) return BellwetherMeasurementRoute::Doorway;
     if (id == kBellwetherBenchmarkTrackCheckpoint) return BellwetherMeasurementRoute::BenchmarkTrack;
+#if HORDE_RT_ANDROID_TEMPORAL
+    if (id == kBellwetherQuarterScaleTrackCheckpoint) return BellwetherMeasurementRoute::QuarterScaleTrack;
+#endif
 #if HORDE_RT_BELLWETHER_COMBINED_RESIDENTS
     if (id == kBellwetherResidentRoundtripMeasurementCheckpoint) return BellwetherMeasurementRoute::EastRoundTrip;
 #if HORDE_RT_BELLWETHER_RELIC_DEALER_CANDIDATE
@@ -171,6 +177,7 @@ const char* BellwetherMeasurementLogTag(BellwetherMeasurementRoute route) {
     case BellwetherMeasurementRoute::EastRoundTrip: return "HORDE_BELLWETHER_RESIDENT_ROUNDTRIP";
     case BellwetherMeasurementRoute::WestRoundTrip: return "HORDE_BELLWETHER_WEST_ROUNDTRIP";
     case BellwetherMeasurementRoute::BenchmarkTrack: return "HORDE_BELLWETHER_BENCHMARK_TRACK";
+    case BellwetherMeasurementRoute::QuarterScaleTrack: return "HORDE_BELLWETHER_QUARTER_SCALE_TRACK";
     default: return "HORDE_BELLWETHER_DOORWAY";
     }
 }
@@ -1510,6 +1517,10 @@ void PublishSimulationUiState()
             (simulation.openLocalReading != LocalReading::None ? (1 << 28) : 0) |
             (simulation.localReadingTarget == LocalReading::HouseBStockLedger ? (1 << 29) : 0) | 1;
     }
+    else if ((contextualControls & (1 << 9)) == 0 &&
+             simulation.residentGreeting!=horde::gameplay::dialogue::Line::None) {
+        contextualControls |= INT32_MIN | (1 << 28) | 1;
+    }
     // Keep the grounded reunion action available beside the return-rope prompt.
     if (simulation.NeedsRaiseLanternPrompt()) contextualControls |= (1 << 13) | 2;
     if (simulation.tavernLanternAvailable && (contextualControls & 4)) contextualControls |= 1 << 21;
@@ -2294,7 +2305,8 @@ bool ResolveDebugCheckpoint(const std::int32_t id, DebugCheckpointSelection& sel
         case BellwetherMeasurementRoute::WestRoundTrip:
             selection.checkpoint.name = "bellwether-west-roundtrip-measurement"; break;
         case BellwetherMeasurementRoute::BenchmarkTrack:
-            selection.checkpoint.name = "bellwether-track-v1"; break;
+        case BellwetherMeasurementRoute::QuarterScaleTrack:
+            selection.checkpoint.name = horde::gameplay::validation::BellwetherMeasurementName(*route); break;
         default: selection.checkpoint.name = "bellwether-doorway-measurement"; break;
         }
         return true;
@@ -4638,13 +4650,14 @@ bool RenderFrame(SwapchainContext& context, bool& rtFramePresented, bool& resour
             } else if (context.bellwetherDoorway->probe.Complete()) {
                 const auto route = context.bellwetherDoorway->MeasurementRoute();
                 const auto returns = context.bellwetherDoorway->probe.Returns();
-                if (route == BellwetherMeasurementRoute::BenchmarkTrack) {
+                if (context.bellwetherDoorway->probe.Track()) {
                     horde::vulkan::raytracing::PresentableTinyRtScene::StorageImageCapture image;
                     std::string diagnostic;
                     bool captured = context.rtScene.CaptureStorageImage(image, diagnostic);
                     if (captured) {
+                        const std::string name = horde::gameplay::validation::BellwetherMeasurementName(route);
                         std::ofstream proof(std::filesystem::path(context.reportDirectory) /
-                            "bellwether-track-v1-final.ppm", std::ios::binary | std::ios::trunc);
+                            (name + "-final.ppm"), std::ios::binary | std::ios::trunc);
                         proof << "P6\n" << image.width << ' ' << image.height << "\n255\n";
                         for (std::size_t i = 0; i + 3 < image.rgba.size(); i += 4)
                             proof.write(reinterpret_cast<const char*>(image.rgba.data() + i), 3);

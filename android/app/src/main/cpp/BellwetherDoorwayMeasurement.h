@@ -38,12 +38,13 @@ public:
                const std::filesystem::path& report, TimePoint now,
                Route route = Route::Doorway) {
         route_ = route;
+        if (!probe.Start(state, route_)) return false;
         clock_ = gameplay::validation::ChapterRouteMeasurementClock(
-            (ResidentRoundTrip() || route == Route::BenchmarkTrack) ? gameplay::validation::BellwetherDoorwayProbe::kResidentRoundTripDeadlineSeconds
+            (ResidentRoundTrip() || probe.Track()) ? gameplay::validation::BellwetherDoorwayProbe::kResidentRoundTripDeadlineSeconds
                           : gameplay::validation::ChapterRouteMeasurementClock::kDefaultDeadlineSeconds);
         frames_.open(report, std::ios::trunc);
         frames_.imbue(std::locale::classic());
-        if (!frames_ || !probe.Start(state, route_)) return false;
+        if (!frames_) return false;
         start_ = now;
 #if HORDE_RT_DISPATCH_CLOCK_PROBE
         report_ = report;
@@ -172,7 +173,8 @@ public:
         const auto& frame = sample.identity.submitted;
         const auto serial = frame.submissionSerial;
         const auto phase = tag.phase;
-        const bool track = route_ == Route::BenchmarkTrack;
+        const bool track = probe.Track();
+        const unsigned trackDivisor = route_ == Route::QuarterScaleTrack ? 4u : 2u;
         const bool room = phase == "room" || phase == "staffed-interior";
         if (serial != tag.identity.submissionSerial ||
             frame.frame.recordSerial != tag.identity.frame.recordSerial ||
@@ -201,8 +203,8 @@ public:
         const auto& cycle = stages[RtStageIndex(RtStage::WholeFrameCycle)];
         if (track && (dimensions.outputWidth != gameplay::validation::kBellwetherBenchmarkOutputWidth ||
             dimensions.outputHeight != gameplay::validation::kBellwetherBenchmarkOutputHeight ||
-            dimensions.internalWidth != gameplay::validation::kBellwetherBenchmarkOutputWidth / 2 ||
-            dimensions.internalHeight != gameplay::validation::kBellwetherBenchmarkOutputHeight / 2 ||
+            dimensions.internalWidth != gameplay::validation::kBellwetherBenchmarkOutputWidth / trackDivisor ||
+            dimensions.internalHeight != gameplay::validation::kBellwetherBenchmarkOutputHeight / trackDivisor ||
             !tag.glassEnabled || sample.scene.pipeline.waterQuality != RtWaterQuality::Mobile ||
             !sample.scene.fireQuality || sample.scene.fireQuality->quality != RtFireQuality::Low ||
             !sample.scene.shadowQuality || sample.scene.shadowQuality->mode != RtShadowMode::Current ||

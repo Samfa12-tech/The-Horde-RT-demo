@@ -27,6 +27,8 @@ function Assert-CollapseGradleInventory([string]$Text) {
         'models/world/runtime/forest-road-clue-v1/horde-road-waystone.glb',
         'models/world/runtime/bellwether-tavern-v1/asset.manifest.json',
         'models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb',
+        'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json',
+        'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb',
         'models/world/runtime/bellwether-tavern-v1/garden-crops.manifest.json',
         'models/world/runtime/bellwether-tavern-v1/garden-crops.glb',
         'models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json',
@@ -117,7 +119,7 @@ function Assert-EquipmentAndroidStaging([string]$Gradle, [string]$Activity) {
                        $_ -like 'textures/props/runtime/bellwether-roof-v1/*.android.ktx2' -or
                        $_ -like 'models/characters/runtime/kit-warden-v1/*' -or
                        $_ -like 'textures/characters/runtime/kit-warden-v1/*.android.ktx2' })
-    Require ($required.Count -eq 51) 'Android equipment and chapter staging require the closed 51-file package roster.'
+    Require ($required.Count -eq 53) 'Android equipment and chapter staging require the closed 53-file package roster.'
     $startup=@([regex]::Matches($Activity,
         '(?ms)^    StartupDiagnostics prepareInitialDiagnostics\(\)\s*\{(.*?)^    \}'))
     $helper=@([regex]::Matches($Activity,
@@ -403,6 +405,8 @@ try {
     }
     $townFiles=@('models/world/runtime/bellwether-tavern-v1/asset.manifest.json',
         'models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb',
+        'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json',
+        'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb',
         'models/world/runtime/bellwether-tavern-v1/garden-crops.manifest.json',
         'models/world/runtime/bellwether-tavern-v1/garden-crops.glb',
         'models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json',
@@ -439,11 +443,28 @@ try {
     }
     $bellwetherManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/asset.manifest.json'
     $bellwetherManifest=Get-Content -LiteralPath $bellwetherManifestPath -Raw | ConvertFrom-Json
-    Require ($bellwetherManifest.budgets.maxVertices -eq 128499 -and
-             $bellwetherManifest.budgets.maxIndices -eq 179370 -and
+    Require ($bellwetherManifest.budgets.maxVertices -eq 143550 -and
+             $bellwetherManifest.budgets.maxIndices -eq 191244 -and
              $bellwetherManifest.budgets.maxPrimitives -eq 8 -and
              $bellwetherManifest.budgets.maxMaterials -eq 7 -and
-             $bellwetherManifest.lods[0].maxTriangles -eq 59790) 'The 520-triangle hearth layer stays inside the original seven-material/eight-primitive town inventory with exact geometry budgets.'
+             $bellwetherManifest.lods[0].maxTriangles -eq 63748) 'The combined town keeps the seven-material/eight-primitive inventory and exact geometry budget.'
+    $propProxyManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json'
+    $propProxyManifest=Get-Content -LiteralPath $propProxyManifestPath -Raw | ConvertFrom-Json
+    Require ($propProxyManifest.asset -eq 'bellwether-town-prop-contact-proxies' -and
+             $propProxyManifest.budgets.maxVertices -eq 12276 -and
+             $propProxyManifest.budgets.maxIndices -eq 12276 -and
+             $propProxyManifest.budgets.maxPrimitives -eq 4 -and
+             $propProxyManifest.budgets.maxMaterials -eq 4 -and
+             $propProxyManifest.budgets.maxTextureLayersPerKind -eq 1 -and
+             $propProxyManifest.lods[0].maxTriangles -eq 4092) 'The contact proxy stays a bounded four-material support-only asset.'
+    $townPropGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-town-prop-details-v1/geometry.generated.h') -Raw
+    Require ($townPropGeometry -match 'kBellwetherTownPropVisualOnlyTriangles=6152;' -and
+             $townPropGeometry -match 'kBellwetherTownPropContactProxyTriangles=4092;' -and
+             $townPropGeometry -match '"HordePrivyLinen", 300') 'The exact 4,092 removed prop faces stay in contact while 6,152 replacement faces remain render-only.'
+    $storeGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-store-room-v1/geometry.generated.h') -Raw
+    Require ($storeGeometry -match 'kStoreRoomExtraSolid=1884' -and
+             $storeGeometry -match 'kStoreRoomExtraGround=14' -and
+             $storeGeometry -match 'kStoreRoomStockTriangles=1556') 'The store contribution retains its measured contact, stock and walkable counts.'
     $hearthGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-hearth-dressing-v1/geometry.generated.h') -Raw
     Require ($hearthGeometry -match 'kBellwetherHearthDressingRenderTriangles=520;' -and
              $hearthGeometry -match 'kBellwetherHearthDressingContactTriangles=128;' -and

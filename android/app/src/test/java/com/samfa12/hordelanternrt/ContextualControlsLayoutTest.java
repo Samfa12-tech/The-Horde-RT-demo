@@ -134,6 +134,8 @@ public final class ContextualControlsLayoutTest {
 
     @Test
     public void relicDealerShowsTheTradeConversationAction() {
+        assertEquals("Talk", MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(),
+                Integer.MIN_VALUE | (1 << 28) | 1));
         final int tradePrompt = (7 << 16) | (52 << 25) | 1;
         assertEquals(R.string.ask_relic_dealer_trade, MainActivity.contextualInteractLabel(tradePrompt));
         assertEquals("Ask about trade", MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(), tradePrompt));

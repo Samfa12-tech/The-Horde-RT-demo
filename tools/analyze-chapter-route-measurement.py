@@ -323,6 +323,9 @@ def analyze_bellwether(name, analysis_name, *, print_phases=True, resident_round
         wheel_assets = {'mill-waterwheel.manifest.json', 'mill-waterwheel.glb'}
         silver_assets = {'road-silver.manifest.json', 'road-silver.glb'}
         stock_assets = {'stock-heads.manifest.json', 'stock-heads.glb'} if west else set()
+        proxy_assets = {'town-prop-contact-proxies.manifest.json', 'town-prop-contact-proxies.glb'}
+        if proxy_assets.intersection(hashes):
+            original_assets |= proxy_assets
         assert stock_assets <= set(hashes)
         assert set(hashes) - stock_assets in (original_assets, original_assets | drive_assets,
                                original_assets | drive_assets | wheel_assets,
@@ -756,10 +759,13 @@ def verify_fsr_provider(root, run):
     return {**provider, 'firstPresentationVerified': True}
 
 
-def analyze_bellwether_track(name, analysis_name, verify_fsr=False):
+def analyze_bellwether_track(name, analysis_name, verify_fsr=False, quarter_scale=False):
     root = pathlib.Path(name)
     windows = (root / 'completed-frames.csv').is_file()
-    source = root / ('completed-frames.csv' if windows else 'bellwether-track-v1.csv')
+    track = 'bellwether-track-quarter-v1' if quarter_scale else 'bellwether-track-v1'
+    if quarter_scale and windows:
+        raise ValueError('The quarter-scale track is an Android-only comparison')
+    source = root / ('completed-frames.csv' if windows else f'{track}.csv')
     with source.open(newline='') as stream:
         rows = list(csv.DictReader(stream))
     phases = ('warmup-outbound', 'gate', 'market', 'threshold', 'staffed-interior', 'complete')
@@ -794,8 +800,10 @@ def analyze_bellwether_track(name, analysis_name, verify_fsr=False):
             raise ValueError('Windows track has a vendor preset without a vendor mode')
         elif min(width, height, output_width, output_height) <= 0 or scaled:
             raise ValueError('Windows track requires positive equal native internal/output extents')
-    elif (width, height, output_width, output_height) != (640, 360, 1280, 720):
-        raise ValueError('Android track requires the fixed 640x360 internal and 1280x720 output extent')
+    else:
+        expected_width, expected_height = (320, 180) if quarter_scale else (640, 360)
+        if (width, height, output_width, output_height) != (expected_width, expected_height, 1280, 720):
+            raise ValueError(f'{track} requires the fixed {expected_width}x{expected_height} internal and 1280x720 output extent')
     for row in rows:
         serial, tick = int(row['submission_serial']), int(row['tick'])
         if previous_serial is not None and (serial != previous_serial + 1 or tick < previous_tick or tick - previous_tick > 4):
@@ -818,7 +826,7 @@ def analyze_bellwether_track(name, analysis_name, verify_fsr=False):
         if not re.fullmatch(r'[0-9a-f]{64}', row['shader_sha256']):
             raise ValueError(f'Frame {serial} has an invalid shader identity')
         identity = current
-    result = dict(track='bellwether-track-v1', complete=True, classification='private',
+    result = dict(track=track, complete=True, classification='private',
         platform='Windows' if windows else 'Android', backend=identity[2],
         internal=[width, height], output=[output_width, output_height],
         measuredShaderSha256s=sorted({row['shader_sha256'] for name in phases[1:-1] for row in groups[name]}),
@@ -874,6 +882,7 @@ if __name__=='__main__':
     mode.add_argument('--bellwether-resident-roundtrip', action='store_true')
     mode.add_argument('--bellwether-west-roundtrip', action='store_true')
     mode.add_argument('--bellwether-track', action='store_true')
+    mode.add_argument('--android-bellwether-quarter-scale-track', action='store_true')
     mode.add_argument('--compare-bellwether-keeper', action='store_true')
     mode.add_argument('--android-bellwether-doorway', action='store_true')
     mode.add_argument('--android-bellwether-resident-roundtrip', action='store_true')
@@ -901,6 +910,8 @@ if __name__=='__main__':
     for name in args.directories:
         if args.bellwether_track:
             analyze_bellwether_track(name, args.analysis_name, args.verify_fsr_provider)
+        elif args.android_bellwether_quarter_scale_track:
+            analyze_bellwether_track(name, args.analysis_name, quarter_scale=True)
         elif args.android_bellwether_hearth_clock:
             from analyze_android_dispatch_clock import analyze_hearth
             result = analyze_hearth(name, args.android_bellwether_hearth_clock,

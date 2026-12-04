@@ -151,6 +151,8 @@ public class MainActivity extends Activity {
     private static final String EXTRA_DEBUG_SCALE = "horde.debug.scale";
     private static final String BELLWETHER_BENCHMARK_TRACK = "bellwether-track-v1";
     private static final int BELLWETHER_BENCHMARK_CHECKPOINT = 360;
+    private static final String BELLWETHER_QUARTER_SCALE_TRACK = "bellwether-track-quarter-v1";
+    private static final int BELLWETHER_QUARTER_SCALE_CHECKPOINT = 399;
     private static final String EXTRA_DEBUG_DUST = "horde.debug.dust";
     private static final String EXTRA_DEBUG_AUTOSTART = "horde.debug.autostart";
     private static final String EXTRA_DEBUG_OVERLAY = "horde.debug.overlay";
@@ -1154,6 +1156,8 @@ public class MainActivity extends Activity {
                     stageAsset("models/world/runtime/forest-rocks-v1/horde-rock-upright_crag.glb", "models/world/runtime/forest-rocks-v1/horde-rock-upright_crag.glb") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/asset.manifest.json", "models/world/runtime/bellwether-tavern-v1/asset.manifest.json") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb", "models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb") &&
+                    stageAsset("models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json", "models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json") &&
+                    stageAsset("models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb", "models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json", "models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/privy-rag.glb", "models/world/runtime/bellwether-tavern-v1/privy-rag.glb") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/road-silver.manifest.json", "models/world/runtime/bellwether-tavern-v1/road-silver.manifest.json") &&
@@ -7658,6 +7662,10 @@ public class MainActivity extends Activity {
             case "bellwether-doorway-measurement": return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE ? 337 : -1;
             case BELLWETHER_BENCHMARK_TRACK:
                 return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE ? BELLWETHER_BENCHMARK_CHECKPOINT : -1;
+            case BELLWETHER_QUARTER_SCALE_TRACK:
+                return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE && BuildConfig.TEMPORAL_UPSCALING &&
+                        GraphicsPreferences.validScale(25, GraphicsPreferences.MIN_RENDER_SCALE_PERCENT)
+                        ? BELLWETHER_QUARTER_SCALE_CHECKPOINT : -1;
             case "bellwether-resident-roundtrip-measurement":
                 return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE &&
                         BuildConfig.BELLWETHER_COMBINED_RESIDENTS ? 347 : -1;
@@ -7856,15 +7864,17 @@ public class MainActivity extends Activity {
         final boolean motionRequested = requestedMotion != null && requestedMotionId != null &&
                 requestedCheckpoint < 0 && !requestedReplay && !requestedCapture && !hasRtLabIntent &&
                 !intent.hasExtra(EXTRA_BENCHMARK_RUN_ID);
-        if (BELLWETHER_BENCHMARK_TRACK.equals(requestedCheckpointName)) {
-            if (requestedCheckpoint != BELLWETHER_BENCHMARK_CHECKPOINT || surfaceView != null ||
+        final boolean quarterScaleTrack = BELLWETHER_QUARTER_SCALE_TRACK.equals(requestedCheckpointName);
+        if (quarterScaleTrack || BELLWETHER_BENCHMARK_TRACK.equals(requestedCheckpointName)) {
+            final int trackCheckpoint = quarterScaleTrack ? BELLWETHER_QUARTER_SCALE_CHECKPOINT : BELLWETHER_BENCHMARK_CHECKPOINT;
+            if (requestedCheckpoint != trackCheckpoint || surfaceView != null ||
                     requestedReplay || requestedCapture || requestedMotion != null || hasRtLabIntent ||
                     !gpuTimingEnabled || intent.hasExtra(EXTRA_DEBUG_SCALE) || intent.hasExtra(EXTRA_DEBUG_DUST) ||
                     intent.hasExtra(EXTRA_DEBUG_WATER) || intent.hasExtra(EXTRA_BENCHMARK_RUN_ID)) {
                 Log.w(TAG, "Bellwether track requires a fresh candidate launch with fixed graphics and GPU timing.");
                 return;
             }
-            setNativeGraphics(new GraphicsPreferences.Values(50, WATER_QUALITY_MOBILE, GraphicsPreferences.FIRE_LOW,
+            setNativeGraphics(new GraphicsPreferences.Values(quarterScaleTrack ? 25 : 50, WATER_QUALITY_MOBILE, GraphicsPreferences.FIRE_LOW,
                     30, true, GraphicsPreferences.SHADOW_CURRENT, false, 0));
             bellwetherBenchmarkTrackLaunch = true;
         }
@@ -9348,7 +9358,7 @@ public class MainActivity extends Activity {
         }
         if ((state & CONTEXTUAL_BELLWETHER_OPTIONAL_ACTION) != 0) {
             switch ((state >>> 25) & 7) {
-                case 0: return R.string.talk_through_grate;
+                case 0: return (state & (1 << 28)) != 0 ? R.string.talk_to_resident : R.string.talk_through_grate;
                 case 1: return R.string.take_mill_tally;
                 case 2: return R.string.sell_mill_tally;
                 case 3: return R.string.record_mill_tally_claim;

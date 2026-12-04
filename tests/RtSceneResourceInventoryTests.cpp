@@ -1774,7 +1774,10 @@ struct PresentableTinyRtSceneObservationTestAccess
         // in the existing bark primitive, without expanding either row capacity.
         // Eight original F03 kerbs and one marked waystone add 144 triangles
         // in the existing consolidated masonry owner, without a new row.
-        constexpr auto townTriangles=horde::scene::kBellwetherSolidTriangles+horde::scene::kBellwetherGroundTriangles;
+        constexpr auto townTriangles=horde::scene::kBellwetherSolidTriangles-
+            horde::gameplay::bellwether::kBellwetherTownPropContactProxyTriangles+
+            horde::gameplay::bellwether::kBellwetherTownPropVisualOnlyTriangles+
+            horde::scene::kBellwetherGroundTriangles;
         // The separate crop GLB is appended to the shared world owner after the town shell.
         constexpr auto cropTriangles=horde::scene::kBellwetherFoliageTriangles;
         constexpr std::size_t addedIndices = 46140u + (2u*664u + 960u + 12u + 323264u + 39266u + 656u + 6184u + 17712u + townTriangles + cropTriangles + 6168u + 11904u + 72u + 144u)*3u;
@@ -1826,7 +1829,9 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kMarketStallsSolidTriangles+
             horde::gameplay::bellwether::kTavernFrontageSolidTriangles+
             horde::gameplay::bellwether::kVillageLifeSolidTriangles+
-            horde::gameplay::bellwether::kChurchApronGroundTriangles;
+            horde::gameplay::bellwether::kChurchApronGroundTriangles+
+            horde::gameplay::bellwether::kStoreRoomExtraGround+
+            horde::gameplay::bellwether::kStoreRoomExtraSolid-horde::gameplay::bellwether::kStoreRoomStockTriangles;
         const bool supportFits=support && supportTriangles==expectedSupportTriangles &&
             support->NonWalkableTriangleCount()+horde::scene::kFlaskRestBasinsContactTriangles<=
                 support->NonWalkableCapacity(support->TriangleCount()+support->StepTriangleCount());

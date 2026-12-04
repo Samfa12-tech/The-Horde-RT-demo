@@ -153,6 +153,8 @@ if($doorway) {
  $tavernAssetHashes=@{}
  $tavernRoot=Join-Path $assetRoot 'models/world/runtime/bellwether-tavern-v1'
  $names=@('asset.manifest.json','bellwether-tavern-v1.glb','south-door.manifest.json','bellwether-south-door.glb')
+ $proxies=@('town-prop-contact-proxies.manifest.json','town-prop-contact-proxies.glb')
+ if($proxies | Where-Object {Test-Path -LiteralPath (Join-Path $tavernRoot $_)}) { $names+=$proxies }
  $drive=@('mill-bench-drive.manifest.json','mill-bench-drive.glb')
  if($drive | Where-Object {Test-Path -LiteralPath (Join-Path $tavernRoot $_)}) { $names+=$drive }
  $wheel=@('mill-waterwheel.manifest.json','mill-waterwheel.glb')

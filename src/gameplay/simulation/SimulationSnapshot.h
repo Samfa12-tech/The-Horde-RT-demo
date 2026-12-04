@@ -121,10 +121,11 @@ struct SimulationSnapshot
     bellwether::TavernDoor tavernDoor;
     bellwether::DoorAction tavernDoorAction=bellwether::DoorAction::None;
     bool gardenGrateTalkAvailable=false;
+    dialogue::Line residentGreeting=dialogue::Line::None;
     bellwether::PrivyRagState privyRag=bellwether::PrivyRagState::Available;
     bellwether::PrivyRagAction privyRagAction=bellwether::PrivyRagAction::None;
     [[nodiscard]] bool HasChapterInteractPrompt() const {
-        return tavernConversationAvailable || kitTreasureTalkAvailable || tavernDirectionsAvailable ||
+        return residentGreeting!=dialogue::Line::None || tavernConversationAvailable || kitTreasureTalkAvailable || tavernDirectionsAvailable ||
             localReadingTarget!=bellwether::LocalReading::None || tavernLanternFittingAvailable ||
             recordKeeperAction!=dialogue::RecordKeeperAction::None || waysideArchiveAction!=bellwether::ArchiveAction::None ||
             tavernDoorAction!=bellwether::DoorAction::None || millAction!=bellwether::MillAction::None ||

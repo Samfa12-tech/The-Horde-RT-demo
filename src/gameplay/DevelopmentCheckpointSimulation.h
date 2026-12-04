@@ -800,6 +800,8 @@ inline bool StageDevelopmentCheckpointSimulation(
             if(!walkTo(routeInput,advance,destination.x,destination.z))return finalize(false);
         }
         // Walk the last metres from the authored route into the street view.
+        for(const auto& waypoint:checkpoint.streetApproach)
+            if(!walkTo(routeInput,advance,waypoint.x,waypoint.z))return finalize(false);
         if(checkpoint.walksBeyondExteriorStation && !walkTo(routeInput,advance,checkpoint.cameraX,checkpoint.cameraZ))
             return finalize(false);
         routeInput.moveForward=0;routeInput.runHeld=false;

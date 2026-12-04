@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 #include <string_view>
 
 #include "gameplay/ShowcaseRoute.h"
@@ -88,6 +89,7 @@ struct DevelopmentCheckpoint
     BellwetherStaffedView bellwetherStaffedView = BellwetherStaffedView::None;
     // Real attack-phase staging: yellow windup/contact, red windup/contact, accepted hit.
     std::uint8_t combatFeedbackCapture = 0u;
+    std::span<const traversal::BellwetherStation> streetApproach{};
 };
 
 // Canonical chapter captures require the same authored scene as the live
@@ -99,7 +101,11 @@ inline constexpr bool DevelopmentCheckpointRequiresAuthoredChapter(
         checkpoint.bellwetherStations!=0 || checkpoint.bellwetherStaffedView!=BellwetherStaffedView::None;
 }
 
-inline constexpr std::array<DevelopmentCheckpoint, 158u> kDevelopmentCheckpoints{{
+inline constexpr std::array<traversal::BellwetherStation,3> kMarketRearApproach{{
+    {78.63f,132.44f},{78.71f,137.48f},{77.9f,138.85f}}};
+inline constexpr std::array<traversal::BellwetherStation,5> kStoreMarketApproach{{
+    {78.63f,132.44f},{77.79f,141.50f},{68.82f,146.22f},{65.85f,151.96f},{63.55f,154.18f}}};
+inline constexpr std::array<DevelopmentCheckpoint, 163u> kDevelopmentCheckpoints{{
     {.id=234,.name="attack-ring-yellow-windup",.baseShowcaseCheckpointId=12,
      .cameraX=-3.4f,.cameraZ=-15.2f,.yaw=-1.57079632679f,.pitch=-.05f,.combatFeedbackCapture=1u},
     {.id=235,.name="attack-ring-yellow-contact",.baseShowcaseCheckpointId=12,
@@ -226,6 +232,29 @@ inline constexpr std::array<DevelopmentCheckpoint, 158u> kDevelopmentCheckpoints
      .cameraX=73.5f,.cameraZ=131.5f,.yaw=3.14159265359f,.pitch=-.03f,
      .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,
      .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1},
+    {.id=401,.name="bellwether-well-player-view",.baseShowcaseCheckpointId=11,
+     .cameraX=78.0743f,.cameraZ=129.9191f,.yaw=6.20f,.pitch=-.31f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1},
+    {.id=402,.name="bellwether-wares-player-view",.baseShowcaseCheckpointId=11,
+     .cameraX=75.2321f,.cameraZ=133.5588f,.yaw=3.36999f,.pitch=-.306f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1},
+    {.id=403,.name="bellwether-cloth-player-view",.baseShowcaseCheckpointId=11,
+     .cameraX=75.8976f,.cameraZ=138.5071f,.yaw=6.32919f,.pitch=-.1128f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1,
+     .streetApproach=kMarketRearApproach},
+    {.id=404,.name="bellwether-store-player-view",.baseShowcaseCheckpointId=11,
+     .cameraX=58.5255f,.cameraZ=143.407f,.yaw=3.4024f,.pitch=.01f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1,
+     .streetApproach=std::span(kStoreMarketApproach).first(3)},
+    {.id=405,.name="bellwether-store-stockroom",.baseShowcaseCheckpointId=11,
+     .cameraX=58.65f,.cameraZ=154.20f,.yaw=-2.45f,.pitch=-.12f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1,
+     .streetApproach=kStoreMarketApproach},
     {.id=358,.name="bellwether-market-tavern-return",.baseShowcaseCheckpointId=11,
      .cameraX=73.5f,.cameraZ=131.5f,.yaw=.535f,.pitch=-.03f,
      .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,

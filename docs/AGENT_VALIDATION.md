@@ -380,6 +380,14 @@ Keep the associated `bellwether-track-v1-final.ppm` if its capture succeeded.
 Analyze the export directory with the same `--bellwether-track` command. Close
 the isolated process after export to return to normal app settings on relaunch.
 
+For the private Temporal comparison at 25% per axis, launch
+`bellwether-track-quarter-v1` with the same autostart option and an explicit
+`--ez horde.debug.temporal false` or `true`. This route fixes the RT dispatch
+at 320×180 and output at 1280×720. Export `bellwether-track-quarter-v1.csv`
+after `HORDE_BELLWETHER_QUARTER_SCALE_TRACK complete` and analyze it with
+`--android-bellwether-quarter-scale-track`. The ordinary graphics menu's 25%
+setting scales the device's actual viewport, which may have a different pixel count.
+
 The analyzer requires the ordered sections, continuous completed-frame identity,
 valid timings and observed fixed resolution. It reports minimum, median,
 p95, p99, maximum, and the count of intervals over 50 ms by section. Android

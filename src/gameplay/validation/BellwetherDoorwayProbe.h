@@ -12,7 +12,7 @@
 
 namespace horde::gameplay::validation {
 
-enum class BellwetherMeasurementRoute { Doorway, EastRoundTrip, WestRoundTrip, BenchmarkTrack };
+enum class BellwetherMeasurementRoute { Doorway, EastRoundTrip, WestRoundTrip, BenchmarkTrack, QuarterScaleTrack };
 
 inline constexpr std::size_t kBellwetherBenchmarkMarketStation = traversal::kBellwetherMarketTurn - 2;
 inline constexpr std::size_t kBellwetherBenchmarkThresholdStation = traversal::kBellwetherSouthApproachStation;
@@ -29,6 +29,7 @@ constexpr const char* BellwetherMeasurementName(BellwetherMeasurementRoute route
     case BellwetherMeasurementRoute::EastRoundTrip: return "bellwether-resident-roundtrip";
     case BellwetherMeasurementRoute::WestRoundTrip: return "bellwether-west-roundtrip";
     case BellwetherMeasurementRoute::BenchmarkTrack: return "bellwether-track-v1";
+    case BellwetherMeasurementRoute::QuarterScaleTrack: return "bellwether-track-quarter-v1";
     default: return "bellwether-doorway";
     }
 }
@@ -135,7 +136,10 @@ public:
     unsigned Returns() const { return returns_; }
     std::size_t Station() const { return station_; }
     bool West() const { return route_ == BellwetherMeasurementRoute::WestRoundTrip; }
-    bool Track() const { return route_ == BellwetherMeasurementRoute::BenchmarkTrack; }
+    bool Track() const {
+        return route_ == BellwetherMeasurementRoute::BenchmarkTrack ||
+               route_ == BellwetherMeasurementRoute::QuarterScaleTrack;
+    }
     std::string_view PhaseName() const {
         switch (phase_) {
         case Phase::TrackWarmup: return "warmup-outbound";

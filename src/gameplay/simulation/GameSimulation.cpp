@@ -107,7 +107,8 @@ GameSimulation::GameSimulation(GameSimulationConfig config)
                            effects::MakeWorkingSquareStoreLampEmitter(),
                            effects::MakeFootwayLampEmitter(),
                            effects::MakeGardenWashLampEmitter(),
-                           effects::MakeTavernWindowLampEmitter()};
+                           effects::MakeTavernWindowLampEmitter(),
+                           effects::MakeStorePackingLamp()};
     combatTeaching_.Reset(config_.combatFoundation1_7);
     skeletonRevival_.Reset(config_.skeletonRevival1_7 && config_.combatFoundation1_7 &&
                           config_.waterfallSkeletonEncounter);
@@ -2282,6 +2283,8 @@ void GameSimulation::ResolveFireEmitters(const float fixedDeltaSeconds)
             effects::GardenWashLampFireInput(),fixedDeltaSeconds);
         effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kTavernWindowLampRosterIndex],
             effects::TavernWindowLampFireInput(),fixedDeltaSeconds);
+        effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kStorePackingLampRosterIndex],
+            effects::StorePackingLampInput(),fixedDeltaSeconds);
     }
 }
 
@@ -3741,6 +3744,9 @@ void GameSimulation::RefreshSnapshot(const InputSnapshot& input)
     snapshot_.gardenGrateTalkAvailable=chapterDialogue_.CanStartGardenGrateTalk(chapterContext);
     snapshot_.privyRag=privyRagState_;
     snapshot_.privyRagAction=CurrentPrivyRagAction(chapterContext);
+    snapshot_.residentGreeting=dialogue::Line::None;
+    if(!snapshot_.HasChapterInteractPrompt() && !snapshot_.tavernLanternAvailable)
+        snapshot_.residentGreeting=chapterDialogue_.AvailableGreeting(chapterContext);
     snapshot_.dialogueBedGain=config_.developmentRescueJourney &&
         playerVitals_.Snapshot().phase==PlayerLifePhase::Alive ? dialogueDucking_.Gain():1.f;
     snapshot_.chapterCompanion=chapterCompanion_.State();
@@ -3950,6 +3956,7 @@ void GameSimulation::RefreshSnapshot(const InputSnapshot& input)
             LocalLamp{effects::kWorkingSquareLampRosterIndex,13.f},
             LocalLamp{effects::kBellwetherPorchLampRosterIndex,20.f},
             LocalLamp{effects::kTavernWindowLampRosterIndex,6.f},
+            LocalLamp{effects::kStorePackingLampRosterIndex,8.f},
         };
         for(const auto& lamp:localLamps) {
             const auto& candidate=bellwetherFireEmitters_[lamp.index];

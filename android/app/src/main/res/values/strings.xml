@@ -104,6 +104,7 @@
     <string name="ask_relic_dealer_trade">Ask about trade</string>
     <string name="take_ordinary_silver">Take ordinary silver</string>
     <string name="talk_to_relic_dealer">Talk to the relic dealer</string>
+    <string name="talk_to_resident">Talk</string>
     <string name="sell_ordinary_silver">Sell ordinary silver (+%1$d coins)</string>
     <string name="take_clean_rag">Take a clean rag</string>
     <string name="pass_the_rag">Pass the rag</string>

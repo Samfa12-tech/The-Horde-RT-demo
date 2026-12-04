@@ -1338,6 +1338,13 @@ in private storage, with ownership recorded in the 28 November intake.
 
 ## Bellwether market and working yards - 28 November 2026
 
+The December 4 well and stall replacements, sheet, packing room and reused
+casks, pottery and burner are project-authored Blender geometry. They use the
+existing Bellwether finishes and Horde timber material. The source recipes
+record the original masters, retained contacts and export identities.
+[Market props](assets/models/world/source/bellwether-town-prop-details-v1/authoring-receipt.json)
+and [market store](assets/models/world/source/bellwether-store-room-v1/README.md).
+
 Samfa12/Codex authored the market stalls, clay oil lamp, stone plot edges,
 loading piles, pollard and verge plants in Blender for Horde. They use the existing town
 masonry and clay, Horde chest wood and the ForestAlder atlas already admitted

@@ -304,9 +304,19 @@ int main(int argc,char** argv) {
                       "render detail preserves the original gameplay contact and route support");
             }
         }
-        check(world.indices.size()==before.indices.size()+(kBellwetherSolidTriangles+kBellwetherGroundTriangles)*3,
+        check(world.indices.size()==before.indices.size()+(
+                  horde::scene::kBellwetherSolidTriangles-
+                  horde::gameplay::bellwether::kBellwetherTownPropContactProxyTriangles+
+                  horde::gameplay::bellwether::kBellwetherTownPropVisualOnlyTriangles+
+                  horde::scene::kBellwetherGroundTriangles)*3,
             "the complete bounded town and tavern geometry is rendered");
         using namespace horde::gameplay::bellwether;
+        std::size_t visualOnlyTownProps=0;
+        for(const auto& span:kBellwetherTownPropVisualOnlyMaterialSpans)visualOnlyTownProps+=span.triangles;
+        check(visualOnlyTownProps==kBellwetherTownPropVisualOnlyTriangles &&
+              kBellwetherTownPropContactProxyTriangles==4092u && kStoreRoomStockTriangles==1556u &&
+              kStoreRoomExtraSolid-kStoreRoomStockTriangles==328u,
+              "market render-only detail uses original material tails and B07 adds its measured 328 contact triangles");
         check(kSquareWaymarkerSolidTriangles==1972u &&
               kSquareWaymarkerSignTriangles==752u && kSquareWaymarkerCaskTriangles==1100u &&
               kSquareWaymarkerLampTriangles==120u,
@@ -332,7 +342,8 @@ int main(int argc,char** argv) {
               linen!=world.materials.end() && linen->textureGroup<0 && !linen->deferTextureAllocation,
               "village roofs share one tile family and market canopies use opaque untextured linen");
         check(support->NonWalkableTriangleCount()==
-                  kBellwetherSolidTriangles-kBellwetherHearthDressingVisualOnlyTriangles+kBellwetherGlazingTriangles &&
+                  kBellwetherSolidTriangles-kBellwetherHearthDressingVisualOnlyTriangles-
+                      kStoreRoomStockTriangles+kBellwetherGlazingTriangles &&
               support->TriangleCount()==originalTerrain->TriangleCount()+kBellwetherGroundTriangles,
             "render contact preserves the authored distinction between solids and walkable surfaces");
         {
@@ -493,6 +504,17 @@ int main(int argc,char** argv) {
                 check(follow(forestArrival[i-1],forestArrival[i]) &&
                       follow(forestArrival[i],forestArrival[i-1]),
                       "the mapped earth-and-stone route carries the walking capsule from the dirt join to the village in both directions");
+            // Enter from the market, cross the store, then return to the lane through the east loading door.
+            constexpr std::array<BellwetherStation,7> storeCrossing{{
+                {56.30f,145.95f},{56.30f,148.18f},{56.30f,150.10f},
+                {58.20f,153.35f},{58.65f,154.20f},{62.0f,154.20f},{63.82f,154.20f}}};
+            for(std::size_t i=1;i<storeCrossing.size();++i) {
+                const auto a=storeCrossing[i-1],b=storeCrossing[i];
+                check(follow(a,b) && follow(b,a),"market and east doors both carry the walking capsule through the store");
+            }
+            const auto shopFloor=support->Query(58.65f,154.20f);
+            check(shopFloor.found && shopFloor.walkable && std::abs(shopFloor.worldY+11.65f)<.01f,
+                  "market store has a standing-height floor at the surveyed elevation");
             for (std::size_t i=1;i<kHouseBStations.size();++i) {
                 const auto& a=kHouseBStations[i-1];
                 const auto& b=kHouseBStations[i];
@@ -1329,11 +1351,40 @@ int main(int argc,char** argv) {
             if(all(43.335,43.425,-7.62853,-7.50852,112.20,124.20))return 3;
             return -1;
         };
-        // The authored finish pass moves 188 canopy faces and 84 door-surround
-        // faces from the original 732-face linen prefix into existing rows.
-        constexpr std::size_t originalLinenTriangles=460u;
+        // Market geometry is replaced in the render town while its exact old
+        // contact faces live in a support-only proxy. Join those two owners to
+        // check that the original closed linen source still has outward volume.
+        const auto townDirectory=root/"models/world/runtime/bellwether-tavern-v1";
+        assets::AssetManifest propProxyManifest;
+        assets::StaticMeshAsset propContactProxy;
+        std::string propProxyDiagnostic;
+        const bool propProxyLoaded=assets::AssetManifest::Load(
+            townDirectory/"town-prop-contact-proxies.manifest.json",propProxyManifest,propProxyDiagnostic) &&
+            assets::StaticMeshAsset::Load(townDirectory/"town-prop-contact-proxies.glb",propProxyManifest,
+                                           propContactProxy,propProxyDiagnostic);
+        const auto originalLinenSpan=std::find_if(
+            horde::gameplay::bellwether::kBellwetherTownPropOriginalMaterialSpans.begin(),
+            horde::gameplay::bellwether::kBellwetherTownPropOriginalMaterialSpans.end(),
+            [](const auto& span){return span.material=="HordePrivyLinen";});
+        const auto proxyLinenSpan=std::find_if(
+            horde::gameplay::bellwether::kBellwetherTownPropContactProxyMaterialSpans.begin(),
+            horde::gameplay::bellwether::kBellwetherTownPropContactProxyMaterialSpans.end(),
+            [](const auto& span){return span.material=="HordePrivyLinen";});
+        std::size_t visualLinenTriangles=0u,stockLinenTriangles=0u;
+        for(const auto& span:horde::gameplay::bellwether::kBellwetherTownPropVisualOnlyMaterialSpans)
+            if(span.material=="HordePrivyLinen")visualLinenTriangles+=span.triangles;
+        for(const auto& span:horde::gameplay::bellwether::kStoreRoomStockByMaterial)
+            if(span.first=="HordePrivyLinen")stockLinenTriangles+=span.second;
+        const std::size_t originalLinenTriangles=originalLinenSpan==
+            horde::gameplay::bellwether::kBellwetherTownPropOriginalMaterialSpans.end()?0u:
+            originalLinenSpan->triangles;
+        const std::size_t proxyLinenTriangles=proxyLinenSpan==
+            horde::gameplay::bellwether::kBellwetherTownPropContactProxyMaterialSpans.end()?0u:
+            proxyLinenSpan->triangles;
+        std::size_t retainedOriginalLinenTriangles=0u;
         bool originalLinenFound=false;
         double originalLinenVolume=0.;
+        std::vector<assets::WorldTriangleKey> originalLinenKeys;
         for(std::size_t j=1;j<world.primitives.size();++j) {
             const auto& p=world.primitives[j];
             if(world.nodeTransforms[p.nodeTransformIndex].name!="BellwetherSolid")continue;
@@ -1348,9 +1399,16 @@ int main(int argc,char** argv) {
                 if(panel>=0)panelFaces[static_cast<std::size_t>(panel)].push_back(face);
             }
             double volume=0;
-            const std::size_t sweepCount=finish=="HordePrivyLinen"?
-                std::min(static_cast<std::size_t>(p.indexCount),originalLinenTriangles*3u):p.indexCount;
+            std::size_t sweepCount=p.indexCount;
+            if(finish=="HordePrivyLinen") {
+                const auto materialTriangles=static_cast<std::size_t>(p.indexCount/3u);
+                const auto visualSuffix=visualLinenTriangles+stockLinenTriangles;
+                check(visualSuffix<=materialTriangles,"linen render-only suffix stays inside its source primitive");
+                retainedOriginalLinenTriangles=materialTriangles>=visualSuffix?materialTriangles-visualSuffix:0u;
+                sweepCount=retainedOriginalLinenTriangles*3u;
+            }
             for(std::size_t k=0;k<sweepCount;k+=3) {
+                if(finish=="HordePrivyLinen")originalLinenKeys.push_back(assets::KeyWorldTriangle(world,p,k));
                 const auto& a=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k]].position;
                 const auto& b=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k+1]].position;
                 const auto& c=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k+2]].position;
@@ -1375,12 +1433,7 @@ int main(int argc,char** argv) {
                     double(a[1])*(double(b[2])*c[0]-double(b[0])*c[2])+
                     double(a[2])*(double(b[0])*c[1]-double(b[1])*c[0]))/6;
             }
-            // Later linen rows combine several authored objects, so only the
-            // pinned original linen shell is swept as one volume; its exact
-            // source prefix is checked below, while the new multi-material
-            // wall panels are checked as welded components.
             if(finish=="HordePrivyLinen") {
-                originalLinenFound=p.indexCount>=originalLinenTriangles*3u;
                 originalLinenVolume=volume;
             }
             if(finish=="MedievalWall02" || finish=="TombEarthenware" || finish=="HordeVillageRoofTiles")
@@ -1390,8 +1443,46 @@ int main(int argc,char** argv) {
                 check(volume>.005,"closed town fittings have outward native winding");
             }
         }
-        check(originalLinenFound && originalLinenVolume>.005,
-              "the original faces still using linen retain their outward native volume");
+        std::size_t loadedProxyLinenTriangles=0u;
+        double proxyLinenVolume=0.;
+        if(propProxyLoaded) {
+            for(const auto& primitive:propContactProxy.primitives) {
+                if(propContactProxy.materials[primitive.materialIndex].name!="HordePrivyLinen")continue;
+                loadedProxyLinenTriangles+=primitive.indexCount/3u;
+                for(std::size_t k=0;k<primitive.indexCount;k+=3u) {
+                    originalLinenKeys.push_back(assets::KeyWorldTriangle(propContactProxy,primitive,k));
+                    const auto& a=propContactProxy.vertices[primitive.vertexOffset+
+                        propContactProxy.indices[primitive.indexOffset+k]].position;
+                    const auto& b=propContactProxy.vertices[primitive.vertexOffset+
+                        propContactProxy.indices[primitive.indexOffset+k+1]].position;
+                    const auto& c=propContactProxy.vertices[primitive.vertexOffset+
+                        propContactProxy.indices[primitive.indexOffset+k+2]].position;
+                    proxyLinenVolume+=(double(a[0])*(double(b[1])*c[2]-double(b[2])*c[1])+
+                        double(a[1])*(double(b[2])*c[0]-double(b[0])*c[2])+
+                        double(a[2])*(double(b[0])*c[1]-double(b[1])*c[0]))/6;
+                }
+            }
+        } else {
+            std::cerr<<propProxyDiagnostic<<'\n';
+        }
+        originalLinenFound=propProxyLoaded && originalLinenSpan!=
+            horde::gameplay::bellwether::kBellwetherTownPropOriginalMaterialSpans.end() &&
+            proxyLinenSpan!=horde::gameplay::bellwether::kBellwetherTownPropContactProxyMaterialSpans.end() &&
+            retainedOriginalLinenTriangles+loadedProxyLinenTriangles==originalLinenTriangles &&
+            loadedProxyLinenTriangles==proxyLinenTriangles;
+        originalLinenVolume+=proxyLinenVolume;
+        std::sort(originalLinenKeys.begin(),originalLinenKeys.end());
+        std::uint64_t linenDigest=14695981039346656037ull;
+        for(const auto& key:originalLinenKeys)for(const auto& vertex:key)for(auto coordinate:vertex)
+            for(unsigned shift=0;shift<64;shift+=8) {
+                linenDigest^=(static_cast<std::uint64_t>(coordinate)>>shift)&0xffu;
+                linenDigest*=1099511628211ull;
+            }
+        // Parent 1248c440 includes open awnings in addition to the closed fittings.
+        // Retain every oriented original triangle across the render and contact owners.
+        check(originalLinenFound && linenDigest==0xbcf7cd73aa211670ull &&
+              std::abs(originalLinenVolume-(-105.5256147581))<.001,
+              "all 1,146 linen faces retain the pinned parent positions, winding and signed volume");
         constexpr std::array<std::size_t,4> expectedPanelFaces{60u,20u,20u,12u};
         std::size_t wallPanelTriangleCount=0;
         for(std::size_t i=0;i<panelFaces.size();++i) {

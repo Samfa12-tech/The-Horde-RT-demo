@@ -3016,8 +3016,12 @@ void TestBellwetherMillRepairAndLeakTrial(
           game.CampaignBoundaryRevision()==repairRevision,
           "the artificer keeps facing a player waiting to take the rig after the first glance expires");
     interact();
+    Check(state.residentGreeting==gameplay::dialogue::Line::ArtificerGreeting && state.HasChapterInteractPrompt(),
+          "an artificer who has handed over the rig still offers Talk");
     interact();
     Check(state.millPreparation==MillPreparation::RigTrialReady && state.millAction==MillAction::None &&
+          state.chapterDialogue.line==gameplay::dialogue::Line::ArtificerGreeting &&
+          state.chapterDialogue.source.x==artificerFoot[0] && state.chapterDialogue.source.z==artificerFoot[2] &&
           game.CampaignBoundaryRevision()==repairRevision+1,
           "only taking the rig from the artificer earns the seal trial and the hand-off saves once");
     const auto& mill=kBellwetherMillApproach;

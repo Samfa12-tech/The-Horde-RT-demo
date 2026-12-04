@@ -941,6 +941,26 @@ int main() {
         local.listener=Tuple{75.5f,-8.f,112.f};
 
         auto counter=local;
+        for(auto greeting : {Line::KitGreeting,Line::TavernKeeperGreeting,Line::RecordKeeperGreeting,
+                              Line::ArtificerGreeting,Line::SalvagerGreeting,Line::DealerGreeting}) {
+            Director resident;
+            auto visitor=local;
+            visitor.privyInReach=visitor.tavernInReach=false;
+            visitor.companionSource=visitor.tavernKeeperSource=visitor.recordKeeperSource=
+                visitor.salvagerSource=visitor.artificerSource=visitor.relicDealerSource=visitor.listener;
+            visitor.greetingTarget=greeting;
+            Check(resident.RestoreProgress(arrived,visitor,1,0),"resident fixture restores");
+            visitor.combat=true;
+            Check(!resident.TryGreetResident(visitor),"combat takes precedence over casual conversation");
+            visitor.combat=false;
+            Check(resident.TryGreetResident(visitor) && resident.State().line==greeting &&
+                  resident.State().source.x==visitor.listener.x && RequiresChapterCaption(greeting) &&
+                  Spec(greeting).speaker[0] && !resident.TryGreetResident(visitor) &&
+                  resident.ExportProgress().activeLine==Line::None,"resident replies once at their position without persisting the line");
+            visitor.listener.x+=5.f;
+            resident.Step(.02f,visitor);
+            Check(resident.State().line==Line::None,"a distant resident greeting ends on walking away");
+        }
         counter.tavernInReach=counter.privyInReach=false;
         counter.relicDealerInReach=true;
         counter.relicDealerSource=Tuple{75.f,-8.f,111.f};

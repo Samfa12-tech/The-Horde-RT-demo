@@ -1,0 +1,49 @@
+{
+  "parentTownSha256": "2b9eed69d248bca14913744a8d33e54ab37b8d8726f832b941d4f4f21121078c",
+  "runtimeTownSha256": "00af0dfcc7b0dd2ffabcb35d79a16e9948adc0445b3df370c53280c478a329b3",
+  "parentManifestSha256": "de266a3e1c042251ff57c6c2775a37fb34c18707c18f8c6706aad819cf7d763b",
+  "manifestSha256": "abb7323e2a34f6ab1b32a33a055432d8498468ec0ff06cd06be00bae4e9eb0df",
+  "recipeSha256": "24a82e5c8034ffe629474be17813196d0f05d1d6cf29c49e18aa4233c71dfef0",
+  "removed": {
+    "B07_stone_foundation": 12,
+    "B07_front_step": 12,
+    "B07_closed_walls": 12,
+    "Store worn doorstep": 28,
+    "Store door plank.006": 12,
+    "Store door plank.005": 12,
+    "Store door plank.004": 12,
+    "Store door plank.003": 12,
+    "Store door plank.002": 12,
+    "Store door plank.001": 12,
+    "Store door plank": 12,
+    "Store latch": 12,
+    "Store door strap.001": 12,
+    "Store door strap": 12
+  },
+  "addedSolid": 512,
+  "netSolid": 1884,
+  "renderOnly": {
+    "HordeTavernTimber": 504,
+    "HordeTownRoofClay": 604,
+    "HordeHearthChar": 448
+  },
+  "addedWalkable": 14,
+  "interiorFloor": -11.650000000000002,
+  "marketEntry": [
+    56.3,
+    148.7
+  ],
+  "eastEntry": [
+    62.8,
+    154.2
+  ],
+  "eastSill": -12.638809204101562,
+  "vertices": 143550,
+  "indices": 191244,
+  "primitiveCount": 8,
+  "masters": {
+    "assets\\models\\world\\source\\bellwether-shell-v4\\bellwether-shell-v4.blend": "a93583bbdcf4e84f90a58dd347ac025a3331b37671cefe47a89db59181802581",
+    "assets\\models\\world\\source\\bellwether-working-square-v1\\working-square.blend": "679df23e6aed3f15e8601e4e3d6aaf94bc3f06ea77a2840060024db9027a1ee9",
+    "assets\\models\\world\\source\\bellwether-house-b-v1\\house-b.blend": "441ccc01e39f21476d6b328086bf05ab7c316f2503bd938c65a5a3ada55cace5"
+  }
+}

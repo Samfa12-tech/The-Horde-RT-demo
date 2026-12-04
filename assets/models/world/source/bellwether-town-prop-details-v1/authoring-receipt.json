@@ -1,0 +1,47 @@
+{
+  "feature": "Bellwether well and market prop visual rebuild",
+  "parentTownSha256": "1248c440855a7c35c96ce27278abdb1197007954464b66771d8a96dae3d6800d",
+  "filteredParentTownSha256": "f0d2640e113dcdba1b2607c0a5e0912748bed7f6cf9c3912273c2698201e0943",
+  "runtimeTownSha256": "2b9eed69d248bca14913744a8d33e54ab37b8d8726f832b941d4f4f21121078c",
+  "detailPatchSha256": "f0a5592e2e48135e0ad7cf219e03aee0eff6932f22b0c7a3958b63376da7c2c7",
+  "contactProxySha256": "7a2b60f3447405ab183d8e891cbbbad7aa6985e6bf223d9384a6fd703132ba34",
+  "layoutSha256": "2a8e01e229e42f698d089fdefe2748d0086322d613e598898fca06a31eeb9d36",
+  "recipeSha256": "47670a186be115cfd04d43baa9f9b7358a01fda238768f4fecfc26196f0a5319",
+  "marketStallsRecipeSha256": "7ec866f01775998e59fbdb0c428aebc7667275fcdefd4810f2c29435f329737a",
+  "blender": "5.2.0 LTS",
+  "authoredMeshObjects": 158,
+  "removedCoarseTriangles": 4092,
+  "contactProxyTriangles": 4092,
+  "visualOnlyTriangles": 6152,
+  "removedTrianglesByMaterial": {
+    "HordeTownRoofClay": 1852,
+    "HordeTavernTimber": 1584,
+    "HordeHearthChar": 356,
+    "HordePrivyLinen": 300
+  },
+  "visualOnlyTrianglesByMaterial": {
+    "HordeTavernTimber": 2208,
+    "HordeHearthChar": 664,
+    "HordeTownRoofClay": 2716,
+    "HordePrivyLinen": 564
+  },
+  "retainedSolidTrianglesByMaterial": {
+    "HordeTownRoofClay": 9736,
+    "HordeTavernTimber": 19660,
+    "HordeHearthChar": 6812,
+    "HordePrivyLinen": 846
+  },
+  "renderedPrimitiveCount": 8,
+  "townVertices": 138742,
+  "townTriangles": 61850,
+  "unchangedContactShape": "Every removed contact face is present in the proxy with its original world-space vertices and material; authored visual detail is excluded from support.",
+  "files": {
+    "town-prop-details.blend": "51e49ac7d2fa85806edab638635842554603bab0a12fc7bbf066f7ceb050ab1b",
+    "town-prop-details.glb": "f0a5592e2e48135e0ad7cf219e03aee0eff6932f22b0c7a3958b63376da7c2c7",
+    "town-prop-contact-proxies.glb": "7a2b60f3447405ab183d8e891cbbbad7aa6985e6bf223d9384a6fd703132ba34",
+    "bellwether-tavern-v1.glb": "2b9eed69d248bca14913744a8d33e54ab37b8d8726f832b941d4f4f21121078c",
+    "asset.manifest.json": "de266a3e1c042251ff57c6c2775a37fb34c18707c18f8c6706aad819cf7d763b",
+    "town-prop-contact-proxies.manifest.json": "97f2e2c2835972e9a707a50b788c6724a5be93ae0c62666103dcd525ee257df8",
+    "geometry.generated.h": "9e7a3d06dbbd31a0e8a236bfb9a33f4cdd5ecffd374db28f3e89d46b98483f9a"
+  }
+}

@@ -35,6 +35,8 @@
 #include "../../assets/models/world/source/bellwether-route-joins-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-house-frontages-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-market-stalls-v1/geometry.generated.h"
+#include "../../assets/models/world/source/bellwether-town-prop-details-v1/geometry.generated.h"
+#include "../../assets/models/world/source/bellwether-store-room-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-tavern-frontage-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-village-life-v1/geometry.generated.h"
 #include <filesystem>
@@ -58,7 +60,8 @@ inline constexpr std::size_t kBellwetherSolidTriangles=
     gameplay::bellwether::kWorkingSquareSolidTriangles+gameplay::bellwether::kFootwayJunctionSolidTriangles+
     gameplay::bellwether::kFootwayLampSolidTriangles-gameplay::bellwether::kRouteJoinsSolidRemoved+
     gameplay::bellwether::kHouseFrontageSolidTriangles+gameplay::bellwether::kMarketStallsSolidTriangles+
-    gameplay::bellwether::kTavernFrontageSolidTriangles+gameplay::bellwether::kVillageLifeSolidTriangles;
+    gameplay::bellwether::kTavernFrontageSolidTriangles+gameplay::bellwether::kVillageLifeSolidTriangles+
+    gameplay::bellwether::kStoreRoomExtraSolid;
 inline constexpr std::size_t kWaysideCoverTriangles=24;
 inline constexpr std::size_t kWaysideRegisterTriangles=48;
 inline constexpr std::size_t kBellwetherGroundTriangles=
@@ -67,7 +70,8 @@ inline constexpr std::size_t kBellwetherGroundTriangles=
     gameplay::bellwether::kBellwetherPathGroundTriangles+gameplay::bellwether::kGardenHousePathTriangles+
     gameplay::bellwether::kWellApronGroundTriangles+gameplay::bellwether::kHouseBGroundTriangles+
     gameplay::bellwether::kWorkingSquareGroundTriangles+gameplay::bellwether::kFootwayJunctionGroundTriangles+
-    gameplay::bellwether::kRouteJoinsGroundAdded+gameplay::bellwether::kChurchApronGroundTriangles;
+    gameplay::bellwether::kRouteJoinsGroundAdded+gameplay::bellwether::kChurchApronGroundTriangles+
+    gameplay::bellwether::kStoreRoomExtraGround;
 inline constexpr std::size_t kBellwetherFoliageTriangles=
     gameplay::bellwether::kBellwetherGardenCropTriangles+gameplay::bellwether::kWorkingSquareLeafTriangles+gameplay::bellwether::kVillageLifePlantTriangles;
 inline constexpr std::size_t kBellwetherGlazingTriangles=12;

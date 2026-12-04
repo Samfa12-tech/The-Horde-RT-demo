@@ -3973,6 +3973,11 @@ void UpdateChestPrompt(VulkanSurfaceContext& context)
             ? "LEFT-CLICK / A TO OPEN THE TAVERN DOOR" : "LEFT-CLICK / A TO CLOSE THE TAVERN DOOR";
         context.tavernInteractionPromptPresented=visible;
     }
+    else if(chapterInteract && snapshot.residentGreeting!=horde::gameplay::dialogue::Line::None) {
+        tradeText=std::string("LEFT-CLICK / A TO TALK | ")+horde::gameplay::dialogue::Spec(snapshot.residentGreeting).speaker;
+        text=tradeText;
+        context.tavernInteractionPromptPresented=visible;
+    }
     else if(chapterInteract && snapshot.kitTreasureTalkAvailable) {
         text = "LEFT-CLICK / A TO ASK KIT ABOUT THE TREASURE";
         context.tavernInteractionPromptPresented=visible;
