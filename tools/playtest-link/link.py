@@ -197,18 +197,14 @@ def capture_window(hwnd, directory):
     from windows_capture import WindowsCapture
     directory = Path(directory)
     capture = WindowsCapture(window_hwnd=hwnd, cursor_capture=False, secondary_window=False)
-    count = 0
 
     @capture.event
     def on_frame_arrived(frame, control):
-        nonlocal count
-        count += 1
-        if count == 2:
-            stamp = time.time_ns()
-            frame.save_as_image(str(directory / "frame.jpg"))
-            (directory / "ready").write_text(str(stamp), encoding="ascii")
-        elif count >= 3:
-            control.stop()
+        # A paused native menu may produce just the initial compositor frame.
+        stamp = time.time_ns()
+        frame.save_as_image(str(directory / "frame.jpg"))
+        (directory / "ready").write_text(str(stamp), encoding="ascii")
+        control.stop()
 
     @capture.event
     def on_closed():
