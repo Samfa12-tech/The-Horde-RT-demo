@@ -3839,7 +3839,7 @@ void UpdateItemHud(VulkanSurfaceContext& context)
         if(s.flaskRestAnchor) {
             hint=controller?"D-pad Down: Rest":"J: Rest";
             if(hearth)hint+=" by the hearth";
-        } else hint=hearth?"Stand still beside the hearth":"Basin nearby";
+        } else hint=hearth?"Stand still between Kit's chair and the keeper.":"Basin nearby";
     }
     if(hint.empty() && quiet && now<context.flaskLessonUntil &&
        (s.flaskHint==FlaskHint::Ready || s.flaskHint==FlaskHint::FullHealth))hint=flask.resources.upgraded?
