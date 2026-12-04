@@ -444,6 +444,26 @@ namespace horde::vulkan::raytracing
 
 struct PresentableTinyRtSceneObservationTestAccess
 {
+    static bool CheckPackagedFurnitureModesRetireTogether()
+    {
+        PresentableTinyRtScene packaged;
+        packaged.RequestPackagedBellwetherFurniture(true);
+        // Mirror the derived modes from a successful packaged Showcase admission.
+        packaged.bellwetherFurnitureTransitions_=true;
+        packaged.bellwetherFurnitureResidency_=true;
+        packaged.bellwetherFurnitureWarmStart_=true;
+        packaged.Destroy();
+        if (!packaged.bellwetherFurniturePackaged_ || packaged.bellwetherFurnitureTransitions_ ||
+            packaged.bellwetherFurnitureResidency_ || packaged.PackagedBellwetherFurnitureActive()) return false;
+
+        PresentableTinyRtScene diagnostic;
+        if (!diagnostic.SetBellwetherFurnitureTransitions(true) ||
+            !diagnostic.SetBellwetherFurnitureResidency(true)) return false;
+        diagnostic.Destroy();
+        return diagnostic.bellwetherFurnitureTransitions_ && diagnostic.bellwetherFurnitureResidency_ &&
+            !diagnostic.PackagedBellwetherFurnitureActive();
+    }
+
     static bool CheckChapterResidentPublication()
     {
         PresentableTinyRtScene scene;
@@ -2437,6 +2457,8 @@ int main(int argc, char** argv)
     std::cerr << "Resource integration: existing readback/mist/torch contracts\n";
     bool ok = playerUploadOk;
     ok &= CheckIndexedActorGeometry();
+    ok &= Require(PresentableTinyRtSceneObservationTestAccess::CheckPackagedFurnitureModesRetireTogether(),
+                  "retiring a packaged Showcase clears only its derived furniture modes before scene reuse");
     ok &= Require(PresentableTinyRtSceneObservationTestAccess::CheckChapterResidentPublication(),
         "chapter residents keep separate GPU references and retry an unsubmitted pose");
     ok &= Require(PresentableTinyRtSceneObservationTestAccess::CheckFlaskPhysicalAliases(),

@@ -2065,6 +2065,13 @@ void PresentableTinyRtScene::Destroy()
     jointPropPresentationActive_ = false;
     keeperVertexLifetime_ = {};
     bellwetherFurnitureLifetime_={};
+    // Packaged warm start derives these modes during Showcase admission.
+    // Retire the derived modes together so the next Showcase can do the same
+    // shared-source packing after a preview. Explicit diagnostic modes persist.
+    if(bellwetherFurnitureWarmStart_) {
+        bellwetherFurnitureTransitions_=false;
+        bellwetherFurnitureResidency_=false;
+    }
     bellwetherFurnitureWarmStart_=false;
     bellwetherNearRetryTick_=0;
     executionPolicy_ = {};
@@ -10905,7 +10912,11 @@ bool PresentableTinyRtScene::WriteDustQuality(const RtQualityControlsGpu& qualit
         const auto support=chapterTerrainSurface_->Query(x,z);
         return support.found ? std::optional<float>{support.worldY} : std::nullopt;
     },upload.dust,dustWork_);
-    if(chimneySmoke)OverlayChimneySmoke(dustQuality_,camera,seconds,upload.dust,dustWork_);
+    if(chimneySmoke) {
+        OverlayChimneySmoke(dustQuality_,camera,seconds,upload.dust,dustWork_);
+        const auto fires=std::span{frame.fireEmitters}.first(std::min(frame.fireEmitterCount,frame.fireEmitters.size()));
+        OverlayHearthSmoke(dustQuality_,camera,seconds,fires,upload.dust,dustWork_);
+    }
     if(combatParticles)OverlayHitParticles(frame.enemyHitParticles,dustQuality_,camera,upload.dust,dustWork_);
     if(!WriteBuffer(qualityControlsBuffer_, &upload, sizeof(upload), "quality and bounded indoor dust", diagnostic, observation)) {
         dustCache_.Invalidate(); return false;
