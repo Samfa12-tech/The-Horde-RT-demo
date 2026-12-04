@@ -1489,6 +1489,7 @@ void PublishSimulationUiState()
             actionable=true;
         } else if (action==OrdinarySilverAction::Sold) {
             detail=54;
+            actionable=true;
         } else {
             detail=52;
             actionable=true;

@@ -55,6 +55,8 @@ inline FireEmitterState MakeBellwetherHearthFireEmitter()
 {
     auto emitter=MakeWorldTorchFireEmitter(kBellwetherHearthEmitterId,0x48454152u);
     emitter.colourTemperatureKelvin=2125.f;
+    // A bank of burning logs lights the seating area through the open firebox.
+    emitter.authoredStrengthScale=3.2f;
     emitter.radius=.42f;
     emitter.height=.84f;
     emitter.coreRadius=.21f;

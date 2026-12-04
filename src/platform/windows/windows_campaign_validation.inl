@@ -2265,8 +2265,9 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                                 static_cast<int>(quote.size())) > 0 && std::string_view(quote.data()) == sellText &&
                             interact() && state.ordinarySilverAction == OrdinarySilverAction::Sold &&
                             ctx.rtScene.PrefetchedChapterResidentId(1) == kRecordKeeperActorId &&
-                            !state.HasChapterInteractPrompt() && frame() && !ctx.tavernInteractionPromptPresented &&
-                            interact() && state.treasurePurse.coins == price &&
+                            state.HasChapterInteractPrompt() && frame() && ctx.tavernInteractionPromptPresented &&
+                            interact() && state.chapterDialogue.line == horde::gameplay::dialogue::Line::RelicDealerAfterSale &&
+                            state.treasurePurse.coins == price &&
                             savedSilver(OrdinarySilverProgress::Sold, price, false) &&
                             reloadWithTownResidents() && state.treasurePurse.coins == price,
                             "the quoted sale credits the purse exactly once and survives the native checkpoint reload");

@@ -129,8 +129,7 @@ struct SimulationSnapshot
             recordKeeperAction!=dialogue::RecordKeeperAction::None || waysideArchiveAction!=bellwether::ArchiveAction::None ||
             tavernDoorAction!=bellwether::DoorAction::None || millAction!=bellwether::MillAction::None ||
             salvagerAction!=bellwether::SalvagerAction::None || relicDealerTradeAvailable ||
-            ordinarySilverAction==campaign::OrdinarySilverAction::Take ||
-            ordinarySilverAction==campaign::OrdinarySilverAction::Sell ||
+            ordinarySilverAction!=campaign::OrdinarySilverAction::None ||
             millTallyAction!=campaign::MillTallyAction::None ||
             gardenGrateTalkAvailable || privyRagAction!=bellwether::PrivyRagAction::None;
     }

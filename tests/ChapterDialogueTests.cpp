@@ -940,6 +940,21 @@ int main() {
         local.privySource=Tuple{76.65f,-9.37f,112.f};
         local.listener=Tuple{75.5f,-8.f,112.f};
 
+        auto counter=local;
+        counter.tavernInReach=counter.privyInReach=false;
+        counter.relicDealerInReach=true;
+        counter.relicDealerSource=Tuple{75.f,-8.f,111.f};
+        Director dealer;
+        Check(dealer.RestoreProgress(arrived,counter,1,0) &&
+              dealer.TryStartRelicDealer(counter,true) && dealer.State().line==Line::RelicDealerAfterSale &&
+              dealer.State().source.z==counter.relicDealerSource->z && RequiresChapterCaption(dealer.State().line) &&
+              !dealer.TryStartRelicDealer(counter,true) && dealer.ExportProgress().activeLine==Line::None,
+              "the dealer answers after a sale at the counter without stacking or saving the greeting");
+        counter.relicDealerSource.reset();
+        dealer.Step(.02f,counter);
+        Check(dealer.State().line==Line::None && !dealer.TryStartRelicDealer(counter,true),
+              "leaving the dealer ends the post-sale answer");
+
         auto grate=local;
         grate.privySource.reset();
         grate.gardenGrateInReach=true;

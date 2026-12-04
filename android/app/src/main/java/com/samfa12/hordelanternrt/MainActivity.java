@@ -9338,7 +9338,7 @@ public class MainActivity extends Activity {
                     case 63: return (state & CONTEXTUAL_INTERACT) != 0 ? R.string.pass_the_rag : 0;
                     default:
                         if (detail == 53) return R.string.take_ordinary_silver;
-                        if (detail == 54) return R.string.ordinary_silver_sold;
+                        if (detail == 54) return (state & CONTEXTUAL_INTERACT) != 0 ? R.string.talk_to_relic_dealer : 0;
                         if (detail >= 55 && detail <= 62) return R.string.sell_ordinary_silver;
                         if (detail >= 20 && detail <= 35) return R.string.salvager_enter_shallows_timed;
                         if (detail >= 36 && detail <= 51) return R.string.salvager_retreat_timed;

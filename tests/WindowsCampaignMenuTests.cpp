@@ -1,4 +1,5 @@
 #include "platform/windows/WindowsCampaignMenu.h"
+#include "platform/windows/WindowsRendererLaunch.h"
 #include <iostream>
 #include "platform/windows/WindowsSaveDate.h"
 #include <vector>
@@ -24,6 +25,45 @@ void Click(HWND parent,int id){SendMessageA(parent,WM_COMMAND,MAKEWPARAM(id,BN_C
 std::string Text(HWND parent,int id){char text[1024]{};GetWindowTextA(GetDlgItem(parent,id),text,sizeof(text));return text;}
 bool Enabled(HWND parent,int id){return IsWindowEnabled(GetDlgItem(parent,id))!=FALSE;}
 bool Shown(HWND parent,int id){return (GetWindowLongPtrA(GetDlgItem(parent,id),GWL_STYLE)&WS_VISIBLE)!=0;}
+
+void CheckRendererLaunchMenu()
+{
+    namespace launch=horde::platform::windows::renderer_launch;
+    using Mode=launch::Mode;
+    using Backend=horde::vulkan::RtExecutionBackend;
+    launch::Support support{.backend=Backend::RayTracingPipeline,.nvidia=true,.temporal=true,
+        .dlssSr=true,.dlssRr=false,.fsr=true,.pathTracing=true};
+    const auto popup=launch::CreatePopup(support,Mode::FsrBalanced);
+    Check(popup!=nullptr,"native next-launch picker has a real menu handle");
+    if(popup) {
+        const auto state=[&](Mode mode){return GetMenuState(popup,2+static_cast<UINT>(mode),MF_BYCOMMAND);};
+        Check((state(Mode::FsrBalanced)&MF_CHECKED) && !(state(Mode::FsrBalanced)&MF_GRAYED) &&
+              !(state(Mode::DlssSr)&MF_GRAYED) && (state(Mode::DlssRr)&MF_GRAYED) &&
+              (state(Mode::PathTracingRr)&MF_GRAYED),"menu checks the queued renderer and disables missing private runtimes");
+        DestroyMenu(popup);
+    }
+    support.backend=Backend::RayQueryCompute;
+    support.nvidia=false;
+    support.dlssRr=true;
+    Check(!launch::Available(launch::kChoices[static_cast<unsigned>(Mode::PathTracing)],support) &&
+          !launch::Available(launch::kChoices[static_cast<unsigned>(Mode::DlssRr)],support) &&
+          launch::Available(launch::kChoices[static_cast<unsigned>(Mode::FsrQuality)],support),
+          "path tracing needs Pipeline, DLSS needs RTX, and FSR remains provider-admitted");
+    wchar_t temp[MAX_PATH]{}, path[MAX_PATH]{};
+    const auto length=GetTempPathW(MAX_PATH,temp);
+    const bool created=length>0 && length<MAX_PATH && GetTempFileNameW(temp,L"hrt",0,path)!=0;
+    Check(created,"next-launch settings test owns a separate INI file");
+    if(!created)return;
+    Check(WritePrivateProfileStringW(L"audio",L"voiceVolume",L"89",path) &&
+          launch::Save(path,Mode::PathTracingRr) && launch::Read(path)==Mode::PathTracingRr &&
+          launch::Read(path,true)==Mode::PathTracingRr && !launch::Read(path,true) &&
+          GetPrivateProfileIntW(L"audio",L"voiceVolume",0,path)==89,
+          "one-shot consumption preserves ordinary INI keys and cannot run on the following launch");
+    Check(launch::Save(path,Mode::Temporal) && launch::Save(path,std::nullopt) && !launch::Read(path),
+          "clearing the pending renderer leaves no choice to apply");
+    DeleteFileW(path);
+}
+
 cp::CatalogueEntry Record(int hearts=2,bool upper=false) {
     cp::Checkpoint c;c.vitality=hearts;
     if(upper){c.id=cp::CheckpointId::SafeExit;c.zone=horde::gameplay::simulation::WorldZoneId::TombExterior;
@@ -34,6 +74,7 @@ cp::CatalogueEntry Record(int hearts=2,bool upper=false) {
 int main() {
     // UI/CPU evidence only: never show/activate an owner window, touch desktop
     // input, poll devices, play audio, access save paths or claim RT presentation.
+    CheckRendererLaunchMenu();
     WNDCLASSA klass{};klass.lpfnWndProc=ParentProc;klass.hInstance=GetModuleHandleA(nullptr);
     klass.lpszClassName="HordeHiddenCampaignMenuTest";
     if(!RegisterClassA(&klass))return 1;

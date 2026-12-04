@@ -10,6 +10,7 @@
 #include "gameplay/effects/BellwetherHearth.h"
 #include "platform/windows/DiagnosticWindow.h"
 #include "platform/windows/WindowsAcceptanceProfile.h"
+#include "platform/windows/WindowsRendererLaunch.h"
 #include "vulkan/raytracing/RtReconstruction.h"
 #ifndef HORDE_RT_WINDOWS_DLSS
 #define HORDE_RT_WINDOWS_DLSS 0
@@ -19,6 +20,9 @@
 #endif
 #ifndef HORDE_RT_WINDOWS_FSR
 #define HORDE_RT_WINDOWS_FSR 0
+#endif
+#ifndef HORDE_RT_WINDOWS_PATH_TRACING
+#define HORDE_RT_WINDOWS_PATH_TRACING 0
 #endif
 #if HORDE_RT_WINDOWS_DLSS
 #include "platform/windows/WindowsDlss.h"
@@ -251,6 +255,10 @@ using horde::vulkan::raytracing::RtReconstructionGuideMode;
 using horde::vulkan::raytracing::RtReconstructionMode;
 RtReconstructionMode gWindowsReconstruction = RtReconstructionMode::Off;
 bool gWindowsFsrBalanced = false;
+bool gWindowsRendererMenuAllowed = false;
+bool gWindowsTryingQueuedRenderer = false;
+bool gWindowsQueuedRendererCanRetry = false;
+namespace rendererLaunch = horde::platform::windows::renderer_launch;
 
 bool WindowsRequestsDlss()
 {
@@ -285,6 +293,45 @@ std::filesystem::path PrivateReconstructionRuntimeDirectory(const wchar_t* varia
     return value;
 }
 #endif
+
+rendererLaunch::Support WindowsRendererSupport(horde::vulkan::RtExecutionBackend backend, std::uint32_t vendor)
+{
+    rendererLaunch::Support support{.backend=backend,.nvidia=vendor==0x10de,
+        .temporal=HORDE_RT_WINDOWS_TEMPORAL!=0,.pathTracing=HORDE_RT_WINDOWS_PATH_TRACING!=0};
+#if HORDE_RT_WINDOWS_DLSS || HORDE_RT_WINDOWS_FSR
+    const auto hasRuntime = [](const std::filesystem::path& directory, const wchar_t* dll) {
+        std::error_code error;
+        return directory.is_absolute() && std::filesystem::is_regular_file(directory / dll,error);
+    };
+#endif
+#if HORDE_RT_WINDOWS_DLSS
+    const auto ngx=PrivateReconstructionRuntimeDirectory(L"HORDE_RT_NGX_RUNTIME_DIR");
+    support.dlssSr=hasRuntime(ngx,L"nvngx_dlss.dll");
+    support.dlssRr=hasRuntime(ngx,L"nvngx_dlssd.dll");
+#endif
+#if HORDE_RT_WINDOWS_FSR
+    const auto fsr=PrivateReconstructionRuntimeDirectory(L"HORDE_RT_FSR_RUNTIME_DIR");
+    support.fsr=hasRuntime(fsr,L"amd_fidelityfx_loader_vk.dll") && hasRuntime(fsr,L"amd_fidelityfx_upscaler_vk.dll");
+#endif
+    return support;
+}
+
+void SelectQueuedWindowsRenderer(rendererLaunch::Mode mode)
+{
+    using enum rendererLaunch::Mode;
+    gWindowsPathTracingRequested=mode==PathTracing || mode==PathTracingRr;
+    gWindowsFsrBalanced=mode==FsrBalanced;
+    switch(mode) {
+    case Temporal: gWindowsReconstruction=RtReconstructionMode::Temporal; break;
+    case DlssSr: gWindowsReconstruction=RtReconstructionMode::DlssSuperResolution; break;
+    case DlssRr:
+    case PathTracingRr: gWindowsReconstruction=RtReconstructionMode::DlssRayReconstruction; break;
+    case FsrQuality:
+    case FsrBalanced: gWindowsReconstruction=RtReconstructionMode::Fsr; break;
+    case Native:
+    case PathTracing: gWindowsReconstruction=RtReconstructionMode::Off; break;
+    }
+}
 
 RtReconstructionGuideMode WindowsReconstructionGuides()
 {
@@ -425,6 +472,7 @@ constexpr int kEntryMoreButtonId = 208;
 constexpr int kEntryBackButtonId = 209;
 constexpr int kEntryLoadingIndicatorId = 210;
 constexpr int kGraphicsDustButtonId = 211;
+constexpr int kGraphicsRendererButtonId = 223;
 constexpr int kRtLabButtonId = 127;
 constexpr int kRtLabPanelId = 128;
 constexpr int kRtLabTitleId = 129;
@@ -541,6 +589,7 @@ constexpr int kMenuTeachingEnabledId = 2030;
 constexpr int kMenuTeachingSlowdownId = 2031;
 constexpr int kMenuTeachingSkipId = 2032;
 constexpr int kMenuTeachingReplayId = 2033;
+constexpr int kMenuRendererLaunchId = 2034;
 constexpr int kBenchmarkStandardChoiceId = 230;
 constexpr int kBenchmarkCustomChoiceId = 231;
 constexpr int kBenchmarkChoiceRunId = 232;
@@ -818,6 +867,7 @@ struct VulkanSurfaceContext
     bool settingsVisible = false;
     bool graphicsVisible = false;
     bool graphicsCloseAfterRevert = false;
+    std::optional<rendererLaunch::Mode> nextLaunchRenderer;
     // Debug automation uses an isolated in-memory graphics transaction only.
     // It never loads or writes the user's INI, advances gameplay, or starts audio.
     bool entryMenuVisible = false;
@@ -2077,7 +2127,9 @@ std::filesystem::path SettingsPath()
 
 void LoadSettings(VulkanSurfaceContext& context)
 {
-    const std::string path = SettingsPath().string();
+    const auto settings = SettingsPath();
+    const std::string path = settings.string();
+    if(gWindowsRendererMenuAllowed)context.nextLaunchRenderer=rendererLaunch::Read(settings);
     // Progress is deliberately loaded independently from ordinary display/audio settings.
     context.rtLabUnlocked = GetPrivateProfileIntA("progress", "rtLabUnlocked", 0, path.c_str()) != 0;
     const bool legacySfxEnabled = GetPrivateProfileIntA("audio", "sfx", 1, path.c_str()) != 0;
@@ -3460,6 +3512,10 @@ const char* GraphicsDustName(const horde::graphics::DustQuality quality)
 void UpdateSettingsLabels(VulkanSurfaceContext& context)
 {
     const auto graphicsDraft = context.graphicsEdit ? context.graphicsEdit->Draft() : context.savedGraphics;
+    horde::platform::windows::SetNativeTextIfChanged(GetDlgItem(context.windowHandle,kGraphicsRendererButtonId),
+        context.nextLaunchRenderer ? std::string("NEXT LAUNCH: ")+
+            rendererLaunch::kChoices[static_cast<std::size_t>(*context.nextLaunchRenderer)].shortLabel+"..." :
+            "RENDERER FOR NEXT LAUNCH...");
     if (HWND title = GetDlgItem(context.windowHandle, kSettingsTitleId))
         SetWindowTextA(title, context.settingsDialoguePage
             ? "SETTINGS  |  AUDIO & SUBTITLES" : "SETTINGS  |  SAVED BESIDE THE DEMO");
@@ -3984,10 +4040,10 @@ void UpdateChestPrompt(VulkanSurfaceContext& context)
                 " COINS) | LEFT-CLICK / A";
             text=tradeText;
             break;
-        case OrdinarySilverAction::Sold: text="ORDINARY SILVER SOLD"; break;
+        case OrdinarySilverAction::Sold: text="LEFT-CLICK / A TO TALK TO THE RELIC DEALER"; break;
         case OrdinarySilverAction::None: break;
         }
-        context.tavernInteractionPromptPresented=visible && snapshot.ordinarySilverAction!=OrdinarySilverAction::Sold;
+        context.tavernInteractionPromptPresented=visible;
     }
     else if(chapterInteract && snapshot.relicDealerTradeAvailable) {
         text = "LEFT-CLICK / A TO ASK ABOUT TRADE";
@@ -4306,6 +4362,8 @@ void ApplyOverlayState(VulkanSurfaceContext& context)
     }
     SetControlVisible(context.windowHandle, kSettingsTitleId, context.settingsVisible);
     SetControlVisible(context.windowHandle, kSettingsBackButtonId, context.settingsVisible);
+    SetControlVisible(context.windowHandle,kGraphicsRendererButtonId,
+        gWindowsRendererMenuAllowed && context.graphicsVisible && context.settingsVisible);
     if (HWND page = GetDlgItem(context.windowHandle, kSettingsMoreId))
         SetWindowTextA(page, context.settingsDialoguePage ? "BACK TO GENERAL SETTINGS" : "AUDIO & SUBTITLES...");
     for (const int id : {kWaterQualityButtonId, kRenderScaleLabelId, kRenderScaleSliderId,
@@ -4535,6 +4593,37 @@ void CloseGraphicsPage(VulkanSurfaceContext& context)
     RECT client{}; GetClientRect(context.windowHandle, &client);
     LayoutOverlayControls(context.windowHandle, client.right, client.bottom);
     FocusGameControl(GetDlgItem(context.windowHandle, kGraphicsOpenButtonId));
+}
+
+void OpenWindowsRendererMenu(VulkanSurfaceContext& context, HWND anchor)
+{
+    if(!gWindowsRendererMenuAllowed || !context.physicalDevice || context.graphicsSceneRestoring ||
+       context.benchmark.IsRunning() || context.benchmarkChooserVisible) return;
+    VkPhysicalDeviceProperties properties{};
+    vkGetPhysicalDeviceProperties(context.physicalDevice,&properties);
+    const auto support=WindowsRendererSupport(context.executionBackend,properties.vendorID);
+    const auto popup=rendererLaunch::CreatePopup(support,context.nextLaunchRenderer);
+    if(!popup)return;
+    RECT bounds{};
+    POINT origin{};
+    if(anchor && GetWindowRect(anchor,&bounds))origin={bounds.left,bounds.bottom};
+    else GetCursorPos(&origin);
+    const UINT command=TrackPopupMenu(popup,TPM_RETURNCMD|TPM_NONOTIFY|TPM_LEFTALIGN|TPM_TOPALIGN,
+        origin.x,origin.y,0,context.windowHandle,nullptr);
+    DestroyMenu(popup);
+    if(command==0 || command>rendererLaunch::kChoices.size()+1)return;
+    std::optional<rendererLaunch::Mode> mode;
+    if(command>1) {
+        const auto& choice=rendererLaunch::kChoices[command-2];
+        if(!rendererLaunch::Available(choice,support))return;
+        mode=choice.mode;
+    }
+    if(!rendererLaunch::Save(SettingsPath(),mode)) {
+        GameMessageBoxA(context.windowHandle,"The next-launch renderer could not be saved.","Horde Lantern RT",MB_OK|MB_ICONERROR);
+        return;
+    }
+    context.nextLaunchRenderer=mode;
+    UpdateSettingsLabels(context);
 }
 
 bool QueueGraphicsCommand(VulkanSurfaceContext& context,
@@ -5684,6 +5773,7 @@ std::vector<HWND> VisibleControllerMenuControls(const VulkanSurfaceContext& cont
         kGraphicsPreviewCameraId,
         kGraphicsPreviewMotionId,
         kGraphicsPreviewResetId,
+        kGraphicsRendererButtonId,
         kBenchmarkCopyButtonId,
         kBenchmarkSaveButtonId,
         kBenchmarkReviewStatsButtonId,
@@ -7642,7 +7732,7 @@ bool InitialiseRtSceneForSwapchain(VulkanSurfaceContext& ctx, const bool startup
         if(startup && startup->Cancelled())return false;
         std::cerr << "Failed to initialise presentable RT scene: " << diagnostic << '\n';
         ctx.lastRtFrameError = diagnostic;
-        if (startupFailureDialog && !ctx.unattendedBenchmark) GameMessageBoxA(ctx.windowHandle,
+        if (startupFailureDialog && !ctx.unattendedBenchmark && !gWindowsTryingQueuedRenderer) GameMessageBoxA(ctx.windowHandle,
                     ("The native RT scene could not start.\n\n" + diagnostic +
                      "\n\nKeep the packaged assets folder beside HordeLanternRT.exe. No fallback renderer will be used.").c_str(),
                     "Horde Lantern RT - startup error",
@@ -11195,6 +11285,7 @@ int RunDiagnosticSwapchainWindow(HWND hWnd,
 #endif
     if (!CreateInstance(context))
     {
+        if(gWindowsTryingQueuedRenderer)gWindowsQueuedRendererCanRetry=renderOwner.Retire();
         return 1;
     }
 
@@ -11290,7 +11381,8 @@ int RunDiagnosticSwapchainWindow(HWND hWnd,
     SetCompatibilityAttemptStage(hWnd,horde::reporting::CompatibilityStage::LogicalDevice);
     if (!CreateLogicalDevice(context))
     {
-        (void)renderOwner.Retire();
+        const bool retired=renderOwner.Retire();
+        if(gWindowsTryingQueuedRenderer)gWindowsQueuedRendererCanRetry=retired;
         return 1;
     }
     const VkPipelineCacheCreateInfo pipelineCacheInfo{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};
@@ -11328,13 +11420,15 @@ int RunDiagnosticSwapchainWindow(HWND hWnd,
     if (!InitialiseRtSceneForSwapchain(context))
     {
         const bool cancelled=horde::platform::windows::WindowsStartupGate::IsCancelled(hWnd);
-        (void)renderOwner.Retire();
+        const bool retired=renderOwner.Retire();
+        if(gWindowsTryingQueuedRenderer && !cancelled)gWindowsQueuedRendererCanRetry=retired;
         return cancelled?horde::platform::windows::WindowsStartupGate::kCancelledResult:1;
     }
     if(!horde::platform::windows::WindowsStartupGate::AtBoundary(hWnd,"Graphics ready")) {
         (void)renderOwner.Retire();return horde::platform::windows::WindowsStartupGate::kCancelledResult;
     }
     horde::platform::windows::WindowsStartupGate::Complete(hWnd);
+    gWindowsTryingQueuedRenderer=false;
 
     context.controlsEnabled = context.useRtPath && context.rtScene.IsReady();
 #if defined(_DEBUG)
@@ -12072,6 +12166,7 @@ bool IsGraphicsMenuButton(const int controlId)
     case kGraphicsPreviewCameraId:
     case kGraphicsPreviewMotionId:
     case kGraphicsPreviewResetId:
+    case kGraphicsRendererButtonId:
     case kWaterQualityButtonId:
     case kSettingsBackButtonId:
         return true;
@@ -12269,6 +12364,7 @@ void ApplyDpiScaledFonts(HWND window)
                          kGraphicsPreviewCameraId,
                          kGraphicsPreviewMotionId,
                          kGraphicsPreviewResetId,
+                         kGraphicsRendererButtonId,
                          kGraphicsPreviewTelemetryId,
                          kRtLabTitleId,
                          kRtLabTelemetryId,
@@ -12680,6 +12776,7 @@ void LayoutOverlayControls(HWND window, const int width, const int height)
         const int previewWidth = std::max(ScaleForDpi(window, 260), width - previewX - inset);
         MoveWindow(GetDlgItem(window, kGraphicsPreviewTelemetryId), previewX, ScaleForDpi(window, 66), previewWidth, ScaleForDpi(window, 120), TRUE);
         MoveWindow(GetDlgItem(window, kGraphicsPreviewGraphId), previewX, ScaleForDpi(window, 192), previewWidth, ScaleForDpi(window, 76), TRUE);
+        MoveWindow(GetDlgItem(window,kGraphicsRendererButtonId),previewX,ScaleForDpi(window,276),previewWidth,compactHeight,TRUE);
         const int previewHalf = (previewWidth - gap) / 2;
         const int bottom = height - inset - compactHeight * 3 - gap * 2;
         MoveWindow(GetDlgItem(window, kGraphicsPreviewPauseId), previewX, bottom, previewHalf, compactHeight, TRUE);
@@ -13260,6 +13357,13 @@ LRESULT CALLBACK DiagnosticWindowProc(HWND hWnd, UINT message, WPARAM wParam, LP
             }
             switch (commandId)
             {
+            case kGraphicsRendererButtonId:
+                if(sceneContext->graphicsVisible && HIWORD(wParam)==BN_CLICKED)
+                    OpenWindowsRendererMenu(*sceneContext,GetDlgItem(hWnd,kGraphicsRendererButtonId));
+                return 0;
+            case kMenuRendererLaunchId:
+                OpenWindowsRendererMenu(*sceneContext,nullptr);
+                return 0;
             case kLookoutObjectiveButtonId:
                 if(HIWORD(wParam)==BN_CLICKED && reinterpret_cast<HWND>(lParam)==GetDlgItem(hWnd,kLookoutObjectiveButtonId))
                     OpenLookoutObjective(*sceneContext);
@@ -14504,6 +14608,8 @@ HMENU CreateApplicationMenu()
     AppendMenuA(sensitivity, MF_STRING, kMenuSensitivityHighId, "High");
     AppendMenuA(settings, MF_POPUP, reinterpret_cast<UINT_PTR>(sensitivity), "Look &sensitivity");
     AppendMenuA(settings, MF_STRING, kMenuFullscreenId, "&Fullscreen\tAlt+Enter");
+    if(gWindowsRendererMenuAllowed)
+        AppendMenuA(settings,MF_STRING,kMenuRendererLaunchId,"&Renderer for next launch...");
     AppendMenuA(bar, MF_POPUP, reinterpret_cast<UINT_PTR>(settings), "&Settings");
 
     HMENU help = CreatePopupMenu();
@@ -14808,6 +14914,7 @@ int CreateAndShowWindow(const std::string& diagnosticText,
     createButton(kGraphicsPreviewCameraId, "VIEW: OVERVIEW");
     createButton(kGraphicsPreviewMotionId, "MOTION TEST: OFF");
     createButton(kGraphicsPreviewResetId, "RESET PREVIEW TIMELINE");
+    createButton(kGraphicsRendererButtonId, "RENDERER FOR NEXT LAUNCH...");
     createStatic(kGraphicsPreviewTelemetryId, "Preview scene performance | loading production RT scene...", SS_LEFT);
     createStatic(kGraphicsPreviewGraphId, "Loop interval history", SS_OWNERDRAW);
     createButton(kSensitivityButtonId, "LOOK SENSITIVITY: NORMAL");
@@ -15061,6 +15168,7 @@ int RunDiagnosticWindow(const int showCommand)
     int acceptanceArgc=0;
     auto acceptanceArgv=CommandLineToArgvW(GetCommandLineW(),&acceptanceArgc);
     if(!acceptanceArgv)return 2;
+    const bool noLaunchArguments=acceptanceArgc==1;
     std::vector<std::wstring_view> acceptanceArgs;
     for(int i=1;i<acceptanceArgc;++i)acceptanceArgs.emplace_back(acceptanceArgv[i]);
     const auto pathTracingFlags = std::ranges::count(acceptanceArgs, L"--path-tracing");
@@ -15263,6 +15371,20 @@ int RunDiagnosticWindow(const int showCommand)
     const bool reportInteractive=!launchOptions.requested && !launchOptions.benchmark.requested && !launchOptions.graphicsPreview &&
         !launchOptions.outputResizeValidation && launchOptions.nativeMotionScenario.empty() && !launchOptions.environmentSurvey.requested &&
         !gCampaignHiddenValidation && !gOpeningBenchmarkMenuValidation && !gShowcaseCaptureHidden;
+    gWindowsRendererMenuAllowed=reportInteractive && !gAcceptanceProfile.Active();
+    if(noLaunchArguments && gWindowsRendererMenuAllowed && initialised) {
+        if(const auto mode=rendererLaunch::Read(SettingsPath(),true)) {
+            const auto& choice=rendererLaunch::kChoices[static_cast<std::size_t>(*mode)];
+            const auto backend=horde::vulkan::raytracing::SelectRtExecutionBackend(capabilities,true,false);
+            if(rendererLaunch::Available(choice,WindowsRendererSupport(backend,capabilities.identity.vendorId))) {
+                SelectQueuedWindowsRenderer(*mode);
+                gWindowsTryingQueuedRenderer=*mode!=rendererLaunch::Mode::Native;
+                std::cerr<<"HORDE_WINDOWS_RENDERER next-launch="<<choice.shortLabel<<'\n';
+            } else {
+                std::cerr<<"HORDE_WINDOWS_RENDERER next-launch unavailable; using native RT\n";
+            }
+        }
+    }
     const auto failure=[&](horde::reporting::CompatibilityStage stage){
         compatibility.stage=stage;CompatibilityFailure(compatibility);
         if(reportInteractive)ShowWindowsCompatibilityReport(nullptr,compatibility.snapshot,{nullptr,nullptr,horde::platform::windows::ProductionWindowsStatisticsSendServices()},true);
@@ -15314,14 +15436,23 @@ int RunDiagnosticWindow(const int showCommand)
     const std::string* developmentCheckpoint = launchOptions.developmentCheckpoint.empty()
         ? nullptr
         : &launchOptions.developmentCheckpoint;
-    const auto result=CreateAndShowWindow(diagnosticText, capabilities, compatibility, textReportPath, jsonReportPath,
+    const auto showGame=[&]{return CreateAndShowWindow(diagnosticText, capabilities, compatibility, textReportPath, jsonReportPath,
                                captureDirectory, developmentCheckpoint, launchOptions.portrait,
                                launchOptions.requireRayQueryCompute,
                                launchOptions.benchmark.requested, launchOptions.benchmark.workload,
                                launchOptions.benchmark.rtWorkloadPreset,
                                launchOptions.anatomicalPlayerMount, launchOptions.graphicsPreview, launchOptions.outputResizeValidation,
                                launchOptions.nativeMotionScenario, launchOptions.nativeMotionRtWorkloadPreset,
-                               launchOptions.captureDustQuality);
+                               launchOptions.captureDustQuality);};
+    auto result=showGame();
+    if(result!=0 && gWindowsQueuedRendererCanRetry) {
+        gWindowsTryingQueuedRenderer=false;
+        gWindowsQueuedRendererCanRetry=false;
+        SelectQueuedWindowsRenderer(rendererLaunch::Mode::Native);
+        std::cerr<<"HORDE_WINDOWS_RENDERER queued renderer could not start; retrying native RT\n";
+        compatibility=CaptureWindowsCompatibilityProbe(context,initialised,capabilities);
+        result=showGame();
+    }
     if(result!=0 && reportInteractive){CompatibilityFailure(compatibility);ShowWindowsCompatibilityReport(nullptr,compatibility.snapshot,{nullptr,nullptr,horde::platform::windows::ProductionWindowsStatisticsSendServices()},true);}
     return result;
 }

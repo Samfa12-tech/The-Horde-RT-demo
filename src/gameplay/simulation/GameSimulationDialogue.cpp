@@ -127,7 +127,8 @@ void GameSimulation::InteractWithClaimedChapter() {
         return;
     }
     if(const auto silver=CurrentOrdinarySilverAction(context);silver!=campaign::OrdinarySilverAction::None) {
-        InteractWithOrdinarySilver(silver);
+        if(silver==campaign::OrdinarySilverAction::Sold)chapterDialogue_.TryStartRelicDealer(context,true);
+        else InteractWithOrdinarySilver(silver);
         return;
     }
     if(chapterDialogue_.TryStartRelicDealer(context))return;
@@ -764,7 +765,7 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
         if(relicDealer_)
             turnOutdoorResident(relicDealer_->yaw,relicDealer_->foot,bellwether::kRelicDealerRestYaw,
                 relicDealerAttention_,dealerVisible,chapterDialogue_.CanStartRelicDealer(c) ||
-                    line==Line::RelicDealerOrdinarySale);
+                    dialogue::IsRelicDealerLine(line));
         else
             dialogue::StepResidentAttention(relicDealerAttention_,false,seconds,kResidentAttentionDuration);
     }

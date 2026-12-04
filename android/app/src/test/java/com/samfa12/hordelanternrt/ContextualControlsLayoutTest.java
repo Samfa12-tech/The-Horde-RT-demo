@@ -141,16 +141,17 @@ public final class ContextualControlsLayoutTest {
     }
 
     @Test
-    public void ordinarySilverUsesReadOnlySoldAndNativePriceDetails() {
+    public void ordinarySilverOffersConversationAfterSaleAndShowsTheNativePriceBeforeSale() {
         final int tag = 7 << 16;
         assertEquals(R.string.take_ordinary_silver,
                 MainActivity.contextualInteractLabel(tag | (53 << 25) | 1));
         assertEquals("Take ordinary silver",
                 MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(), tag | (53 << 25) | 1));
-        assertEquals(R.string.ordinary_silver_sold,
-                MainActivity.contextualInteractLabel(tag | (54 << 25)));
-        assertEquals("Ordinary silver sold",
-                MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(), tag | (54 << 25)));
+        assertEquals(0, MainActivity.contextualInteractLabel(tag | (54 << 25)));
+        assertEquals(R.string.talk_to_relic_dealer,
+                MainActivity.contextualInteractLabel(tag | (54 << 25) | 1));
+        assertEquals("Talk to the relic dealer",
+                MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(), tag | (54 << 25) | 1));
         assertEquals(R.string.sell_ordinary_silver,
                 MainActivity.contextualInteractLabel(tag | (56 << 25) | 1));
         assertEquals(2, MainActivity.contextualOrdinarySilverPrice(tag | (56 << 25) | 1));

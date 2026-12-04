@@ -22,14 +22,14 @@ enum class Line : std::uint32_t { None, KeeperSense, KeeperCloser, Grate, Rescue
     TavernLanternIdentity, TavernLanternSeals, KitVoiceReaction, KitVoiceListen, KitRoyalClaim, KitRoadHelp,
     RecordKeeperReward, TavernLanternFitting, RecordKeeperWardOffer, RecordKeeperWardLesson,
     SalvagerShoreTask, SalvagerShoreReminder, SalvagerShoreReturn, RelicDealerOrdinarySale,
-    PrivyRagRequest, PrivyRagThanks, GardenGrateTalk, KitTreasureRoof, KitTreasureKey };
+    PrivyRagRequest, PrivyRagThanks, GardenGrateTalk, KitTreasureRoof, KitTreasureKey, RelicDealerAfterSale };
 struct LineSpec { Line id; const char* stableId; const char* speaker; const char* text;
     const char* audio; float duration; unsigned priority; };
 inline constexpr char kExpeditionDirections[]=
     "You can take either road first. The Abbey lies downstream. The Foundry is east, across the gorge.";
 // The original thirteen Kit cuts retain their 11 October distribution grant.
 // The later two flask-guidance cuts are separately pinned in their manifest.
-inline constexpr std::array<LineSpec,61> kLines{{
+inline constexpr std::array<LineSpec,62> kLines{{
     {Line::None,"","","","",0,0},
     {Line::KeeperSense,"keeper.sense","Keeper","I sense you","assets/audio/pixabay/keeper_i_sense_you.wav",2.590000f,3},
     {Line::KeeperCloser,"keeper.closer","Keeper","Come closer","assets/audio/pixabay/keeper_come_closer.wav",2.868479f,3},
@@ -93,7 +93,9 @@ inline constexpr std::array<LineSpec,61> kLines{{
     {Line::KitTreasureRoof,"hub.kit_stake","Kit",
         "I'd like a roof that doesn't fall in. Treasure still seems a fair way to get one.","",136784.f/24000.f,1},
     {Line::KitTreasureKey,"kit.personal_stake.key","Kit",
-        "A door with my own key. I\xE2\x80\x99ve had worse reasons for going digging.","",113744.f/24000.f,1}
+        "A door with my own key. I\xE2\x80\x99ve had worse reasons for going digging.","",113744.f/24000.f,1},
+    {Line::RelicDealerAfterSale,"hub.dealer_after_sale","Relic dealer",
+        "That silver's weighed and paid for. Anything with an old mark on it, bring it here before you clean it.","",5.8f,1}
 }};
 using RecordedVoiceLines = std::array<bool, kLines.size()>;
 inline constexpr std::array kHearthLines{Line::TavernSit,Line::TavernLimit,Line::TavernWork};
@@ -139,11 +141,14 @@ inline constexpr bool IsTavernLanternVoice(Line line) {
 inline constexpr bool IsSalvagerLine(Line line) {
     return line>=Line::SalvagerShoreTask && line<=Line::SalvagerShoreReturn;
 }
+inline constexpr bool IsRelicDealerLine(Line line) {
+    return line==Line::RelicDealerOrdinarySale || line==Line::RelicDealerAfterSale;
+}
 inline constexpr bool IsBellwetherLine(Line line) {
     return IsHearthLine(line) || IsRoadLine(line) || IsTavernConversationLine(line) ||
         line==Line::TavernWelcome || IsGuidanceLine(line) || IsShrineLanternLine(line) ||
         IsRecordKeeperLine(line) || IsTavernLanternLine(line) || IsSalvagerLine(line) ||
-        line==Line::TavernLanternFitting || line==Line::RelicDealerOrdinarySale ||
+        line==Line::TavernLanternFitting || IsRelicDealerLine(line) ||
         line==Line::PrivyRagRequest || line==Line::PrivyRagThanks || line==Line::GardenGrateTalk ||
         IsKitTreasureTalkLine(line);
 }
@@ -302,9 +307,9 @@ public:
             state_.line==Line::None && continuationCount_==0 &&
             state_.tavernConversationLinesResolved==kTavernConversation.size();
     }
-    bool TryStartRelicDealer(const Context& c) {
+    bool TryStartRelicDealer(const Context& c, bool afterSale=false) {
         if(!CanStartRelicDealer(c))return false;
-        Start(Line::RelicDealerOrdinarySale,*c.relicDealerSource,c);
+        Start(afterSale?Line::RelicDealerAfterSale:Line::RelicDealerOrdinarySale,*c.relicDealerSource,c);
         return true;
     }
     bool CanStartGardenGrateTalk(const Context& c) const {
@@ -560,7 +565,7 @@ public:
         if(!hearsRecordKeeper && (IsRecordKeeperLine(state_.line) || !recordKeeperPending_.empty()))
             Cancel(false);
         if(IsSalvagerLine(state_.line) && !CanHearSalvager(c))Cancel(false);
-        if(state_.line==Line::RelicDealerOrdinarySale && !CanHearResident(c,c.relicDealerSource))Cancel(false);
+        if(IsRelicDealerLine(state_.line) && !CanHearResident(c,c.relicDealerSource))Cancel(false);
         if(tavernLanternActive_ && (!CanHearTavernLantern(c) || !c.lanternHigh))Cancel(false);
         if(tavernConversationActive_ && !CanHearTavernConversation(c)) {
             if(IsTavernConversationLine(state_.line))Cancel(false);
@@ -710,7 +715,7 @@ private:
             (state_.line==Line::PrivyRagRequest || state_.line==Line::PrivyRagThanks)?c.privySource:
             state_.line==Line::GardenGrateTalk?c.gardenGrateSource:
             IsSalvagerLine(state_.line)?c.salvagerSource:
-            state_.line==Line::RelicDealerOrdinarySale?c.relicDealerSource:
+            IsRelicDealerLine(state_.line)?c.relicDealerSource:
             IsRecordKeeperLine(state_.line)?c.recordKeeperSource:(fromKeeper?c.tavernKeeperSource:c.companionSource);
         if(!Finite(c.listener) || !std::isfinite(c.yaw) || (source && !Finite(*source))) return;
         state_.listener=c.listener;state_.listenerYaw=c.yaw;
