@@ -270,9 +270,9 @@ Android asset root containing `private_bellwether/` to
 the shared asset root containing `private_bellwether_voice/` and the 26 pinned
 WAVs. The ordinary Windows package keeps the Local AppData campaign profile
 and reuses `build/windows-bellwether-ordinary`. Its regular launch uses the
-standard RT renderer. Use `--temporal` for portable temporal reconstruction
-or `--path-tracing` for the optional path-traced renderer. Vendor reconstruction
-runtimes belong to the separate private builds.
+standard RT renderer. Use `--temporal` for portable temporal reconstruction.
+The path-traced renderer and vendor reconstruction runtimes have separate
+experimental builds.
 
 The 1.8 Android preview uses `assembleBellwetherPreview` with those same
 release inputs. It installs under the preview's existing `.debug` application

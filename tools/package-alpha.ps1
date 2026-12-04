@@ -121,7 +121,7 @@ New-Item -ItemType Directory -Force -Path $windowsStage | Out-Null
 
 $windowsBuild = Join-Path $repoRoot $(if ($bellwetherRelease) { 'build/windows-bellwether-ordinary' } else { 'build' })
 $bellwetherGraphics = if ($bellwetherRelease) {
-    @('-DHORDE_RT_WINDOWS_TEMPORAL=ON', '-DHORDE_RT_WINDOWS_PATH_TRACING=ON',
+    @('-DHORDE_RT_WINDOWS_TEMPORAL=ON', '-DHORDE_RT_WINDOWS_PATH_TRACING=OFF',
       '-DHORDE_RT_WINDOWS_DLSS=OFF', '-DHORDE_RT_WINDOWS_FSR=OFF')
 } else { @() }
 & $cmake -S $repoRoot -B $windowsBuild -G "Visual Studio 17 2022" -A x64 @bellwetherGraphics `
