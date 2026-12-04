@@ -348,7 +348,7 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
         hearthContactTriangles+=span.contactTail;
     }
     const auto expectedTownContact=kBellwetherSolidTriangles-hearthVisualOnlyTriangles-
-        gameplay::bellwether::kStoreRoomStockTriangles-gameplay::bellwether::kGardenInteriorDetailTriangles;
+        gameplay::bellwether::kStoreRoomStockTriangles-gameplay::bellwether::kGardenInteriorDetailTriangles-kCivicFurnitureDetail;
     if(hearthVisualOnlyTriangles!=gameplay::bellwether::kBellwetherHearthDressingVisualOnlyTriangles ||
        hearthContactTriangles!=gameplay::bellwether::kBellwetherHearthDressingContactTriangles ||
        hearthVisualOnlyTriangles+hearthContactTriangles!=gameplay::bellwether::kBellwetherHearthDressingRenderTriangles) {
@@ -392,6 +392,8 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
             if(visual.first==material)visualOnly+=visual.second;
         for(const auto& visual:gameplay::bellwether::kGardenInteriorDetailByMaterial)
             if(visual.first==material)visualOnly+=visual.second;
+        for(const auto& [name,count]:kCivicDetailByMaterial)
+            if(name==material)visualOnly+=count;
         const std::size_t triangleCount=primitive.indexCount/3;
         if(visualOnly>triangleCount) {
             diagnostic="Bellwether visual-only material suffix exceeds its source primitive.";return false;

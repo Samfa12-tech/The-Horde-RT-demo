@@ -1839,7 +1839,8 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kStoreRoomExtraGround+
             horde::gameplay::bellwether::kStoreRoomExtraSolid-horde::gameplay::bellwether::kStoreRoomStockTriangles+
             horde::gameplay::bellwether::kGardenInteriorFloor+horde::gameplay::bellwether::kGardenInteriorAddedNetContacts-
-            horde::gameplay::bellwether::kGardenInteriorRemovedNetContacts;
+            horde::gameplay::bellwether::kGardenInteriorRemovedNetContacts+
+            horde::scene::kCivicFloors+horde::scene::kCivicWallAdditions-horde::scene::kCivicWallRemovals;
         const bool supportFits=support && supportTriangles==expectedSupportTriangles &&
             support->NonWalkableTriangleCount()+horde::scene::kFlaskRestBasinsContactTriangles<=
                 support->NonWalkableCapacity(support->TriangleCount()+support->StepTriangleCount());

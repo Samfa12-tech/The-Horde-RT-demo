@@ -1,0 +1,72 @@
+{
+  "sourceHashes": {
+    "assets/models/world/source/bellwether-shell-v4/bellwether-shell-v4.blend": "a93583bbdcf4e84f90a58dd347ac025a3331b37671cefe47a89db59181802581",
+    "assets/models/world/source/bellwether-tavern-v1/bellwether-tavern-v1.blend": "e821abb54129952512c4a92cf83d87b4cc021c111be505427930e6c257fe3c13"
+  },
+  "parentTownSha256": "ff4c166e40837989b52e9c7b21496bc47042b48da6147a4d56d65c697c441072",
+  "runtimeTownSha256": "b987cc7175f1f2d91d5415e80aaae34759882b20acb687286542764d252ce09b",
+  "recipeSha256": "ca2f47dba40abf09fe3f877512904cf285d80b36af4abcbee1fba317b1e33dd1",
+  "removed": {
+    "B05_stone_foundation": 12,
+    "B05_closed_walls": 12,
+    "B05_west_door_plank_6": 12,
+    "B05_west_door_plank_5": 12,
+    "B05_west_door_plank_4": 12,
+    "B05_west_door_plank_3": 12,
+    "B05_west_door_plank_2": 12,
+    "B05_west_door_plank_1": 12,
+    "B05_west_door_plank_0": 12,
+    "B05_door_strap_1.88": 12,
+    "B05_door_strap_0.42": 12,
+    "B05_door_latch": 12
+  },
+  "addedSolidTriangles": 130,
+  "removedSolidTriangles": 144,
+  "renderOnlyTriangles": 2550,
+  "renderOnlyByMaterial": {
+    "HordeTownStone": 574,
+    "HordeTavernTimber": 492,
+    "HordeHearthChar": 824,
+    "HordeTownRoofClay": 660
+  },
+  "addedWalkableTriangles": 2,
+  "westEntry": [
+    118.3,
+    -13.764970703125,
+    113.2
+  ],
+  "walkXZ": [
+    [
+      116.85,
+      113.2
+    ],
+    [
+      118.85,
+      113.2
+    ],
+    [
+      122.39999999999999,
+      113.2
+    ],
+    [
+      126.80000000000003,
+      110.95
+    ]
+  ],
+  "wheelAxleUnchanged": [
+    137.2,
+    -21.1,
+    109.35
+  ],
+  "interiorFlame": [
+    129.12000000000003,
+    -11.924970703125,
+    112.12
+  ],
+  "interiorLight": [
+    129.08000000000004,
+    -11.844970703125,
+    112.12
+  ],
+  "blender": "5.2.0 LTS"
+}

@@ -27,7 +27,7 @@ auto OriginalWalkableTriangles(const assets::StaticMeshAsset& mesh) {
         if(mesh.nodeTransforms[primitive.nodeTransformIndex].name!="BellwetherWalkable")continue;
         const bool stone=mesh.materials[primitive.materialIndex].name=="HordeTownStone";
         const auto storeIndices=stone?3*(horde::gameplay::bellwether::kStoreRoomExtraGround+
-            horde::gameplay::bellwether::kGardenInteriorFloor):0;
+            horde::gameplay::bellwether::kGardenInteriorFloor+horde::scene::kCivicFloors):0;
         if(primitive.indexCount<storeIndices)return decltype(result){};
         for(std::size_t i=0;i<primitive.indexCount-storeIndices;i+=3)
             ++result[assets::KeyWorldTriangle(mesh,primitive,i)];
@@ -112,8 +112,8 @@ int main(int argc,char** argv) {
         if(material<2)materialFaces[material]+=primitive.indexCount/3u;
     }
     check(materialFaces[0]==2890+horde::gameplay::bellwether::kStoreRoomExtraGround+
-          horde::gameplay::bellwether::kGardenInteriorFloor && materialFaces[1]==2057,
-          "the original paving and trail roster gains only the two interiors and their thresholds");
+          horde::gameplay::bellwether::kGardenInteriorFloor+horde::scene::kCivicFloors && materialFaces[1]==2057,
+          "the original paving and trail roster gains only the admitted interior floors and thresholds");
     check(candidate.primitives.size()==8 && candidate.materials.size()==7,
           "the town GLB keeps the accepted earth-and-stone material roster");
 
@@ -134,7 +134,7 @@ int main(int argc,char** argv) {
     check(candidateScene.obstacles==candidateScene.baseObstacles+
               kBellwetherSolidTriangles-horde::gameplay::bellwether::kBellwetherHearthDressingVisualOnlyTriangles-
               horde::gameplay::bellwether::kStoreRoomStockTriangles-
-              horde::gameplay::bellwether::kGardenInteriorDetailTriangles+kBellwetherGlazingTriangles,
+              horde::gameplay::bellwether::kGardenInteriorDetailTriangles-kCivicFurnitureDetail+kBellwetherGlazingTriangles,
           "the town keeps the hearth and prop contacts and the physical store structure while ignoring render-only stock");
     const auto route=candidateScene.support->Query(48.3f,92.2f);
     check(route.found && route.walkable && route.surface==horde::gameplay::simulation::SupportSurface::Earth,

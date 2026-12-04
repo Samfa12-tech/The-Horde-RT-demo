@@ -1,4 +1,5 @@
 #pragma once
+#include "scene/BellwetherCivicInteriorInventory.h"
 #include "gameplay/simulation/TriangleSupportSurface.h"
 #include "scene/assets/StaticMeshAsset.h"
 #include "../../assets/models/world/source/bellwether-tavern-v1/staging.generated.h"
@@ -63,7 +64,8 @@ inline constexpr std::size_t kBellwetherSolidTriangles=
     gameplay::bellwether::kHouseFrontageSolidTriangles+gameplay::bellwether::kMarketStallsSolidTriangles+
     gameplay::bellwether::kTavernFrontageSolidTriangles+gameplay::bellwether::kVillageLifeSolidTriangles+
     gameplay::bellwether::kStoreRoomExtraSolid+gameplay::bellwether::kGardenInteriorDetailTriangles+
-    gameplay::bellwether::kGardenInteriorAddedNetContacts-gameplay::bellwether::kGardenInteriorRemovedNetContacts;
+    gameplay::bellwether::kGardenInteriorAddedNetContacts-gameplay::bellwether::kGardenInteriorRemovedNetContacts+
+    kCivicWallAdditions+kCivicFurnitureDetail-kCivicWallRemovals;
 inline constexpr std::size_t kWaysideCoverTriangles=24;
 inline constexpr std::size_t kWaysideRegisterTriangles=48;
 inline constexpr std::size_t kBellwetherGroundTriangles=
@@ -73,7 +75,7 @@ inline constexpr std::size_t kBellwetherGroundTriangles=
     gameplay::bellwether::kWellApronGroundTriangles+gameplay::bellwether::kHouseBGroundTriangles+
     gameplay::bellwether::kWorkingSquareGroundTriangles+gameplay::bellwether::kFootwayJunctionGroundTriangles+
     gameplay::bellwether::kRouteJoinsGroundAdded+gameplay::bellwether::kChurchApronGroundTriangles+
-    gameplay::bellwether::kStoreRoomExtraGround+gameplay::bellwether::kGardenInteriorFloor;
+    gameplay::bellwether::kStoreRoomExtraGround+gameplay::bellwether::kGardenInteriorFloor+kCivicFloors;
 inline constexpr std::size_t kBellwetherFoliageTriangles=
     gameplay::bellwether::kBellwetherGardenCropTriangles+gameplay::bellwether::kWorkingSquareLeafTriangles+gameplay::bellwether::kVillageLifePlantTriangles;
 inline constexpr std::size_t kBellwetherGlazingTriangles=12;

@@ -6,7 +6,7 @@
 namespace horde::gameplay::traversal {
 
 // From the south ramp, follow the tavern's east flank, then descend to
-// the mill yard above the steep break in the terrain. B05 stays closed.
+// the mill yard above the steep break in the terrain and its west loading door.
 inline constexpr std::size_t kBellwetherMillJunction = kBellwetherSouthApproachStation - 1;
 inline constexpr std::array kBellwetherMillApproach{
     kBellwetherTavernRoute[kBellwetherMillJunction],

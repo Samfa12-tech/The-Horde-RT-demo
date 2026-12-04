@@ -14,6 +14,7 @@
 #include "gameplay/ShowcaseGameplay.h"
 #include "gameplay/ShowcaseCheckpoints.h"
 #include "gameplay/effects/BellwetherHearth.h"
+#include "gameplay/effects/BellwetherRoomLights.h"
 #include "gameplay/effects/KeeperTorchLighting.h"
 
 namespace horde::gameplay::simulation
@@ -109,6 +110,7 @@ GameSimulation::GameSimulation(GameSimulationConfig config)
                            effects::MakeGardenWashLampEmitter(),
                            effects::MakeTavernWindowLampEmitter(),
                            effects::MakeStorePackingLamp()};
+    nearbyRoomFire_.reset();
     combatTeaching_.Reset(config_.combatFoundation1_7);
     skeletonRevival_.Reset(config_.skeletonRevival1_7 && config_.combatFoundation1_7 &&
                           config_.waterfallSkeletonEncounter);
@@ -2285,6 +2287,15 @@ void GameSimulation::ResolveFireEmitters(const float fixedDeltaSeconds)
             effects::TavernWindowLampFireInput(),fixedDeltaSeconds);
         effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kStorePackingLampRosterIndex],
             effects::StorePackingLampInput(),fixedDeltaSeconds);
+        if(const auto* room=effects::NearbyBellwetherRoomLamp(playerX_,playerZ_)) {
+            if(!nearbyRoomFire_ || nearbyRoomFire_->stableId!=room->id) {
+                nearbyRoomFire_=effects::MakeBellwetherRoomFire(*room);
+            }
+            effects::StepFireEmitterFixed(*nearbyRoomFire_,
+                effects::BellwetherFireInput(room->flame,room->light,1.f),fixedDeltaSeconds);
+        } else {
+            nearbyRoomFire_.reset();
+        }
     }
 }
 
@@ -3963,6 +3974,8 @@ void GameSimulation::RefreshSnapshot(const InputSnapshot& input)
             if(candidate.stableId!=worldFires.back().stableId)
                 effects::IncludeNearbyWorldFire(worldFires.first<2>(),candidate,eyeX,eyeZ,lamp.radius);
         }
+        if(nearbyRoomFire_)
+            effects::IncludeNearbyWorldFire(worldFires.first<2>(),*nearbyRoomFire_,eyeX,eyeZ);
         snapshot_.fireEmitterCount = snapshot_.fireEmitters.size();
     }
     snapshot_.flaskUpgrade={};

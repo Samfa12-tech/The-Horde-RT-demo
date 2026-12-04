@@ -107,7 +107,19 @@ inline constexpr std::array<traversal::BellwetherStation,5> kStoreMarketApproach
     {78.63f,132.44f},{77.79f,141.50f},{68.82f,146.22f},{65.85f,151.96f},{63.55f,154.18f}}};
 inline constexpr std::array<traversal::BellwetherStation,4> kGardenHomeApproach{{
     {50.f,119.f},{47.f,120.05f},{44.6f,118.2f},{43.f,118.2f}}};
-inline constexpr std::array<DevelopmentCheckpoint, 164u> kDevelopmentCheckpoints{{
+inline constexpr std::array<traversal::BellwetherStation,8> kMillGrindingRoomApproach{{
+    traversal::kBellwetherMillApproach[1],traversal::kBellwetherMillApproach[2],
+    traversal::kBellwetherMillApproach[3],traversal::kBellwetherMillApproach[4],
+    {116.85f,113.2f},{118.85f,113.2f},{122.4f,113.2f},{125.15f,112.1f}}};
+inline constexpr std::array<traversal::BellwetherStation,9> kChurchNaveApproach{{
+    traversal::kBellwetherNorthApproach[1],traversal::kBellwetherNorthApproach[2],
+    traversal::kBellwetherNorthApproach[3],traversal::kBellwetherNorthApproach[4],
+    traversal::kBellwetherChurchApproach[0],traversal::kBellwetherRecordKeeperApproach,
+    {76.3f,75.2f},{76.3f,73.2f},{76.3f,68.f}}};
+inline constexpr std::array<traversal::BellwetherStation,10> kSmithWorkshopApproach{{
+    {82.3f,131.7f},{86.8f,138.5f},{89.7f,145.f},{91.15f,150.f},{93.15f,151.64f},
+    {94.72f,152.03f},{94.66f,154.05f},{96.65f,155.2f},{98.65f,155.2f},{100.5f,155.2f}}};
+inline constexpr std::array<DevelopmentCheckpoint, 167u> kDevelopmentCheckpoints{{
     {.id=234,.name="attack-ring-yellow-windup",.baseShowcaseCheckpointId=12,
      .cameraX=-3.4f,.cameraZ=-15.2f,.yaw=-1.57079632679f,.pitch=-.05f,.combatFeedbackCapture=1u},
     {.id=235,.name="attack-ring-yellow-contact",.baseShowcaseCheckpointId=12,
@@ -261,6 +273,21 @@ inline constexpr std::array<DevelopmentCheckpoint, 164u> kDevelopmentCheckpoints
      .cameraX=38.3f,.cameraZ=118.2f,.yaw=-1.04f,.pitch=-.12f,
      .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
      .walksBeyondExteriorStation=true,.bellwetherStations=6,.streetApproach=kGardenHomeApproach},
+    {.id=407,.name="bellwether-mill-grinding-room",.baseShowcaseCheckpointId=11,
+     .cameraX=125.15f,.cameraZ=112.1f,.yaw=1.33f,.pitch=-.07f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherMillJunction+1,
+     .streetApproach=kMillGrindingRoomApproach},
+    {.id=408,.name="bellwether-church-nave",.baseShowcaseCheckpointId=11,
+     .cameraX=76.3f,.cameraZ=62.f,.yaw=0.f,.pitch=-.04f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherChurchJunction+1,
+     .streetApproach=kChurchNaveApproach},
+    {.id=409,.name="bellwether-smith-workshop",.baseShowcaseCheckpointId=11,
+     .cameraX=104.10f,.cameraZ=155.2f,.yaw=1.03f,.pitch=-.10f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherMillJunction+1,
+     .streetApproach=kSmithWorkshopApproach},
     {.id=358,.name="bellwether-market-tavern-return",.baseShowcaseCheckpointId=11,
      .cameraX=73.5f,.cameraZ=131.5f,.yaw=.535f,.pitch=-.03f,
      .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,

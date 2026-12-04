@@ -1314,6 +1314,13 @@ stove fittings are original project geometry. They reuse the existing
 Bellwether materials. The [editable Blender source, recipe and receipt](assets/models/world/source/bellwether-garden-interior-v1/README.md)
 identify the town and house masters used in the export.
 
+## Bellwether church, smithy and mill interiors
+
+Samfa12/Codex authored these rooms in Blender from the existing project-owned
+shells, keeping the original survey positions and town materials. No external
+model, texture or voice was added. The editable sources and export receipts
+identify the three successive town layers. [Church nave](assets/models/world/source/bellwether-church-interior-v1/README.md) · [Smithy](assets/models/world/source/bellwether-smith-interior-v1/README.md) · [Mill grinding floor](assets/models/world/source/bellwether-mill-interior-v1/README.md)
+
 ## Bellwether House B
 
 Samfa12/Codex authored the east entry, ramp, stone room, oil cup and store furnishings

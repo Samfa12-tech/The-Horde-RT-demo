@@ -500,6 +500,7 @@ private:
                horde::gameplay::effects::kFireEmitterCapacity> fireEmitters_{{
         horde::gameplay::effects::MakeOpeningTorchFireEmitter()}};
     std::array<horde::gameplay::effects::FireEmitterState, 18> bellwetherFireEmitters_{};
+    std::optional<horde::gameplay::effects::FireEmitterState> nearbyRoomFire_;
     bool bellwetherFireReady_ = false;
     EnemyKind activeEnemyKind_ = EnemyKind::Skeleton;
 

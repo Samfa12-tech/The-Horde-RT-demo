@@ -443,11 +443,11 @@ try {
     }
     $bellwetherManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/asset.manifest.json'
     $bellwetherManifest=Get-Content -LiteralPath $bellwetherManifestPath -Raw | ConvertFrom-Json
-    Require ($bellwetherManifest.budgets.maxVertices -eq 148151 -and
-             $bellwetherManifest.budgets.maxIndices -eq 196380 -and
+    Require ($bellwetherManifest.budgets.maxVertices -eq 160618 -and
+             $bellwetherManifest.budgets.maxIndices -eq 212724 -and
              $bellwetherManifest.budgets.maxPrimitives -eq 8 -and
              $bellwetherManifest.budgets.maxMaterials -eq 7 -and
-             $bellwetherManifest.lods[0].maxTriangles -eq 65460) 'The combined town keeps the seven-material/eight-primitive inventory and exact geometry budget.'
+             $bellwetherManifest.lods[0].maxTriangles -eq 70908) 'The combined town keeps the seven-material/eight-primitive inventory and exact geometry budget.'
     $propProxyManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json'
     $propProxyManifest=Get-Content -LiteralPath $propProxyManifestPath -Raw | ConvertFrom-Json
     Require ($propProxyManifest.asset -eq 'bellwether-town-prop-contact-proxies' -and

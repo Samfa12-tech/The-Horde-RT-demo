@@ -1,0 +1,109 @@
+{
+  "feature": "B06 smithy west opening and furnished working interior",
+  "parentTownSha256": "b705f4d46d84245ca4eb591f44cf9edab94fe4253fbcb1b45f2dfcecc4ef4ffc",
+  "parentManifestSha256": "890a4d2feb84e7861e7381e43d42bce07895b34d4a5a8c7494ddb51ddd6d550a",
+  "runtimeTownSha256": "ff4c166e40837989b52e9c7b21496bc47042b48da6147a4d56d65c697c441072",
+  "manifestSha256": "2350b25571eb345b675947fcfddf4eca66bcb203426a647ca17e767394692a19",
+  "structuralSourceSha256": "9a57bf4bd4fe80fbc45ee48a3d25e47f22b024a93cd96bd158254de83620d079",
+  "visualSourceSha256": "b83a3ee4a92be4cef4c532947221e3181a450879ec2a81a4aba9063c714a22ef",
+  "walkableSourceSha256": "78f5747ad0bb1dc4587de51c81237d2a95cc2d3bfdb33d7508d6ec90972ec02f",
+  "layoutSha256": "40a8d6a6318f48b57b1e1fd32455bd459544af07f5ded44562efadcd413f7ae1",
+  "recipeSha256": "a5dee076b2ede25fb9a04cad3ce5a738ac2d9e1d2e3e0d7589b27a63a6136c51",
+  "removedSolidTriangles": {
+    "HordeTownStone": 2
+  },
+  "addedPhysicalTriangles": {
+    "HordeTownStone": 14,
+    "HordeTavernTimber": 8
+  },
+  "addedPhysicalTotal": 22,
+  "addedVisualOnlyTriangles": {
+    "HordeTavernTimber": 812,
+    "HordeTownStone": 224,
+    "HordeHearthChar": 772,
+    "HordeTownRoofClay": 28
+  },
+  "addedVisualOnlyTotal": 1836,
+  "netSolidTriangles": 1856,
+  "netContactTriangles": 20,
+  "addedWalkableTriangles": {
+    "HordeTownStone": 4
+  },
+  "addedWalkableTotal": 4,
+  "originalWalkableKeysSha256": "2af7cee84cff7e6be23db492cd2528c111f66185d9cc45132d09a8a3fa998443",
+  "retainedOriginalWalkableKeys": true,
+  "doorXZ": [
+    98.3,
+    155.2
+  ],
+  "doorClearWidthMetres": 2.0,
+  "entryFloorY": -12.973,
+  "playerCameraOutside": [
+    97.0,
+    -11.45,
+    155.2
+  ],
+  "playerCameraInside": [
+    101.0,
+    -11.45,
+    155.2
+  ],
+  "walkCoordinatesXZ": [
+    [
+      94.66,
+      154.05
+    ],
+    [
+      96.65,
+      155.2
+    ],
+    [
+      97.35,
+      155.2
+    ],
+    [
+      98.7,
+      155.2
+    ],
+    [
+      100.4,
+      155.2
+    ],
+    [
+      103.7,
+      155.2
+    ],
+    [
+      106.0,
+      153.2
+    ],
+    [
+      110.5,
+      151.4
+    ]
+  ],
+  "interiorFlame": [
+    110.55,
+    -11.935,
+    151.12
+  ],
+  "interiorLight": [
+    110.72,
+    -11.635,
+    151.04
+  ],
+  "townVertices": 154690,
+  "townIndices": 205110,
+  "townTriangles": 68370,
+  "primitiveCount": 8,
+  "blender": "5.2.0 LTS",
+  "files": {
+    "bellwether-smith-interior.blend": "d29d7bdf701def51b1acc7a25d9d76bf95b03dff4229782ecdc5b6649a402738",
+    "smith-interior-structure.glb": "9a57bf4bd4fe80fbc45ee48a3d25e47f22b024a93cd96bd158254de83620d079",
+    "smith-interior-details.glb": "b83a3ee4a92be4cef4c532947221e3181a450879ec2a81a4aba9063c714a22ef",
+    "smith-interior-floor.glb": "78f5747ad0bb1dc4587de51c81237d2a95cc2d3bfdb33d7508d6ec90972ec02f",
+    "bellwether-tavern-v1.glb": "ff4c166e40837989b52e9c7b21496bc47042b48da6147a4d56d65c697c441072",
+    "asset.manifest.json": "2350b25571eb345b675947fcfddf4eca66bcb203426a647ca17e767394692a19",
+    "geometry.generated.h": "25ceab567de538b331f16ef084cca932ce7ea82cfcc3deb2f14ef6a4e3f404e0"
+  }
+}

@@ -343,7 +343,7 @@ int main(int argc,char** argv) {
               "village roofs share one tile family and market canopies use opaque untextured linen");
         check(support->NonWalkableTriangleCount()==
                   kBellwetherSolidTriangles-kBellwetherHearthDressingVisualOnlyTriangles-
-                      kStoreRoomStockTriangles-kGardenInteriorDetailTriangles+kBellwetherGlazingTriangles &&
+                      kStoreRoomStockTriangles-kGardenInteriorDetailTriangles-kCivicFurnitureDetail+kBellwetherGlazingTriangles &&
               support->TriangleCount()==originalTerrain->TriangleCount()+kBellwetherGroundTriangles,
             "render contact preserves the authored distinction between solids and walkable surfaces");
         {
@@ -504,6 +504,25 @@ int main(int argc,char** argv) {
                 check(follow(forestArrival[i-1],forestArrival[i]) &&
                       follow(forestArrival[i],forestArrival[i-1]),
                       "the mapped earth-and-stone route carries the walking capsule from the dirt join to the village in both directions");
+            constexpr std::array<BellwetherStation,5> millFloor{{
+                {116.85f,113.2f},{118.85f,113.2f},{122.4f,113.2f},{125.15f,112.1f},{126.8f,110.95f}}};
+            for(std::size_t i=1;i<millFloor.size();++i)
+                check(follow(millFloor[i-1],millFloor[i]) && follow(millFloor[i],millFloor[i-1]),
+                      "the mill landing and grinding floor carry the capsule in both directions");
+            constexpr std::array<BellwetherStation,6> nave{{
+                {76.3f,75.2f},{76.3f,74.1f},{76.3f,73.2f},{76.3f,69.7f},{76.3f,64.5f},{76.3f,58.5f}}};
+            check(follow(kBellwetherRecordKeeperApproach,nave.front()) &&
+                  follow(nave.front(),kBellwetherRecordKeeperApproach),
+                  "a player can cross from the record keeper to the church aisle mouth and back");
+            for(std::size_t i=1;i<nave.size();++i)
+                check(follow(nave[i-1],nave[i]) && follow(nave[i],nave[i-1]),
+                      "the player crosses the south church door, walks the central aisle and returns outside");
+            constexpr std::array<BellwetherStation,8> forgeApproach{{
+                {94.66f,154.05f},{96.65f,155.2f},{97.35f,155.2f},{98.7f,155.2f},
+                {100.4f,155.2f},{103.7f,155.2f},{106.f,153.2f},{110.5f,151.4f}}};
+            for(std::size_t i=1;i<forgeApproach.size();++i)
+                check(follow(forgeApproach[i-1],forgeApproach[i]) && follow(forgeApproach[i],forgeApproach[i-1]),
+                      "the outdoor smith yard connects to the forge and back through the west entrance");
             // Enter from the market, cross the store, then return to the lane through the east loading door.
             constexpr std::array<BellwetherStation,7> storeCrossing{{
                 {56.30f,145.95f},{56.30f,148.18f},{56.30f,150.10f},
@@ -1088,9 +1107,9 @@ int main(int argc,char** argv) {
         const auto landing=support->Query(mill.x,mill.z);
         check(landing.found && landing.walkable && landing.triangle>=originalTerrain->TriangleCount() &&
               std::abs(landing.worldY-(kMillWestDoor[1]-.015f))<.001f &&
-              !support->NonWalkableVolumeClear(mill.x,mill.z,kMillWestDoor[0]+.3f,kMillWestDoor[2],
+              support->NonWalkableVolumeClear(mill.x,mill.z,kMillWestDoor[0]+.3f,kMillWestDoor[2],
                   landing.worldY+.05f,landing.worldY+1.8f,.24f),
-              "the mill landing carries the player to the physically closed west door");
+              "the original mill landing now carries the player through its open west door");
         const auto workGround=support->Query(kMillWorkMark[0],kMillWorkMark[2]);
         check(workGround.found && workGround.walkable && std::abs(workGround.worldY-kMillWorkMark[1])<.001f &&
               support->NonWalkableVolumeClear(kMillWorkMark[0],kMillWorkMark[2],kMillWorkMark[0],kMillWorkMark[2],
