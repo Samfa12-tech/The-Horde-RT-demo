@@ -114,7 +114,9 @@ int main() {
         view.catalogue[1].status=cp::CatalogueStatus::Checking;++view.catalogueRevision;menu.Refresh(view);
         Check(!Enabled(parent,4110),"new game waits for both record checks");
         view.catalogue[1].status=cp::CatalogueStatus::Empty;++view.catalogueRevision;menu.Refresh(view);
-        Click(parent,4110);Check(commands.empty() && Text(parent,Menu::StatusId).find("New progress is saved")!=std::string::npos,
+        Click(parent,4110);Check(commands.empty() && Text(parent,Menu::TitleId)=="NEW GAME" &&
+            Shown(parent,Menu::ConfirmId) && Text(parent,Menu::ConfirmId)=="START NEW GAME" &&
+            Text(parent,Menu::StatusId).find("New progress is saved")!=std::string::npos,
             "occupied new game explains manual preservation and latest auto replacement");
         Click(parent,Menu::ConfirmId);Check(commands.size()==1 && commands.back().action==Menu::Action::BeginNewGame,
             "new game requires explicit occupied confirmation");
@@ -159,10 +161,14 @@ int main() {
             ++view.catalogueRevision;
             menu.Refresh(view);menu.Open(Menu::Page::Load,Menu::Origin::Entry);
             const char* label=expected==cp::SaveKind::Manual ? "Lower chamber | 2 / 3 hearts" : "Safe exit | 1 / 3 hearts";
-            Check(Text(parent,Menu::FirstChoiceId).find(label)!=std::string::npos,"Continue shows the selected record's location and hearts");
+            Check(Text(parent,Menu::TitleId)=="LOAD GAME" &&
+                  Text(parent,Menu::FirstChoiceId).find("Slot 1  |  Continue")!=std::string::npos &&
+                  Text(parent,Menu::FirstChoiceId).find(label)!=std::string::npos,
+                  "entry Continue shows a load slot with the selected record's location and hearts");
             commands.clear();Click(parent,Menu::FirstChoiceId);
             Check(commands.size()==1 && commands[0].action==Menu::Action::Load &&
-                  commands[0].slot==0 && commands[0].kind==expected,"Continue dispatches the displayed record");
+                  commands[0].slot==0 && commands[0].kind==expected && !Shown(parent,Menu::ConfirmId),
+                  "Continue loads the displayed record without showing New Game confirmation");
         };
         constexpr std::uint64_t now=1767225600;
         checkContinue(1,2,now,now,cp::SaveKind::Autosave);

@@ -1030,17 +1030,28 @@ int RunHiddenCampaignValidation(VulkanSurfaceContext& ctx)
     };
     const auto catalogueReady=[&]{for(const auto& entry:ctx.campaign->Catalogue())if(entry.status==campaign::CatalogueStatus::Checking)return false;return true;};
     const auto complete=[&]{return ctx.campaignBarrier.State().phase==campaign::CampaignLoadBarrier::Phase::Complete;};
+    const auto labelled=[&](int id,std::string_view expected){
+        const HWND control=GetDlgItem(ctx.windowHandle,id);
+        char label[64]{};
+        return control && (GetWindowLongPtrA(control,GWL_STYLE)&WS_VISIBLE)!=0 &&
+            GetWindowTextA(control,label,static_cast<int>(sizeof(label)))>0 && expected==label;
+    };
     bool proceed=check(ctx.campaign && ctx.campaignMenu && ctx.campaignIsolated && !IsWindowVisible(ctx.windowHandle),"isolated root and hidden owner");
     if(proceed){
         ApplyOverlayState(ctx);
-        click(kEntryMoreButtonId);click(kCampaignLoadButtonId);
-        proceed=check(ctx.campaignMenu->Visible() && until(catalogueReady,false),"entry More opens actual six-record load panel");
+        proceed=check(labelled(kCampaignLoadButtonId,"CONTINUE") && labelled(kResumeButtonId,"NEW GAME"),
+            "the title offers separate Continue and New Game actions");
+        click(kCampaignLoadButtonId);
+        proceed=check(proceed && ctx.campaignMenu->Visible() && until(catalogueReady,false) &&
+            labelled(CampaignMenu::TitleId,"LOAD GAME"),"title Continue opens the real load panel");
     }
     if(proceed){
         click(CampaignMenu::FirstChoiceId);click(CampaignMenu::BackId);PumpCampaign(ctx);
         check(!ctx.campaignMenu->Visible() && !ctx.campaign->State().activeSlot,
             "Choose then Back before owner pump revokes queued Load");
-        click(kCampaignLoadButtonId);proceed=until(catalogueReady,false);
+        click(kEntryMoreButtonId);
+        proceed=check(labelled(kCampaignLoadButtonId,"LOAD..."),"the More page retains its load shortcut");
+        click(kCampaignLoadButtonId);proceed=proceed && until(catalogueReady,false);
         // Queue stale desktop intent before load. The saved yaw, neutral held
         // controls and consumed sequence floors must survive the actual frame.
         ctx.cameraYaw=2.0f;ctx.cameraPitch=.2f;ctx.forwardHeld=ctx.runHeld=ctx.crouchHeld=true;

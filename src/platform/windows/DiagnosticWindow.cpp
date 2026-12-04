@@ -4422,7 +4422,7 @@ void ApplyOverlayState(VulkanSurfaceContext& context)
                         ? "RETRY ENCOUNTER"
                         : (context.endingOverlayVisible
                                ? "CONTINUE"
-                               : (context.entryMenuVisible ? "PLAY" : "RESUME")));
+                               : (context.entryMenuVisible ? "NEW GAME" : "RESUME")));
     }
     if (HWND restart = GetDlgItem(context.windowHandle, kRestartButtonId))
     {
@@ -4445,8 +4445,10 @@ void ApplyOverlayState(VulkanSurfaceContext& context)
     const bool campaignVisible=context.campaignMenu && context.campaignMenu->Visible();
     SetControlVisible(context.windowHandle,kCampaignSaveButtonId,pauseVisible && !campaignVisible &&
         !context.entryMenuVisible && !context.deathOverlayVisible && !context.endingOverlayVisible);
+    horde::platform::windows::SetNativeTextIfChanged(GetDlgItem(context.windowHandle,kCampaignLoadButtonId),
+        entryFront ? "CONTINUE" : "LOAD...");
     SetControlVisible(context.windowHandle,kCampaignLoadButtonId,pauseVisible && !campaignVisible &&
-        (!context.entryMenuVisible || context.entryMoreVisible) && !context.endingOverlayVisible);
+        context.campaignMenu && !context.endingOverlayVisible);
     const auto lookoutView=CurrentLookoutObjectiveView(context);
     if (lookoutView.available)
         horde::platform::windows::SetNativeTextIfChanged(GetDlgItem(context.windowHandle,kLookoutObjectiveButtonId),
@@ -4777,7 +4779,7 @@ void FinishLookoutObjective(VulkanSurfaceContext& context,LookoutPanel::Action a
     ApplyOverlayState(context);ApplyDpiScaledFonts(context.windowHandle);
     RECT client{};GetClientRect(context.windowHandle,&client);
     LayoutOverlayControls(context.windowHandle,client.right,client.bottom);
-    FocusGameControl(GetDlgItem(context.windowHandle,kResumeButtonId));
+    FocusGameControl(GetDlgItem(context.windowHandle,context.campaignMenu?kCampaignLoadButtonId:kResumeButtonId));
 }
 
 void CancelLookoutObjective(VulkanSurfaceContext& context)
@@ -11404,7 +11406,7 @@ int RunDiagnosticSwapchainWindow(HWND hWnd,
             if (context.rtLabDebugInjection) OpenRtLab(context);
             else
 #endif
-                FocusGameControl(GetDlgItem(hWnd, kResumeButtonId));
+                FocusGameControl(GetDlgItem(hWnd,context.campaignMenu?kCampaignLoadButtonId:kResumeButtonId));
         }
     }
 
@@ -12213,6 +12215,7 @@ void ApplyDpiScaledFonts(HWND window)
                          kCombatTeachingPromptId,
                          kPauseTitleId,
                          kEndingBodyId,
+                         kCampaignLoadButtonId,
                          kResumeButtonId,
                          kLookoutObjectiveButtonId,
                          LookoutPanel::TitleId,LookoutPanel::BodyId,LookoutPanel::ContinueId,LookoutPanel::MenuId,LookoutPanel::BackId,
@@ -12330,7 +12333,7 @@ void ApplyDpiScaledFonts(HWND window)
             CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_ROMAN, "Georgia");
         if (plaque)
         {
-            for (const int id : {kResumeButtonId, kSettingsButtonId, kEntryMoreButtonId,
+            for (const int id : {kCampaignLoadButtonId, kResumeButtonId, kSettingsButtonId, kEntryMoreButtonId,
                  kControlsButtonId, kReportProblemButtonId, kDiagnosticsButtonId,
                  kMoreBySamfa12ButtonId, kExitButtonId, kEntryBackButtonId,
                  kSettingsBackButtonId, kSensitivityButtonId, kGraphicsOpenButtonId,
@@ -12519,9 +12522,12 @@ void LayoutOverlayControls(HWND window, const int width, const int height)
         MoveWindow(GetDlgItem(window, kPauseTitleId), ScaleForDpi(window, 24),
                    ScaleForDpi(window, 30), std::min(width - 48, ScaleForDpi(window, 340)),
                    titleHeight, TRUE);
-        MoveWindow(GetDlgItem(window, kResumeButtonId),
-                   (width - plaqueWidth) / 2, height * 3 / 5, plaqueWidth,
-                   plaqueHeight, TRUE);
+        const int slotActionX = (width - plaqueWidth) / 2;
+        const int slotActionY = height * 3 / 5;
+        MoveWindow(GetDlgItem(window, kCampaignLoadButtonId), slotActionX,
+                   slotActionY - plaqueHeight - gap, plaqueWidth, plaqueHeight, TRUE);
+        MoveWindow(GetDlgItem(window, kResumeButtonId), slotActionX,
+                   slotActionY, plaqueWidth, plaqueHeight, TRUE);
         const int bottom = height - plaqueHeight - ScaleForDpi(window, 26);
         MoveWindow(GetDlgItem(window, kSettingsButtonId),
                    width - plaqueWidth - ScaleForDpi(window, 26), bottom,
@@ -13617,7 +13623,8 @@ LRESULT CALLBACK DiagnosticWindowProc(HWND hWnd, UINT message, WPARAM wParam, LP
                 sceneContext->pauseMenuVisible = true;
                 ApplyOverlayState(*sceneContext);
                 PlaySoundEffect(*sceneContext, "ui_back.wav");
-                FocusGameControl(GetDlgItem(hWnd, kResumeButtonId));
+                FocusGameControl(GetDlgItem(hWnd,sceneContext->entryMenuVisible && sceneContext->campaignMenu ?
+                    kCampaignLoadButtonId : kResumeButtonId));
                 return 0;
             case kSettingsMoreId:
                 sceneContext->settingsDialoguePage = !sceneContext->settingsDialoguePage;
