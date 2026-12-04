@@ -11,6 +11,7 @@ import sys
 import tkinter as tk
 from tkinter import ttk
 import time
+import uuid
 
 from link import process_alive
 
@@ -217,6 +218,16 @@ class Panel:
 
         self.status = ttk.Label(outer, text="Connecting to local session…", style="Status.TLabel", wraplength=375)
         self.status.pack(fill="x", pady=(9, 0))
+        compose = ttk.Frame(outer, style="Panel.TFrame")
+        compose.pack(fill="x", pady=(8, 0))
+        self.entry_value = tk.StringVar()
+        self.entry = ttk.Entry(compose, textvariable=self.entry_value)
+        self.entry.pack(side="left", fill="x", expand=True)
+        self.entry.bind("<Return>", self.send_entry)
+        self.send_button = ttk.Button(compose, text="Send", command=self.send_text)
+        self.send_button.pack(side="left", padx=(8, 0))
+        self.send_feedback = ttk.Label(outer, text="", style="Hint.TLabel", wraplength=420)
+        self.send_feedback.pack(anchor="w", pady=(4, 0))
         ttk.Label(outer, text="Ctrl+Alt+F8: speak after tone · Ctrl+Alt+F9: end voice · Esc closes",
                   style="Hint.TLabel", wraplength=420).pack(anchor="w", pady=(7, 0))
 
@@ -226,6 +237,69 @@ class Panel:
         x, y = panel_position(self.root, game)
         move_panel_native(self.root, x, y)
         self.poll()
+
+    def session_is_active(self, session):
+        if not isinstance(session, dict) or session.get("active") is not True:
+            return False
+        if str(session.get("first", "")) != self.session_first:
+            return False
+        if os.name == "nt":
+            try:
+                return process_alive(int(session.get("pid") or 0))
+            except (TypeError, ValueError, OSError):
+                return False
+        return True
+
+    def send_entry(self, _event=None):
+        self.send_text()
+        return "break"
+
+    def send_text(self):
+        message = self.entry_value.get().strip()
+        if not message:
+            self.send_feedback.configure(text="Type a message first.", foreground="#ffd27a")
+            return
+        if len(message) > 2000:
+            self.send_feedback.configure(text="Keep messages to 2,000 characters. Your text is still here.",
+                                         foreground="#ff9f91")
+            return
+
+        session = atomic_json(self.session_path)
+        if not self.session_is_active(session):
+            self.set_input_enabled(False)
+            self.send_feedback.configure(text="This playtest session has ended. Your text is still here.",
+                                         foreground="#ff9f91")
+            return
+        self.send_feedback.configure(text="Sending…", foreground="#a7b5c3")
+        self.root.update_idletasks()
+        stamp = time.time_ns()
+        request_id = uuid.uuid4().hex
+        name = f"typed-{stamp}-{request_id}.json"
+        final_path = self.root_dir / name
+        temp_path = self.root_dir / f".{name}.{uuid.uuid4().hex}.tmp"
+        try:
+            with temp_path.open("x", encoding="utf-8", newline="\n") as stream:
+                json.dump({"session": self.session_first, "text": message}, stream,
+                          ensure_ascii=False, separators=(",", ":"))
+                stream.flush()
+                os.fsync(stream.fileno())
+            temp_path.replace(final_path)
+        except (OSError, ValueError, TypeError) as exc:
+            try:
+                temp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            self.send_feedback.configure(
+                text=f"Could not send. Check access to the local session folder. Your text is still here. ({exc})",
+                foreground="#ff9f91")
+            return
+        self.entry_value.set("")
+        self.send_feedback.configure(text="Sent. Waiting for Codex…", foreground="#93e6b8")
+
+    def set_input_enabled(self, enabled):
+        state = "normal" if enabled else "disabled"
+        self.entry.configure(state=state)
+        self.send_button.configure(state=state)
 
     def render(self):
         self.transcript.configure(state="normal")
@@ -296,7 +370,8 @@ class Panel:
             session = atomic_json(self.session_path) or {}
             heartbeat = atomic_json(self.root_dir / "observer.json") or {}
             now_ns = time.time_ns()
-            active = session.get("active") is True and (os.name != "nt" or process_alive(session["pid"]))
+            active = self.session_is_active(session)
+            self.set_input_enabled(active)
             live = (active and str(heartbeat.get("session", "")) == self.session_first and
                     int(heartbeat.get("until_ns") or 0) > now_ns)
             if active and 0 <= now_ns - self.last_reply_ns < 5_000_000_000:

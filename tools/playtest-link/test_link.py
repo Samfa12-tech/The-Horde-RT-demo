@@ -14,6 +14,24 @@ import link
 
 
 class PlaytestComments(unittest.TestCase):
+    def test_typed_note_arrives_once_even_when_its_picture_is_unavailable(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(link, "ROOT", Path(root)):
+            session = {"first": "note-100-", "target": "windows", "active": False}
+            link.set_session(session)
+            inbox = Path(root) / "typed-200-20ab3d41.json"
+            request = {"session": session["first"], "text": "  Is this the inn?  "}
+            with patch.object(link, "observe", side_effect=RuntimeError("Window minimized")) as capture:
+                for _ in range(2):
+                    link.write_state(inbox, request)
+                    link.deliver_typed_notes(session)
+                capture.assert_called_once_with("windows")
+            name, note = link.next_note("", 0)
+            self.assertEqual(note["comment"], "Is this the inn?")
+            self.assertEqual(note["source"], "typed")
+            self.assertEqual(note["observation"]["capture"], "unavailable")
+            self.assertNotIn("jpeg", note)
+            self.assertEqual(link.next_note(name, 0), (None, None))
+
     def test_session_cursor_retains_order_and_bounds_storage(self):
         with tempfile.TemporaryDirectory() as root, patch.object(link, "ROOT", Path(root)):
             previous = link.publish({"comment": "earlier"})
@@ -44,6 +62,11 @@ class PlaytestComments(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "nt", "Windows launcher")
 class WindowsLauncher(unittest.TestCase):
+    def test_find_the_visible_game_for_hotkey_capture(self):
+        with patch.object(link, "game_windows", return_value=[(47, 72)]), \
+                patch.object(link.ct.windll.user32, "IsIconic", return_value=False):
+            self.assertEqual(link.windows_target(), (47, 72))
+
     def test_game_before_its_first_window_is_reused(self):
         with tempfile.TemporaryDirectory() as root:
             exe = Path(root) / "HordeLanternRT.exe"

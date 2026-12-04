@@ -56,7 +56,7 @@ def windows_target():
     windows = game_windows()
     if len(windows) != 1:
         raise RuntimeError(f"Expected one open Horde game window, found {len(windows)}.")
-    if user.IsIconic(wt.HWND(windows[0][0])):
+    if ct.windll.user32.IsIconic(wt.HWND(windows[0][0])):
         raise RuntimeError("The game is minimized.")
     return windows[0]
 
@@ -269,9 +269,9 @@ def next_note_stamp():
     return max(time.time_ns(), int(latest.split("-")[1]) + 1) if latest else time.time_ns()
 
 
-def publish(packet):
+def publish(packet, suffix=None):
     ROOT.mkdir(parents=True, exist_ok=True)
-    stem = f"note-{next_note_stamp()}-{uuid.uuid4().hex[:8]}"
+    stem = f"note-{next_note_stamp()}-{suffix or uuid.uuid4().hex[:8]}"
     temporary = ROOT / (stem + ".tmp")
     temporary.write_text(json.dumps(packet, ensure_ascii=False), encoding="utf-8")
     temporary.replace(ROOT / (stem + ".json"))
@@ -295,6 +295,30 @@ def update_status(session, message):
                 {"session": session["first"], "kind": "status", "text": message})
     for old in sorted(ROOT.glob("chat-*.json"))[:-64]:
         old.unlink(missing_ok=True)
+
+
+def marked_view(target):
+    try:
+        info, picture = observe(target)
+        return {"observation": info, "jpeg": base64.b64encode(picture).decode("ascii")}
+    except Exception as exc:
+        # Keep the player's words even if this frame cannot be captured.
+        return {"observation": {"target": target, "capture": "unavailable", "reason": str(exc)}}
+
+
+def deliver_typed_notes(session):
+    for path in sorted(ROOT.glob("typed-*.json")):
+        request = json.loads(path.read_bytes())
+        if request.get("session") == session["first"]:
+            text = request.get("text")
+            suffix = path.stem.rsplit("-", 1)[-1]
+            if (isinstance(text, str) and 0 < len(text.strip()) <= 2000
+                    and not next(ROOT.glob(f"note-*-{suffix}.json"), None)):
+                update_status(session, "Sending your typed note…")
+                view = marked_view(session["target"])
+                publish({"session": session["first"], "source": "typed", "comment": text.strip(), **view}, suffix)
+                update_status(session, "Note sent." if "jpeg" in view else "Note sent without a game image.")
+        path.unlink(missing_ok=True)
 
 
 def open_panel(session):
@@ -410,12 +434,11 @@ def listen(target, *, play=False, exe=None):
             set_session(session)
             cleanup.callback(set_session, {**session, "active": False})
             open_panel(session)
-        if target == "windows":
-            timer = library_call(user, "SetTimer", ct.c_size_t, wt.HWND, ct.c_size_t, wt.UINT, wt.LPVOID)(
-                None, 0, 1000, None)
-            if not timer:
-                raise ct.WinError()
-            cleanup.callback(library_call(user, "KillTimer", wt.BOOL, wt.HWND, ct.c_size_t), None, timer)
+        timer = library_call(user, "SetTimer", ct.c_size_t, wt.HWND, ct.c_size_t, wt.UINT, wt.LPVOID)(
+            None, 0, 400, None)
+        if not timer:
+            raise ct.WinError()
+        cleanup.callback(library_call(user, "KillTimer", wt.BOOL, wt.HWND, ct.c_size_t), None, timer)
         print("Ctrl+Alt+F8: capture the game and speak after the tone. Ctrl+Alt+F9: close.", flush=True)
         msg = wt.MSG()
         while user.GetMessageW(ct.byref(msg), None, 0, 0) > 0:
@@ -424,6 +447,7 @@ def listen(target, *, play=False, exe=None):
                 if current_game and not process_alive(current_game):
                     update_status(session, "Game closed. Voice session ended.")
                     break
+                deliver_typed_notes(session)
                 continue
             if msg.message != 0x312:
                 continue
@@ -433,13 +457,12 @@ def listen(target, *, play=False, exe=None):
                 continue
             try:
                 update_status(session, "Capturing your game view…")
-                info, image = observe(target)
+                view = marked_view(target)
                 remark = hear(recognizer, lambda message: update_status(session, message))
                 if remark:
-                    publish({"comment": remark, "observation": info,
-                             "jpeg": base64.b64encode(image).decode("ascii")})
+                    publish({"session": session["first"], "source": "voice", "comment": remark, **view})
                     print("You:", remark, flush=True)
-                    update_status(session, "Note saved.")
+                    update_status(session, "Note saved." if "jpeg" in view else "Note saved without a game image.")
                 else:
                     update_status(session, "No words heard. Press Ctrl+Alt+F8 to try again.")
                     print("No words recognized. Press the hotkey to try again.", flush=True)
@@ -472,8 +495,9 @@ def serve():
             if session_state().get("active") is False:
                 return "The player ended the voice session."
             return "No new comment."
-        image = base64.b64decode(packet.pop("jpeg"))
-        return [json.dumps({"id": name, **packet}, ensure_ascii=False), Image(data=image, format="jpeg")]
+        image = packet.pop("jpeg", None)
+        message = json.dumps({"id": name, **packet}, ensure_ascii=False)
+        return [message, Image(data=base64.b64decode(image), format="jpeg")] if image else [message]
 
     @server.tool()
     def speak_to_player(reply: str, aloud: bool = True):
@@ -524,7 +548,9 @@ def main():
     elif args.action == "next":
         name, packet = next_note(args.after, args.timeout)
         if packet:
-            args.image.write_bytes(base64.b64decode(packet.pop("jpeg")))
+            image = packet.pop("jpeg", None)
+            if image:
+                args.image.write_bytes(base64.b64decode(image))
             print(json.dumps({"id": name, **packet}, ensure_ascii=False))
         else:
             print("No new comment.")

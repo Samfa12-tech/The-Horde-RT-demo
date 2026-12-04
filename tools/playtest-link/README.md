@@ -4,10 +4,10 @@
 
 1. On Sam's Windows desktop, double-click the glowing lantern named **Play Horde with Codex**. You can also double-click **Play with Codex.cmd** in the private Bellwether playtest folder. For the connected USB phone, use **Phone playtest with Codex.cmd** in that folder.
 2. The **Horde Playtest · Codex chat** window opens beside the game. In this project's Codex chat, say **“join my playtest on Windows”** (or **“on Android”**). The window shows when that chat is listening. Opening the launcher again reuses the game and listener.
-3. Press **Ctrl + Alt + F8** on the laptop. Speak after the tone. Your words appear beside **You**. Codex receives the marked game view and telemetry. Its playtest reply appears beside **Codex** and can also be read aloud.
+3. Type in the side window and press **Enter** or click **Send**. For voice, press **Ctrl + Alt + F8** on the laptop and speak after the tone. Both kinds of notes appear under **You** and go to the same chat. The link includes the game view and telemetry when capture succeeds. Replies appear under **Codex** and can also be read aloud.
 4. Press **Ctrl + Alt + F9** to end voice and keep playing. You can still read the conversation in the side window.
 
-The side window displays this playtest's voice notes and replies. The Codex chat you asked to join supplies those replies. Ordinary messages in the project chat stay there.
+The side window displays this playtest's typed notes, transcriptions and replies. The Codex chat you asked to join supplies those replies. Ordinary messages in the project chat stay there.
 
 ### Starting from PowerShell on the playtest laptop
 
