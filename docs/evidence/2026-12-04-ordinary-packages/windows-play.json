@@ -1,0 +1,49 @@
+{
+  "commit": "60edf9a7453b13e9750dbf0c1b1a2092cca0e00e",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "driver": "621.47",
+  "runs": [
+    {
+      "mode": "native",
+      "exeSha256": "1d66e55eeb3cb00bdfcf8353d17fa7a776a1068bade03b6b10d8915e67661fca",
+      "copiedSlotSha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+      "saveUnchanged": true,
+      "sourceSaveUnchanged": true,
+      "backend": "RayTracingPipeline",
+      "render": [
+        1232,
+        803
+      ],
+      "output": [
+        1232,
+        803
+      ],
+      "restoredXZ": [
+        84.52,
+        107.68
+      ],
+      "reference": "native-hearth.jpg"
+    },
+    {
+      "mode": "temporal",
+      "exeSha256": "1d66e55eeb3cb00bdfcf8353d17fa7a776a1068bade03b6b10d8915e67661fca",
+      "copiedSlotSha256": "d3813ecc526a70c357b92d910c7ae19539b0ceaec6477c15df8e261d9724ba70",
+      "saveUnchanged": true,
+      "sourceSaveUnchanged": true,
+      "backend": "RayTracingPipeline",
+      "render": [
+        1344,
+        676
+      ],
+      "output": [
+        1920,
+        966
+      ],
+      "restoredXZ": [
+        84.52,
+        107.68
+      ],
+      "reference": "temporal-hearth.jpg"
+    }
+  ]
+}

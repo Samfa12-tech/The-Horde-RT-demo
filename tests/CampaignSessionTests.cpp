@@ -190,8 +190,8 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
           "Kit starts responding to the nearby listener on the first resumed tick");
     ++resumedInput.commands.interact;
     resumed.StepFixed(resumedInput,1.f/60.f,47);
-    Check(!resumed.Snapshot().tavernConversationAvailable && resumed.Snapshot().chapterDialogue.line==Line::None,
-          "the real tavern remains quiet on Interact until a keeper is admitted");
+    Check(!resumed.Snapshot().tavernConversationAvailable && resumed.Snapshot().chapterDialogue.line==Line::KitGreeting,
+          "seated Kit can greet the player after reload while the keeper's conversation remains unavailable");
 
     // Model the same-boundary update published by the simulation after the hand-over.
     auto afterTalk=complete;

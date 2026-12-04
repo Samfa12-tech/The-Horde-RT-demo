@@ -1,0 +1,29 @@
+{
+  "source": "60edf9a7453b13e9750dbf0c1b1a2092cca0e00e",
+  "previewSha256": "9ae8aca5eef5ccaa4ee78c8ab0fa3c5c94eeec87aa362dac0f633e2f332af435",
+  "unsignedReleaseSha256": "6aceffeefa0e852a974b5e6263d180be6c334c9da290d523fd8412b289eb6ffe",
+  "matchingAssetFiles": 297,
+  "identicalNativeLibraries": 4,
+  "residentMeshes": 5,
+  "voiceRecordings": 26,
+  "previewPackage": "com.samfa12.hordelanternrt.debug",
+  "versionName": "1.8.0-debug",
+  "versionCode": 12,
+  "v2SignatureVerified": true,
+  "zipAligned16KiB": true,
+  "physicalInstallation": "pending",
+  "nativeIdentity": {
+    "arm64-v8a": [
+      "g:60edf9a7453b13e9750dbf0c1b1a2092cca0e00e;i:4fb6ae86de178771dd6734cce1ec96185d8a16885890b7bf19b08caf45b0bba7;c:RD;s:C"
+    ],
+    "armeabi-v7a": [
+      "g:60edf9a7453b13e9750dbf0c1b1a2092cca0e00e;i:631cb28f6bbe44844fcaa0cffdabbce493245fe96eaa89035f3a8dcd43436ff2;c:RD;s:C"
+    ],
+    "x86": [
+      "g:60edf9a7453b13e9750dbf0c1b1a2092cca0e00e;i:ef10f9e92f11292510e5791148349f5d616067a78febfb5821de2253d4ef4942;c:RD;s:C"
+    ],
+    "x86_64": [
+      "g:60edf9a7453b13e9750dbf0c1b1a2092cca0e00e;i:35842d6a97e0f5e2920cfd3876a36ae02b7d9c071e0f530e40fdabb25a339934;c:RD;s:C"
+    ]
+  }
+}
