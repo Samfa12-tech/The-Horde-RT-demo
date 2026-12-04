@@ -3936,11 +3936,10 @@ void UpdateChestPrompt(VulkanSurfaceContext& context)
     using horde::gameplay::bellwether::SalvagerAction;
     using horde::gameplay::bellwether::ShorePracticeStage;
     using horde::gameplay::campaign::OrdinarySilverAction;
-    const bool saleReceipt = !rescueJourney && !flaskUpgrade && snapshot.ordinarySilverAction==OrdinarySilverAction::Sold;
     const auto leakTest=snapshot.millLeakTestPhase;
     const auto shorePractice=snapshot.shorePracticeStage;
     const bool raiseLantern = snapshot.NeedsRaiseLanternPrompt();
-    const bool visible = (rescueJourney || flaskUpgrade || chapterInteract || saleReceipt || raiseLantern ||
+    const bool visible = (rescueJourney || flaskUpgrade || chapterInteract || raiseLantern ||
                           snapshot.tavernLanternAvailable || leakTest!=MillLeakTestPhase::Idle ||
                           snapshot.millDriveTesting || shorePractice!=ShorePracticeStage::Idle)
         ? !visibility.simulationPaused && !visibility.pauseMenuVisible && !visibility.settingsVisible &&
@@ -4031,7 +4030,7 @@ void UpdateChestPrompt(VulkanSurfaceContext& context)
         text="LEFT-CLICK / A TO TALK THROUGH THE GRATE";
         context.tavernInteractionPromptPresented=visible;
     }
-    else if((chapterInteract || saleReceipt) && snapshot.ordinarySilverAction!=OrdinarySilverAction::None) {
+    else if(chapterInteract && snapshot.ordinarySilverAction!=OrdinarySilverAction::None) {
         switch(snapshot.ordinarySilverAction) {
         case OrdinarySilverAction::Take: text="LEFT-CLICK / A TO TAKE ORDINARY SILVER"; break;
         case OrdinarySilverAction::Sell:
