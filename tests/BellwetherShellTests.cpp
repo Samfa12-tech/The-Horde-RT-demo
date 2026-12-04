@@ -214,6 +214,31 @@ int main(int argc,char** argv) {
     check(result,"real exported town and its tavern interior enter the native world owner");
     if(result) {
         using namespace horde::gameplay::bellwether;
+        const auto& cookpot=kBellwetherHearthDressingCookpot;
+        const auto& fire=horde::gameplay::effects::kBellwetherHearthFlame;
+        constexpr float hearthFireRadius=.42f;
+        const float cookpotFireDistance=std::hypot(cookpot[0]-fire[0],cookpot[2]-fire[2]);
+        check(kBellwetherHearthDressingRenderTriangles==520u &&
+              kBellwetherHearthDressingContactTriangles==128u &&
+              kBellwetherHearthDressingVisualOnlyTriangles==392u &&
+              std::abs(cookpotFireDistance-.78339f)<.001f &&
+              cookpotFireDistance>hearthFireRadius+.225f,
+              "the 520-triangle hearth layer keeps 128 physical and 392 visual-only triangles on existing rows");
+        const auto hearthView=support->Query(83.8044f,109.9605f);
+        check(hearthView.found && support->NonWalkableVolumeClear(
+                  83.8044f,109.9605f,83.8044f,109.9605f,
+                  hearthView.worldY+.05f,hearthView.worldY+1.80f,horde::gameplay::kPlayerCollisionRadius),
+              "the recorded first-person hearth view keeps its standing capsule clear of the new dressing");
+        const auto woodXZ=kBellwetherHearthDressingWoodStackXZ;
+        const auto woodGround=support->Query(woodXZ[0],woodXZ[1]);
+        check(woodGround.found && !support->NonWalkableVolumeClear(
+                  woodXZ[0]-.25f,woodXZ[1],woodXZ[0]+.25f,woodXZ[1],
+                  woodGround.worldY+.06f,woodGround.worldY+.33f,.04f),
+              "the split billets rest on native ground and have solid contact on the hearth shoulder");
+        constexpr float hearthSillY=-8.7095508f;
+        check(!support->NonWalkableVolumeClear(80.85f,109.90f,80.85f,109.90f,
+                  hearthSillY+1.84f-.015f,hearthSillY+1.84f+.015f,.025f),
+              "the projecting stone mantel remains a physical ledge");
         const auto& foot=kMillBenchLampFoot;
         const auto& flame=kMillBenchLampFlame;
         const auto& light=kMillBenchLampLight;
@@ -306,7 +331,8 @@ int main(int argc,char** argv) {
               tile!=world.materials.end() && tile->deferTextureAllocation &&
               linen!=world.materials.end() && linen->textureGroup<0 && !linen->deferTextureAllocation,
               "village roofs share one tile family and market canopies use opaque untextured linen");
-        check(support->NonWalkableTriangleCount()==kBellwetherSolidTriangles+kBellwetherGlazingTriangles &&
+        check(support->NonWalkableTriangleCount()==
+                  kBellwetherSolidTriangles-kBellwetherHearthDressingVisualOnlyTriangles+kBellwetherGlazingTriangles &&
               support->TriangleCount()==originalTerrain->TriangleCount()+kBellwetherGroundTriangles,
             "render contact preserves the authored distinction between solids and walkable surfaces");
         {

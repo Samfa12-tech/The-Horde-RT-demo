@@ -316,10 +316,22 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
     }
     using Surface=gameplay::simulation::TriangleSupportSurface;
     std::vector<Surface::Triangle> contact,ground;
-    contact.reserve(kBellwetherSolidTriangles+kBellwetherGlazingTriangles);
+    std::size_t hearthVisualOnlyTriangles=0,hearthContactTriangles=0;
+    for(const auto& span:gameplay::bellwether::kBellwetherHearthDressingMaterialSpans) {
+        hearthVisualOnlyTriangles+=span.visualOnly;
+        hearthContactTriangles+=span.contactTail;
+    }
+    const auto expectedHearthContact=kBellwetherSolidTriangles-hearthVisualOnlyTriangles;
+    if(hearthVisualOnlyTriangles!=gameplay::bellwether::kBellwetherHearthDressingVisualOnlyTriangles ||
+       hearthContactTriangles!=gameplay::bellwether::kBellwetherHearthDressingContactTriangles ||
+       hearthVisualOnlyTriangles+hearthContactTriangles!=gameplay::bellwether::kBellwetherHearthDressingRenderTriangles) {
+        diagnostic="Bellwether hearth render/contact spans differ from the generated inventory.";return false;
+    }
+    contact.reserve(expectedHearthContact+kBellwetherGlazingTriangles);
     ground.reserve(kBellwetherGroundTriangles);
-    const auto appendContact=[&](const auto& mesh, const auto& primitive, auto surface, auto& triangles) {
-        for(std::size_t k=0;k<primitive.indexCount;k+=3) {
+    const auto appendContactRange=[&](const auto& mesh,const auto& primitive,auto surface,auto& triangles,
+                                      std::size_t firstTriangle,std::size_t pastLastTriangle) {
+        for(std::size_t k=firstTriangle*3;k<pastLastTriangle*3;k+=3) {
             Surface::Triangle triangle;
             triangle.surface=surface;
             for(std::size_t corner=0;corner<3;++corner) {
@@ -330,6 +342,9 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
             triangles.push_back(triangle);
         }
     };
+    const auto appendContact=[&](const auto& mesh,const auto& primitive,auto surface,auto& triangles) {
+        appendContactRange(mesh,primitive,surface,triangles,0,primitive.indexCount/3);
+    };
     for(const auto& primitive:source.primitives) {
         const auto& name=source.nodeTransforms[primitive.nodeTransformIndex].name;
         if(name!="BellwetherSolid" && name!="BellwetherWalkable") {
@@ -339,9 +354,25 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
         const auto surface=material=="ChapterTrailDampSand" || material=="ChapterForestGround"?
             gameplay::simulation::SupportSurface::Earth:wood[primitive.materialIndex]?
                 gameplay::simulation::SupportSurface::Wood:gameplay::simulation::SupportSurface::Stone;
-        appendContact(source,primitive,surface,name=="BellwetherWalkable"?ground:contact);
+        if(name=="BellwetherWalkable") {
+            appendContact(source,primitive,surface,ground);
+            continue;
+        }
+        const auto span=std::find_if(gameplay::bellwether::kBellwetherHearthDressingMaterialSpans.begin(),
+            gameplay::bellwether::kBellwetherHearthDressingMaterialSpans.end(),
+            [&](const auto& candidate){return candidate.material==material;});
+        const std::size_t visualOnly=span==gameplay::bellwether::kBellwetherHearthDressingMaterialSpans.end()?0u:span->visualOnly;
+        const std::size_t contactTail=span==gameplay::bellwether::kBellwetherHearthDressingMaterialSpans.end()?0u:span->contactTail;
+        const std::size_t triangleCount=primitive.indexCount/3;
+        if(visualOnly+contactTail>triangleCount) {
+            diagnostic="Bellwether hearth visual/contact suffix exceeds its source material primitive.";return false;
+        }
+        const auto visualStart=triangleCount-visualOnly-contactTail;
+        const auto contactStart=triangleCount-contactTail;
+        appendContactRange(source,primitive,surface,contact,0,visualStart);
+        appendContactRange(source,primitive,surface,contact,contactStart,triangleCount);
     }
-    if(contact.size()!=kBellwetherSolidTriangles || ground.size()!=kBellwetherGroundTriangles) {
+    if(contact.size()!=expectedHearthContact || ground.size()!=kBellwetherGroundTriangles) {
         diagnostic="Bellwether solid and walkable triangle inventories differ.";return false;
     }
     appendContact(pane,pane.primitives.front(),gameplay::simulation::SupportSurface::Stone,contact);

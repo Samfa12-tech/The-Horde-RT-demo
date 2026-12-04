@@ -437,6 +437,17 @@ try {
         Require (@($windows | Where-Object {$_ -ceq $town}).Count -eq 1 -and
                  @($android | Where-Object {$_ -ceq $town}).Count -eq 1) 'Each exact town payload is admitted once on both platforms.'
     }
+    $bellwetherManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/asset.manifest.json'
+    $bellwetherManifest=Get-Content -LiteralPath $bellwetherManifestPath -Raw | ConvertFrom-Json
+    Require ($bellwetherManifest.budgets.maxVertices -eq 128499 -and
+             $bellwetherManifest.budgets.maxIndices -eq 179370 -and
+             $bellwetherManifest.budgets.maxPrimitives -eq 8 -and
+             $bellwetherManifest.budgets.maxMaterials -eq 7 -and
+             $bellwetherManifest.lods[0].maxTriangles -eq 59790) 'The 520-triangle hearth layer stays inside the original seven-material/eight-primitive town inventory with exact geometry budgets.'
+    $hearthGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-hearth-dressing-v1/geometry.generated.h') -Raw
+    Require ($hearthGeometry -match 'kBellwetherHearthDressingRenderTriangles=520;' -and
+             $hearthGeometry -match 'kBellwetherHearthDressingContactTriangles=128;' -and
+             $hearthGeometry -match 'kBellwetherHearthDressingVisualOnlyTriangles=392;') 'The private source receipt pins 520 rendered hearth triangles and the exact 128-contact/392-visual-only split.'
     $understory=@('models/world/runtime/forest-understory-v1/asset.manifest.json',
         'models/world/runtime/forest-understory-v1/horde-fern-open-clump.glb',
         'models/world/runtime/forest-understory-v1/horde-fern-small-clump.glb')

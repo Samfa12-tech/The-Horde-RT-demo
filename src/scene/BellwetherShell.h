@@ -23,6 +23,7 @@
 #include "../../assets/models/world/source/bellwether-garden-house-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-well-apron-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-hearth-service-v1/geometry.generated.h"
+#include "../../assets/models/world/source/bellwether-hearth-dressing-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-square-waymarker-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-roofline-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-house-b-v1/geometry.generated.h"
@@ -50,7 +51,8 @@ inline constexpr std::size_t kBellwetherSolidTriangles=
     gameplay::bellwether::kMillBenchLampSolidTriangles+gameplay::bellwether::kSquareFrontageSolidTriangles+
     gameplay::bellwether::kWestTradeSolidTriangles+gameplay::bellwether::kTavernRailSolidTriangles+
     gameplay::bellwether::kGardenHouseSolidTriangles+gameplay::bellwether::kWellApronSolidTriangles+
-    gameplay::bellwether::kTavernServiceSolidTriangles+gameplay::bellwether::kSquareWaymarkerSolidTriangles+
+    gameplay::bellwether::kTavernServiceSolidTriangles+gameplay::bellwether::kBellwetherHearthDressingRenderTriangles+
+    gameplay::bellwether::kSquareWaymarkerSolidTriangles+
     gameplay::bellwether::kVillageRoofAddedSolidTriangles+gameplay::bellwether::kHouseBSolidTriangles+
     gameplay::bellwether::kChurchRecordStationTriangles+gameplay::bellwether::kHouseBLedgerSolidTriangles+
     gameplay::bellwether::kWorkingSquareSolidTriangles+gameplay::bellwether::kFootwayJunctionSolidTriangles+

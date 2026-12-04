@@ -13,4 +13,14 @@ The player opened the desktop lantern, loaded Slot 1 at the Bellwether hearth an
 
 The player also asked for a substantial working hearth, more light on the residents, better-shaped well furniture and market wares, and inhabited buildings. The marked south-ramp ground view was at (82.13, 123.99), the dealer at (60.86, 130.31), and the apparently closed house at (58.53, 143.41). Inspect the sharp silhouettes on the russet hanging cloth against independent shadow and reflection controls before changing its material.
 
+## Local playtest candidate
+
+The desktop shortcut opens Windows SHA-256 `ab8751275379654c66bf3a344d3a34095007952dbc4561fa5b77d2e1a96ee2bd` with town `1248c440855a7c35c96ce27278abdb1197007954464b66771d8a96dae3d6800d`. Continue loaded a copy of the original Slot 1 in ordinary Windows play. Returning from Graphics with Back and then Escape kept the player at (84.52, 107.68), yaw −1.4 and pitch −0.22. Resume presented the hardware RT scene with two hearts and the compass. Switching the launcher to this candidate preserved both original saves and settings byte-for-byte.
+
+The stone arch, mantel, pot and split firewood use the existing material rows. Of the 520 added render triangles, 128 provide collision for the mantel and wood. Admitting all 520 as physical triangles in the first attempt left too little room for the flask collision data and prevented loading an occupied slot. A matched 960×540 Windows RT diagnostic view of the revised room measured mean luminance 14.60 versus 10.75 in the earlier build. The fire and floor are easier to see. The keeper remains in shadow. [Hearth comparison](hearth-comparison.jpg) · [Terrain filtering experiment](terrain-filter-control.jpg)
+
+The private arm64 APK has SHA-256 `fe407b24b68d1643eef6648b8557fc5a2e9358e0df5a99f55cc96ac07ec88c92`. Its town and manifest match the checked Windows payload, and it contains 25 resident files and 26 private voice cuts. Its v2 signature and 16 KiB alignment passed. The Android contextual controls suite passed all 17 tests on the host. A physical phone run remains open.
+
+A separate host run restored the same copied Slot 1 into the candidate’s Release simulation with the final terrain and walked from the hearth to the west counter using ordinary 60 Hz gameplay inputs. Talk produced `hub.dealer_after_sale` at (62.10, 129.20). The purse stayed at two coins and the checkpoint revision stayed unchanged. The dealer’s on-screen presentation still needs a player check.
+
 This playtest began at the hearth. It did not exercise the uninterrupted first-time route from a copied 1.7 lookout save or establish an Android performance result.

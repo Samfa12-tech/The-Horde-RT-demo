@@ -1808,6 +1808,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kWellApronSolidTriangles+
             horde::gameplay::bellwether::kWellApronGroundTriangles+
             horde::gameplay::bellwether::kTavernServiceSolidTriangles+
+            horde::gameplay::bellwether::kBellwetherHearthDressingContactTriangles+
             horde::gameplay::bellwether::kSquareWaymarkerSolidTriangles+
             horde::gameplay::bellwether::kVillageRoofAddedSolidTriangles+
             horde::gameplay::bellwether::kHouseBSolidTriangles+

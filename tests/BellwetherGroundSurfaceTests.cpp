@@ -48,7 +48,7 @@ struct LoadedScene {
     assets::StaticMeshAsset world;
     std::shared_ptr<const Surface> support;
     std::size_t worldIndices=0;
-    std::size_t ground=0,steps=0,obstacles=0;
+    std::size_t ground=0,steps=0,baseObstacles=0,obstacles=0;
 };
 
 bool LoadScene(const std::filesystem::path& assetsRoot,LoadedScene& result,std::string& error) {
@@ -62,8 +62,9 @@ bool LoadScene(const std::filesystem::path& assetsRoot,LoadedScene& result,std::
     v.position[2]=1.f;result.world.vertices.push_back(v);
     result.world.indices={0,1,2};result.world.primitives.push_back({0,0,3,0,0});
     result.world.bounds={{{-40,0,0}},{{-39,0,1}}};
-    if(!AppendChapterTerrain(assetsRoot,result.world,result.support,error) ||
-       !AppendBellwetherShell(assetsRoot,result.world,result.support,error))return false;
+    if(!AppendChapterTerrain(assetsRoot,result.world,result.support,error))return false;
+    result.baseObstacles=result.support->NonWalkableTriangleCount();
+    if(!AppendBellwetherShell(assetsRoot,result.world,result.support,error))return false;
     result.worldIndices=result.world.indices.size();
     result.ground=result.support->TriangleCount();
     result.steps=result.support->StepTriangleCount();
@@ -91,12 +92,12 @@ int main(int argc,char** argv) {
     check(LoadTown(root,candidate,error),error.c_str());
     if(failures) return 1;
     const auto candidateFaces=WalkableTriangles(candidate);
-    constexpr std::uint64_t originalWalkableDigest=0x4d9b8d46cae47b1aull;
+    constexpr std::uint64_t pinnedParentWalkableDigest=0x5f3cbe2d8ff393eaull;
     const auto actualWalkableDigest=WalkableDigest(candidateFaces);
-    if(candidateFaces.size()!=4935 || actualWalkableDigest!=originalWalkableDigest)
+    if(candidateFaces.size()!=4947 || actualWalkableDigest!=pinnedParentWalkableDigest)
         std::cerr<<"walkable key diagnostic count="<<candidateFaces.size()<<" digest=0x"<<std::hex<<actualWalkableDigest<<std::dec<<'\n';
-    check(candidateFaces.size()==4935 && actualWalkableDigest==originalWalkableDigest,
-          "all 4,935 sorted walkable triangle keys match the fixed e80f022d original digest");
+    check(candidateFaces.size()==4947 && actualWalkableDigest==pinnedParentWalkableDigest,
+          "all 4,947 sorted walkable triangle keys match the untouched c768 parent GLB digest");
     std::array<std::size_t,2> materialFaces{};
     for(const auto& primitive:candidate.primitives) {
         if(candidate.nodeTransforms[primitive.nodeTransformIndex].name!="BellwetherWalkable")continue;
@@ -105,16 +106,20 @@ int main(int argc,char** argv) {
             name=="ChapterTrailDampSand"?1u:2u;
         if(material<2)materialFaces[material]+=primitive.indexCount/3u;
     }
-    check(materialFaces[0]==2878 && materialFaces[1]==2057,
-          "the current walkable roster is exactly 2,878 town-stone paving and 2,057 damp-earth route faces");
+    check(materialFaces[0]==2890 && materialFaces[1]==2057,
+          "the c768 parent walkable roster is exactly 2,890 town-stone paving and 2,057 damp-earth route faces");
     check(candidate.primitives.size()==8 && candidate.materials.size()==7,
           "the town GLB keeps the accepted earth-and-stone material roster");
 
     LoadedScene candidateScene;
     check(LoadScene(root,candidateScene,error),error.c_str());
     if(failures)return 1;
-    check(candidateScene.ground>=4935 && candidateScene.obstacles>0,
+    check(candidateScene.ground>=4947 && candidateScene.obstacles>0,
           "terrain and non-walkable building contacts remain admitted");
+    check(candidateScene.obstacles==candidateScene.baseObstacles+
+              kBellwetherSolidTriangles-horde::gameplay::bellwether::kBellwetherHearthDressingVisualOnlyTriangles+
+              kBellwetherGlazingTriangles,
+          "the ordinary town load skips only the generated hearth visual span and keeps every original contact plus the 128-triangle ledge/log tail");
     const auto route=candidateScene.support->Query(48.3f,92.2f);
     check(route.found && route.walkable && route.surface==horde::gameplay::simulation::SupportSurface::Earth,
           "the mapped lower route uses Earth support under the authored soil material");
