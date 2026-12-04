@@ -36,6 +36,8 @@ The trusted project's [.codex/config.toml](../../.codex/config.toml) registers a
 
 When the player asks you to join, use `observe_game` for a fresh view of the requested device. Wait for marked observations with `next_playtest_comment` and pass the last returned note ID as `after` on the next call. Send playtest replies with `speak_to_player` so they appear in the side window. Set `aloud` to false when the player prefers text. Stop listening when the session ends or the player asks.
 
+Sam requested a dedicated Terra 6.1 responder during live play. When joining a session that also involves build or investigation work, give one responder the note cursor and responsibility for replies from the outset. Acknowledge the specific observation as soon as it arrives, pass the note ID to the agent doing the investigation, and immediately listen for the next note. The player can move on once the panel shows their marked note under **You**. If a view was unavailable, say so before asking them to revisit it. If a dedicated responder is unavailable, keep the joining chat on live replies and defer build work until a break.
+
 If the side window still says it is awaiting Codex after a chat has started polling, the chat may have an older MCP server loaded. Use the checkout's `next` command below for that session. It updates the listening indicator and returns the same marked note and image. Use `speak` to reply through the side window.
 
 ```powershell
