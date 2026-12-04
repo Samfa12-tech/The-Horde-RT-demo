@@ -268,7 +268,11 @@ the flat Windows resident root to `-BellwetherWindowsResidents`, and the
 Android asset root containing `private_bellwether/` to
 `-BellwetherAndroidResidents`. If supplying voices, `-BellwetherVoices` selects
 the shared asset root containing `private_bellwether_voice/` and the 26 pinned
-WAVs. The ordinary Windows package keeps the Local AppData campaign profile.
+WAVs. The ordinary Windows package keeps the Local AppData campaign profile
+and reuses `build/windows-bellwether-ordinary`. Its regular launch uses the
+standard RT renderer. Use `--temporal` for portable temporal reconstruction
+or `--path-tracing` for the optional path-traced renderer. Vendor reconstruction
+runtimes belong to the separate private builds.
 
 For the packaged Windows campaign continuity check, create an empty
 `reports/horde-campaign-fixtures-<label>` directory in the build's source

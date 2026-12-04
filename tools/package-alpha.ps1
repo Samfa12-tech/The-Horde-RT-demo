@@ -119,19 +119,24 @@ foreach ($candidateFile in $candidateFiles) {
 }
 New-Item -ItemType Directory -Force -Path $windowsStage | Out-Null
 
-& $cmake -S $repoRoot -B (Join-Path $repoRoot "build") -G "Visual Studio 17 2022" -A x64 `
+$windowsBuild = Join-Path $repoRoot $(if ($bellwetherRelease) { 'build/windows-bellwether-ordinary' } else { 'build' })
+$bellwetherGraphics = if ($bellwetherRelease) {
+    @('-DHORDE_RT_WINDOWS_TEMPORAL=ON', '-DHORDE_RT_WINDOWS_PATH_TRACING=ON',
+      '-DHORDE_RT_WINDOWS_DLSS=OFF', '-DHORDE_RT_WINDOWS_FSR=OFF')
+} else { @() }
+& $cmake -S $repoRoot -B $windowsBuild -G "Visual Studio 17 2022" -A x64 @bellwetherGraphics `
     -DHORDE_RT_PRIVATE_REVIVAL=OFF -DHORDE_RT_FLASK_CANDIDATE=OFF -DHORDE_RT_WINDOWS_ACCEPTANCE=OFF `
     -DHORDE_RT_WINDOWS_BELLWETHER_CANDIDATE=OFF `
     "-DHORDE_RT_WINDOWS_BELLWETHER_RELEASE=$(if($bellwetherRelease){'ON'}else{'OFF'})" `
     "-DHORDE_RT_SHIPPING17_CONTENT=$(if($includeFoundation){'ON'}else{'OFF'})"
 if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
-& $cmake --build (Join-Path $repoRoot "build") --config $WindowsConfiguration
+& $cmake --build $windowsBuild --config $WindowsConfiguration
 if ($LASTEXITCODE -ne 0) { throw "Windows build failed." }
 $ctest = Join-Path (Split-Path -Parent $cmake) "ctest.exe"
-& $ctest --test-dir (Join-Path $repoRoot "build") -C $WindowsConfiguration --output-on-failure
+& $ctest --test-dir $windowsBuild -C $WindowsConfiguration --output-on-failure
 if ($LASTEXITCODE -ne 0) { throw "Windows CTest suite failed." }
 
-$windowsExe = Join-Path $repoRoot "build\$WindowsConfiguration\HordeLanternRT.exe"
+$windowsExe = Join-Path $windowsBuild "$WindowsConfiguration\HordeLanternRT.exe"
 & python $compassVerifier --exe $windowsExe
 if ($LASTEXITCODE -ne 0) { throw "Assembled Windows compass resource verification failed." }
 $windowsSdkBin = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\bin"
