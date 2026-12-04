@@ -394,9 +394,9 @@ def speak(text, aloud=True):
 
 
 def listen(target, *, play=False, exe=None):
-    from voice import hear, model
     user = ct.windll.user32
     hotkey, stop = 0x127, 0x128
+    recognizer = None
     with ExitStack() as cleanup:
         with launcher_guard() as first:
             if not first:
@@ -407,12 +407,11 @@ def listen(target, *, play=False, exe=None):
             if active and session["target"] != target:
                 raise RuntimeError(f"Voice is connected to {session['target']}. Press Ctrl+Alt+F9 to switch devices.")
             if not active:
-                # Reserve both shortcuts before opening a game or using the microphone.
-                for number, key, label in ((hotkey, 0x77, "F8"), (stop, 0x78, "F9")):
-                    if not user.RegisterHotKey(None, number, 0x4003, key):
-                        raise RuntimeError(f"Ctrl+Alt+{label} is busy. Close the app using that shortcut and try again.")
-                    cleanup.callback(user.UnregisterHotKey, None, number)
-                recognizer = model(ROOT / "speech")
+                shortcuts = {}
+                for number, key, label in ((hotkey, 0x77, "voice_hotkey"), (stop, 0x78, "end_hotkey")):
+                    shortcuts[label] = bool(user.RegisterHotKey(None, number, 0x4003, key))
+                    if shortcuts[label]:
+                        cleanup.callback(user.UnregisterHotKey, None, number)
             game_pid = None
             if play and target == "windows":
                 game_pid = start_or_reuse_game(exe, session)
@@ -424,23 +423,28 @@ def listen(target, *, play=False, exe=None):
                     session["game_pid"] = game_pid
                     set_session(session)
                 open_panel(session)
-                print("Voice is already connected. Press Ctrl+Alt+F8 and speak after the tone.", flush=True)
+                print("Playtest chat is connected. Type in the side window and press Enter.", flush=True)
                 return
             ROOT.mkdir(parents=True, exist_ok=True)
             session = {"active": True, "target": target, "first": f"note-{next_note_stamp()}-", "pid": os.getpid(),
-                       "game_pid": game_pid}
+                       "game_pid": game_pid, **shortcuts}
             set_session(session)
             cleanup.callback(set_session, {**session, "active": False})
+            end_request = ROOT / f"end-{session['first']}"
+            cleanup.callback(end_request.unlink, missing_ok=True)
             open_panel(session)
         timer = library_call(user, "SetTimer", ct.c_size_t, wt.HWND, ct.c_size_t, wt.UINT, wt.LPVOID)(
             None, 0, 400, None)
         if not timer:
             raise ct.WinError()
         cleanup.callback(library_call(user, "KillTimer", wt.BOOL, wt.HWND, ct.c_size_t), None, timer)
-        print("Ctrl+Alt+F8: capture the game and speak after the tone. Ctrl+Alt+F9: close.", flush=True)
+        print("Type in the side window and press Enter. Choose End chat when finished.", flush=True)
         msg = wt.MSG()
         while user.GetMessageW(ct.byref(msg), None, 0, 0) > 0:
             if msg.message == 0x113:  # WM_TIMER
+                if end_request.exists():
+                    deliver_typed_notes(session)
+                    break
                 current_game = session_state().get("game_pid")
                 if current_game and not process_alive(current_game):
                     update_status(session, "Game closed. Voice session ended.")
@@ -450,10 +454,15 @@ def listen(target, *, play=False, exe=None):
             if msg.message != 0x312:
                 continue
             if msg.wParam == stop:
+                deliver_typed_notes(session)
                 break
             if msg.wParam != hotkey:
                 continue
             try:
+                from voice import hear, model
+                if recognizer is None:
+                    update_status(session, "Preparing the microphone…")
+                    recognizer = model(ROOT / "speech")
                 update_status(session, "Capturing your game view…")
                 view = marked_view(target)
                 remark = hear(recognizer, lambda message: update_status(session, message))
@@ -464,7 +473,7 @@ def listen(target, *, play=False, exe=None):
                 else:
                     update_status(session, "No words heard. Press Ctrl+Alt+F8 to try again.")
                     print("No words recognized. Press the hotkey to try again.", flush=True)
-            except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+            except (ImportError, RuntimeError, ValueError, OSError, subprocess.SubprocessError) as exc:
                 update_status(session, str(exc))
                 print(str(exc), file=sys.stderr, flush=True)
 

@@ -195,7 +195,11 @@ class Panel:
 
         outer = ttk.Frame(self.root, style="Panel.TFrame", padding=12)
         outer.pack(fill="both", expand=True)
-        ttk.Label(outer, text="PLAYTEST CHAT", style="Title.TLabel").pack(anchor="w")
+        heading = ttk.Frame(outer, style="Panel.TFrame")
+        heading.pack(fill="x")
+        ttk.Label(heading, text="PLAYTEST CHAT", style="Title.TLabel").pack(side="left")
+        self.end_button = ttk.Button(heading, text="End chat", command=self.end_chat)
+        self.end_button.pack(side="right")
         self.instruction = ttk.Label(outer, text="", style="Hint.TLabel", wraplength=420)
         self.instruction.pack(anchor="w", pady=(5, 10))
 
@@ -228,10 +232,14 @@ class Panel:
         self.send_button.pack(side="left", padx=(8, 0))
         self.send_feedback = ttk.Label(outer, text="", style="Hint.TLabel", wraplength=420)
         self.send_feedback.pack(anchor="w", pady=(4, 0))
-        ttk.Label(outer, text="Ctrl+Alt+F8: speak after tone · Ctrl+Alt+F9: end voice · Esc closes",
-                  style="Hint.TLabel", wraplength=420).pack(anchor="w", pady=(7, 0))
-
         session = atomic_json(self.session_path) or {}
+        hints = ["Enter to send"]
+        hints.append("Ctrl+Alt+F8 for voice" if session.get("voice_hotkey", True)
+                     else "Voice shortcut is busy. Typing is available.")
+        if session.get("end_hotkey", True):
+            hints.append("Ctrl+Alt+F9 ends chat")
+        ttk.Label(outer, text=" · ".join(hints), style="Hint.TLabel",
+                  wraplength=420).pack(anchor="w", pady=(7, 0))
         game_pid = int(session.get("game_pid") or 0)
         game = wait_game_window(game_pid)
         x, y = panel_position(self.root, game)
@@ -253,6 +261,13 @@ class Panel:
     def send_entry(self, _event=None):
         self.send_text()
         return "break"
+
+    def end_chat(self):
+        if self.session_is_active(atomic_json(self.session_path)):
+            try:
+                (self.root_dir / f"end-{self.session_first}").touch()
+            except OSError as exc:
+                self.send_feedback.configure(text=f"Could not end chat: {exc}")
 
     def send_text(self):
         message = self.entry_value.get().strip()
@@ -300,6 +315,7 @@ class Panel:
         state = "normal" if enabled else "disabled"
         self.entry.configure(state=state)
         self.send_button.configure(state=state)
+        self.end_button.configure(state=state)
 
     def render(self):
         self.transcript.configure(state="normal")
@@ -376,13 +392,13 @@ class Panel:
                     int(heartbeat.get("until_ns") or 0) > now_ns)
             if active and 0 <= now_ns - self.last_reply_ns < 5_000_000_000:
                 self.status.configure(text="●  Codex replied")
-                self.instruction.configure(text="Press Ctrl+Alt+F8 to mark another observation.")
+                self.instruction.configure(text="Type another observation and press Enter.")
             elif live:
                 phase = heartbeat.get("phase")
                 activity = "Note reached Codex" if phase == "read" else "Codex is listening"
                 self.status.configure(text="●  " + activity +
                                       (f"  ·  {self.status_event}" if self.status_event else ""))
-                self.instruction.configure(text="Say what you notice; your observations and Codex’s replies will appear here.")
+                self.instruction.configure(text="Type what you notice and press Enter, or use the voice shortcut.")
             elif active:
                 self.status.configure(text="○  Awaiting Codex to join" +
                                       (f"  ·  {self.status_event}" if self.status_event else ""))
@@ -390,7 +406,7 @@ class Panel:
             else:
                 self.status.configure(text="Session ended · transcript retained" +
                                       (f"  ·  {self.status_event}" if self.status_event else ""))
-                self.instruction.configure(text="The voice session has ended. Close this panel when you are done reading.")
+                self.instruction.configure(text="Double-click the desktop lantern to start another chat.")
         except tk.TclError:
             return
         self.root.after(POLL_MS, self.poll)

@@ -91,18 +91,23 @@ class WindowsLauncher(unittest.TestCase):
             voice.model.assert_not_called()
             panel.assert_called_once_with(session)
 
-    def test_busy_second_shortcut_releases_first_before_game_launch(self):
+    def test_chat_opens_with_busy_shortcuts_without_loading_the_speech_model(self):
         voice = SimpleNamespace(hear=Mock(), model=Mock())
-        with patch.dict(sys.modules, voice=voice), \
-                patch.object(link, "launcher_guard", return_value=nullcontext(True)), \
-                patch.object(link, "session_state", return_value={}), \
-                patch.object(link, "start_or_reuse_game") as launch, \
-                patch.object(link.ct.windll.user32, "RegisterHotKey", side_effect=[1, 0]), \
-                patch.object(link.ct.windll.user32, "UnregisterHotKey") as release:
-            with self.assertRaisesRegex(RuntimeError, r"Ctrl\+Alt\+F9"):
+        for keys in ((0, 0), (0, 1), (1, 0)):
+            with self.subTest(keys=keys), tempfile.TemporaryDirectory() as root, \
+                    patch.object(link, "ROOT", Path(root)), patch.dict(sys.modules, voice=voice), \
+                    patch.object(link, "launcher_guard", return_value=nullcontext(True)), \
+                    patch.object(link, "start_or_reuse_game", return_value=74), \
+                    patch.object(link, "open_panel") as panel, \
+                    patch.object(link.ct.windll.user32, "RegisterHotKey", side_effect=keys), \
+                    patch.object(link.ct.windll.user32, "UnregisterHotKey") as release, \
+                    patch.object(link.ct.windll.user32, "GetMessageW", return_value=0):
                 link.listen("windows", play=True, exe=Path("HordeLanternRT.exe"))
-            release.assert_called_once_with(None, 0x127)
-            launch.assert_not_called()
+                session = panel.call_args.args[0]
+                self.assertTrue(session["active"])
+                self.assertEqual((session["voice_hotkey"], session["end_hotkey"]), keys)
+                self.assertEqual(release.call_count, sum(keys))
+                voice.model.assert_not_called()
 
 
 if __name__ == "__main__":
