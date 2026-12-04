@@ -550,11 +550,11 @@ try {
     New-Item -ItemType Directory -Path $temporaryRoot | Out-Null
     $genericInclude = Join-Path $repoRoot 'src\vulkan\raytracing\MinimalRayGenShader.inc'
     $legacyInclude = Join-Path $repoRoot 'src\vulkan\raytracing\MinimalLegacyRayGenShader.inc'
-    # Pin the compatibility shaders for the reviewed diffuse wall-lighting repair.
+    # Pin the compatibility shaders with the terrain footprint filter.
     # Fresh compilation below also validates their source and SPIR-V words.
-    Assert-True ((Get-CanonicalTextHash $genericInclude) -eq '342188f7ca1f1d1304c7f0e1b37c1a0661ed69917db022c50a7f260c67d63b89') `
+    Assert-True ((Get-CanonicalTextHash $genericInclude) -eq 'c10d1f92358d881790bb3bd7f66cf6633906763cbacd3b53ee4b11a32bc0d56d') `
         'Compatibility generic include changed unexpectedly.'
-    Assert-True ((Get-CanonicalTextHash $legacyInclude) -eq '1b871be350d4ed1b2c3ae7443642c48798b1538308d05175241b8149a8884b1f') `
+    Assert-True ((Get-CanonicalTextHash $legacyInclude) -eq '68c72c8516ef7b217c8287ba2d4ee2e070755c0f1920de5f3279c2d55007edd8') `
         'Compatibility legacy include changed unexpectedly.'
 
     $lfFixture = Join-Path $temporaryRoot 'canonical-lf-fixture.txt'
@@ -592,14 +592,14 @@ vec3 shadeBoundedDielectric(HitInfo firstHit, vec3 rayDirection)
     Assert-FrozenCatalogShape -Catalog $catalog
     Assert-True ((@($catalog.variants | ForEach-Object key | Sort-Object) -join ',') -eq ((@($expectedKeys | Sort-Object)) -join ',')) `
         'Catalog keys must remain the exact approved set without duplicates or reordering.'
-    # Keep the OpaqueFast variants pinned for the reviewed diffuse wall-lighting repair.
+    # Pin the OpaqueFast variants with the terrain footprint filter.
     # The fresh catalog check below validates all eight variants
     # against shader sources, embedded words and the frozen cost budgets.
     $opaqueWordPins = @{
-        diagnostic_high_opaque_fast = 'eb6916bd0e797f504d4b5471b90f1a30596c86264258cccbdcf4ce07c9bbe802'
-        diagnostic_mobile_opaque_fast = 'b8b7296f111e61334ad49396faec75fa28923601ffc7a3e8f2bc51b2d74ea13c'
-        shipping_high_opaque_fast = '2aac35b239a8a23e4fb88bebccf644b17e957f96d01330b4ab9ca5b3db82d22d'
-        shipping_mobile_opaque_fast = 'b7ef63c8982d89cae245a14342a2f886761ba92d61c54d1ab2b5c4eef0bf6af7'
+        diagnostic_high_opaque_fast = '4cdae94663f9a7c8b0c3fd04c050f137909c3160a6fc38f5cfd45b4f167688a6'
+        diagnostic_mobile_opaque_fast = '8f921ed2786b08a77aec638cff38a12a97bb1e9a2b0ddb2f1dd9009c8e8536ed'
+        shipping_high_opaque_fast = 'e14062e000489a3476a859cd2bfcc0ba76bed7e811220aa83576ce87ce6deadf'
+        shipping_mobile_opaque_fast = '14995b70455223ef4fde55bc06394b8823e8b5cfcebab4e02f7eb912a1f3ebb6'
     }
     foreach ($row in @($catalog.variants | Where-Object { $_.material -eq 'OpaqueFast' })) {
         Assert-True ($row.spirvSha256 -ceq $opaqueWordPins[$row.key]) `
@@ -783,13 +783,13 @@ vec3 shadeBoundedDielectric(HitInfo firstHit, vec3 rayDirection)
     & $compiler -Check -OutputDirectory $compatibilityGenericOutput
     if ($LASTEXITCODE -ne 0) { throw "Generic compatibility freshness failed with exit code $LASTEXITCODE." }
     Assert-True ((Get-RawFileHash (Join-Path $compatibilityGenericOutput 'minimal.rgen.spv')) -eq
-        '8f174bde65e5f538fa740f5c0cceff445bad82e44bd68801a43cb67f19499446') `
+        '449911ad2c9699e01bc1f734700a9138b75fc2bd487618326bbe2fe15102572c') `
         'Compatibility generic SPIR-V words changed.'
     $compatibilityLegacyOutput = Join-Path $temporaryRoot 'compatibility-legacy'
     & $compiler -Legacy -Check -OutputDirectory $compatibilityLegacyOutput
     if ($LASTEXITCODE -ne 0) { throw "Legacy compatibility freshness failed with exit code $LASTEXITCODE." }
     Assert-True ((Get-RawFileHash (Join-Path $compatibilityLegacyOutput 'minimal.legacy.rgen.spv')) -eq
-        '4d631d0e0f7dbe9f1b6ffee70d182b3a3ff882245b51764d40b552cc90368724') `
+        '361d7237f511675fa78554094d830d7ec6c87d1b3e847af61710d3dc49b7bf78') `
         'Compatibility legacy SPIR-V words changed.'
     Assert-True ((& git -C $repoRoot status --porcelain) -join "`n" -eq $worktreeStatusBefore) `
         'Temporary artifact compilation modified the worktree.'

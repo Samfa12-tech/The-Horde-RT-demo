@@ -1,6 +1,9 @@
 // One per-pixel implementation; launchers supply only stage and pixel builtins.
 #include "rt_scene_abi.glsl"
 #include "rt_diagnostics.glsl"
+const float kCameraPlaneDistance = 1.22;
+float cameraPixelSpread;
+vec3 cameraForward;
 #include "rt_lighting.glsl"
 #include "rt_dielectric_common.glsl"
 #include "rt_dielectric_transport.glsl"
@@ -43,18 +46,23 @@ void main()
     if (presentationTransform >= 4u) uv.x = 1.0 - uv.x;
     float aspect = float(HORDE_RT_PIXEL_EXTENT.x) / max(float(HORDE_RT_PIXEL_EXTENT.y), 1.0);
     if (rotation == 1u || rotation == 3u) aspect = 1.0 / aspect;
+    float uprightHeight = float((rotation == 1u || rotation == 3u)
+        ? HORDE_RT_PIXEL_EXTENT.x : HORDE_RT_PIXEL_EXTENT.y);
+    // Use the wider horizontal pixel step as a conservative angular cone.
+    cameraPixelSpread = 2.0 / (kCameraPlaneDistance * max(uprightHeight, 1.0));
     float step = controls.time * 6.2;
     vec3 origin = vec3(controls.cameraX + sin(step * 0.5) * 0.035 * controls.walkAmount,
                        0.70 + rtHeldLight.value.playerTransform.x + abs(sin(step)) * 0.035 * controls.walkAmount,
                        controls.cameraZ);
     float pitch = clamp(controls.pitch + sin(step) * 0.012 * controls.walkAmount, -0.32, 0.28);
     vec3 forward = normalize(vec3(sin(controls.yaw), -0.05 + pitch, -cos(controls.yaw)));
+    cameraForward = forward;
     vec3 right = normalize(cross(forward, vec3(0.0, 1.0, 0.0)));
     vec3 up = normalize(cross(right, forward));
     vec2 screen = uv * 2.0 - 1.0;
     screen.x *= aspect;
     screen.y *= -0.74;
-    vec3 rayDirection = normalize(forward * 1.22 + right * screen.x + up * screen.y);
+    vec3 rayDirection = normalize(forward * kCameraPlaneDistance + right * screen.x + up * screen.y);
 
     // The first-person body only occupies the lower view. Skip its BLAS for
     // upper-screen primary rays, but retain it in lower-screen primary rays,
@@ -105,7 +113,6 @@ void main()
 #else
     color += staffElectricity(origin, rayDirection, primary.t);
 #endif
-    float uprightHeight=float((rotation==1u||rotation==3u) ? HORDE_RT_PIXEL_EXTENT.x : HORDE_RT_PIXEL_EXTENT.y);
     color=composeIndoorDust(color,uv,origin,rayDirection,primary.hit ? primary.t : 10000.0,uprightHeight);
 #ifdef HORDE_RT_RECON_GUIDES
     reactive = max(reactive, clamp(length(color - beforeDust) * 2.0, 0.0, 1.0));

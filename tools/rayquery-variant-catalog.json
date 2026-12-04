@@ -82,7 +82,7 @@
       },
       {
         "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-        "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+        "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
       },
       {
         "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -94,7 +94,7 @@
       },
       {
         "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-        "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+        "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
       },
       {
         "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -102,7 +102,7 @@
       },
       {
         "path": "shaders/raytracing/include/rt_frame.glsl",
-        "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+        "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
       },
       {
         "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -131,7 +131,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_diagnostic_high_generic_dielectric.inc",
-      "dependencySha256": "002f99b646d4927ba15fc0f380fe7181ce7c14f2e501ccf5308ece19cec0514a",
+      "dependencySha256": "7f63f8adbc1cef1221aed13c9fccc4852646877a2b168110b8cc4aec0cf3f54c",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -167,7 +167,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-          "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+          "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -179,7 +179,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-          "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+          "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -187,7 +187,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_frame.glsl",
-          "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+          "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
         },
         {
           "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -202,12 +202,12 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "578448b10f57f2a94fb409f8eafb4dbf95280afbf8b5e2588e2a5d251b8f2113",
-      "spirvSha256": "e7625a42567c169669f24584fa7e3a76435eb828701bb27012dffdd1d2f992ed",
-      "bytes": 257544,
-      "words": 64386,
-      "instructions": 14745,
-      "branchOperations": 989,
+      "includeSha256": "04926993430734c8795aec704ddd406752d5ed38aa7aace314a40851d6ebadb6",
+      "spirvSha256": "274f96da3638dc70cf63a3f944a1a66160dc7c090ceb7f19b2fd25bc4204cafc",
+      "bytes": 261680,
+      "words": 65420,
+      "instructions": 14949,
+      "branchOperations": 990,
       "loops": 21,
       "selectionMerges": 429,
       "functions": 86,
@@ -270,7 +270,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_diagnostic_high_opaque_fast.inc",
-      "dependencySha256": "4a9c3ebeddde2edb42271154b948bfc0a6d709dfe643a45a21e2ce78220da138",
+      "dependencySha256": "422a5de09ae30cc67d20f8182371e191cb414d93e9b2865023f867e3deb12b1b",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -306,7 +306,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-          "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+          "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -318,7 +318,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-          "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+          "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -326,7 +326,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_frame.glsl",
-          "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+          "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
         },
         {
           "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -341,12 +341,12 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "1ef040f01ea86746909a2d951676955b3c37bcc321c1682d156351de27c85559",
-      "spirvSha256": "e3f16a7784c11eef1571d0d649ebf64d39af3911a8ff69a5606354cb54e133f2",
-      "bytes": 531584,
-      "words": 132896,
-      "instructions": 29123,
-      "branchOperations": 3877,
+      "includeSha256": "e34d467e715e4e646788b3f8a01a5f54d7f3cb86ff16898d6cd1905c1d765146",
+      "spirvSha256": "4d052c31fa62d6d42ac3624eb48f12d6d7357e0445ba55f6149fb7bad5d9581f",
+      "bytes": 544328,
+      "words": 136082,
+      "instructions": 29709,
+      "branchOperations": 3882,
       "loops": 74,
       "selectionMerges": 1554,
       "functions": 1,
@@ -399,7 +399,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_diagnostic_mobile_generic_dielectric.inc",
-      "dependencySha256": "6c6117231d8cf751bf27daac02cd7701d495932475c9daa998f1223f0cddd959",
+      "dependencySha256": "5f41aea0b80b69866ec1bf933637e112e4736e0e833fe003d530657e360a84d2",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -435,7 +435,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-          "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+          "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -447,7 +447,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-          "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+          "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -455,7 +455,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_frame.glsl",
-          "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+          "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
         },
         {
           "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -470,12 +470,12 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "2ee27ea6a6f4c82489c18cfd5530085306404e0af220a3b1c1698d1f60753560",
-      "spirvSha256": "c5600fc5bcc14cda560ca8df45f422d58cfc0067695afe097657d20a91e2bb59",
-      "bytes": 256452,
-      "words": 64113,
-      "instructions": 14677,
-      "branchOperations": 982,
+      "includeSha256": "9171b29934992fdc04fef56094785fd75a66e3d9ce1214199833ba1f2646f610",
+      "spirvSha256": "3b3cb0edd3b6daecde3aca19e3619721d6c08415ea2af681aeee29a05e6656d9",
+      "bytes": 260588,
+      "words": 65147,
+      "instructions": 14881,
+      "branchOperations": 983,
       "loops": 20,
       "selectionMerges": 427,
       "functions": 86,
@@ -538,7 +538,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_diagnostic_mobile_opaque_fast.inc",
-      "dependencySha256": "e3026f860a6ae0c66a5b398e2caf71a5deab003fc142229707cda42933d62c50",
+      "dependencySha256": "2730eb3e2ef635bf91340098475ba8718172064e5ed79fee3162ff83c8d069f1",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -574,7 +574,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-          "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+          "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -586,7 +586,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-          "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+          "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -594,7 +594,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_frame.glsl",
-          "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+          "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
         },
         {
           "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -609,12 +609,12 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "38d7bdb6cc755d22c72e2acef936907dd437bd9d09b287ed2ab3d90926663ef0",
-      "spirvSha256": "03790924b93cb045d93fbb6733bf79ad11f2b1d82f2bb20cddb55315adb465d7",
-      "bytes": 530084,
-      "words": 132521,
-      "instructions": 29031,
-      "branchOperations": 3861,
+      "includeSha256": "98e6192b16c2c68162fed772adafc68a9fdfa648b1d00f57ffd5f97edaa2baf5",
+      "spirvSha256": "dccbd9de8e30c60cb1b5fda10bea5d9606eb3b0e6bb2191230f5c863dfada560",
+      "bytes": 542828,
+      "words": 135707,
+      "instructions": 29617,
+      "branchOperations": 3866,
       "loops": 72,
       "selectionMerges": 1550,
       "functions": 1,
@@ -667,7 +667,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_shipping_high_generic_dielectric.inc",
-      "dependencySha256": "a6a37473c57c08c6c00932c9d051a640f0b7dd13b2fd0f37a17a60220d68791e",
+      "dependencySha256": "6d0b2028b98741867f7cbfa4650f79c1878306bae2c4175dde2a2f9413b5112b",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -703,7 +703,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-          "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+          "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -715,7 +715,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-          "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+          "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -723,7 +723,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_frame.glsl",
-          "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+          "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
         },
         {
           "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -738,12 +738,12 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "866b05311d587fe718a2da758a019c2914f685b0c0a6499f3ffc80bcca9fc4f7",
-      "spirvSha256": "9597a95855eb1b0a03553f09c92a4e3693cc7af9026fea347cf9fe656a959287",
-      "bytes": 248424,
-      "words": 62106,
-      "instructions": 14284,
-      "branchOperations": 917,
+      "includeSha256": "972deaa6a7431ccf29ebb81ad7fec565c1f8962598116da5a4a00e091ae64174",
+      "spirvSha256": "b79363f4fe118d5f8ba923b508234bac9caf56d20341b8543d7c4ae16563cbc2",
+      "bytes": 252560,
+      "words": 63140,
+      "instructions": 14488,
+      "branchOperations": 918,
       "loops": 21,
       "selectionMerges": 398,
       "functions": 86,
@@ -806,7 +806,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_shipping_high_opaque_fast.inc",
-      "dependencySha256": "62a7aa251fb093ee671588739cdd2ed4f43e27c9e355d3a724c05628fea40b83",
+      "dependencySha256": "a05146554bdaa7fb89dce5c2300116d7105be5a24b543326e5ff4ea5a2974be4",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -842,7 +842,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-          "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+          "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -854,7 +854,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-          "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+          "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -862,7 +862,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_frame.glsl",
-          "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+          "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
         },
         {
           "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -877,12 +877,12 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "b5bfd8a9d1959d4f00b3d0c9e352eee56c0daaa46e903651751101c87d88dee7",
-      "spirvSha256": "144148fe307faa175a9b5ed03a9cd49a663df002061cf3cbd85025288d5d11da",
-      "bytes": 527348,
-      "words": 131837,
-      "instructions": 28944,
-      "branchOperations": 3855,
+      "includeSha256": "2588164a452b7cb2dee16387086b5f4ca577dc75fe547e36ad75a9c1d2f24e6e",
+      "spirvSha256": "6790c84fa5cde514f4f88159f489ddda6950936fd3b810ee6cec575ae0cdd05d",
+      "bytes": 540092,
+      "words": 135023,
+      "instructions": 29530,
+      "branchOperations": 3860,
       "loops": 74,
       "selectionMerges": 1545,
       "functions": 1,
@@ -935,7 +935,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_shipping_mobile_generic_dielectric.inc",
-      "dependencySha256": "cd31f671ac4a6a8f0d63ed26add96497a0adcc3619f643323c2697dcc6721af0",
+      "dependencySha256": "ddf5b9eccb23b3b27a52063364932aaa569a92272cc2206fab3d235b75e68ff4",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -971,7 +971,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-          "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+          "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -983,7 +983,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-          "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+          "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -991,7 +991,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_frame.glsl",
-          "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+          "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
         },
         {
           "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -1006,12 +1006,12 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "0b2ddf572209c7098ee0132392626eff6b9ed725497c0fc1b1230b420445f8f5",
-      "spirvSha256": "beedc7730e849f71a70056969915a0eae944b3823453215d70b6c525baa79ea6",
-      "bytes": 247332,
-      "words": 61833,
-      "instructions": 14216,
-      "branchOperations": 910,
+      "includeSha256": "14bc3228e675ccb77c876d44bafb37cb8c0feee181d2e95149d5361a647854a9",
+      "spirvSha256": "5d8316b259062a46ccdd35724ff058eca16832f8a57c83f6542a42aa74edc22d",
+      "bytes": 251468,
+      "words": 62867,
+      "instructions": 14420,
+      "branchOperations": 911,
       "loops": 20,
       "selectionMerges": 396,
       "functions": 86,
@@ -1074,7 +1074,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_shipping_mobile_opaque_fast.inc",
-      "dependencySha256": "bcba3cc8fbedd307450d9813e130008a294b3036cbca89299cf8a59a1638cc45",
+      "dependencySha256": "87cc36698b19aaa2af1ef3aa833c940d898dc3d978c1d0b9999ddeb7fbff2e1d",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -1110,7 +1110,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_hit_decode.glsl",
-          "sha256": "9ad372fe41f352519b9614627eb6992d22baed59587ba3f2d5a162611a22010a"
+          "sha256": "d18797ce908538f8bd3f5268428f1cbc69f2ad31802317b6f8909dc26bb71044"
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
@@ -1122,7 +1122,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.generated.glsl",
-          "sha256": "9422ec997019a3b4ae1943ebf8f1a6787480ae83365b05e5c0853466b704dfa3"
+          "sha256": "00e94d633935b57620b1e9244dd5f9c8ec55cb3729933c5ffc006d29b8915c39"
         },
         {
           "path": "shaders/raytracing/include/rt_scene_abi.glsl",
@@ -1130,7 +1130,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_frame.glsl",
-          "sha256": "a777ad0d773948817bbe4053986e722e7474b43aca2c2a74e42e73af3deb9066"
+          "sha256": "9a5c113fa6dca714a45642c8c8c94af417a267c0fce5f70eba09c93a7a4b9e05"
         },
         {
           "path": "shaders/raytracing/include/rt_variant_config.glsl",
@@ -1145,12 +1145,12 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "8f785cb7ca241ba73117d98f64a3daa66ab8914bff8dee9c8b650bfd1f8ab6ca",
-      "spirvSha256": "9962bf2ddfa7577afbf325d8a5966ecf17cfde2ac2b62cd9e422e53c4a0122c6",
-      "bytes": 525848,
-      "words": 131462,
-      "instructions": 28852,
-      "branchOperations": 3839,
+      "includeSha256": "ffd39d8e2d3134b24974334b977bfd81b96da4e0e7fea64e47ca6575c4ffae33",
+      "spirvSha256": "255082d55c70142330e66515087b29090b804a1de70c54c0046a2bf3b89c7445",
+      "bytes": 538592,
+      "words": 134648,
+      "instructions": 29438,
+      "branchOperations": 3844,
       "loops": 72,
       "selectionMerges": 1541,
       "functions": 1,

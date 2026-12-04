@@ -580,7 +580,10 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
                 vec3 p0 = objectToWorld * v0.position.xyz;
                 vec3 p1 = objectToWorld * v1.position.xyz;
                 vec3 p2 = objectToWorld * v2.position.xyz;
-                h.geometricNormal = normalize(cross(p1 - p0, p2 - p0));
+                vec3 edge1 = p1 - p0;
+                vec3 edge2 = p2 - p0;
+                vec3 crossEdges = cross(edge1, edge2);
+                h.geometricNormal = normalize(crossEdges);
                 vec3 worldNormal = normalize(normalToWorld * localNormal);
                 if (dot(worldNormal, h.geometricNormal) < 0.0)
                     worldNormal = -worldNormal;
@@ -598,11 +601,64 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
                 RtMaterialGpu staticMaterial =
                     rtMaterials.values[primitiveMetadata.materialIndex];
                 uv *= staticMaterial.normalScaleUvScaleBlend.yz;
-                vec3 sampledNormal = (staticMaterial.materialFlags.x &
-                    kRtMaterialFlagNormalTexture) != 0u
-                    ? texture(rtNormalTextures,
-                        vec3(uv, float(staticMaterial.textureLayers.y))).xyz * 2.0 - 1.0
-                    : vec3(0.0, 0.0, 1.0);
+                vec3 normalSample;
+                vec4 baseSample;
+                vec3 orm;
+                if ((staticMaterial.materialFlags.x & kRtMaterialFlagRayFootprintMip) != 0u)
+                {
+                    // Project a pixel cone onto the triangle and convert it to UV.
+                    // The projected cone is elliptical at grazing angles.
+                    vec2 delta1 = v1.uv0.xy - v0.uv0.xy;
+                    vec2 delta2 = v2.uv0.xy - v0.uv0.xy;
+                    // The admitted maps share the base-colour atlas dimensions.
+                    vec2 atlasSize = vec2(textureSize(rtBaseColorTextures, 0).xy);
+                    vec2 texelScale = staticMaterial.normalScaleUvScaleBlend.yz * atlasSize;
+                    float projectedArea = max(abs(dot(direction, crossEdges)), 1e-10);
+                    float perspective = mix(1.0, abs(dot(direction, cameraForward)), ignorePlayerNearFace);
+                    float cone = h.t * cameraPixelSpread * perspective / projectedArea;
+                    vec3 gradU = cross(delta1.x * edge2 - delta2.x * edge1, direction) * (texelScale.x * cone);
+                    vec3 gradV = cross(delta1.y * edge2 - delta2.y * edge1, direction) * (texelScale.y * cone);
+                    float uu = dot(gradU, gradU);
+                    float vv = dot(gradV, gradV);
+                    float uvCross = dot(gradU, gradV);
+                    float anisotropy = length(vec2(0.5 * (uu - vv), uvCross));
+                    float majorSquared = 0.5 * (uu + vv) + anisotropy;
+                    float major = sqrt(majorSquared);
+                    float minor = sqrt(max(0.0, 0.5 * (uu + vv) - anisotropy));
+                    // Keep the mip narrow across the stretch. Two taps cover the
+                    // major direction, with a bounded ratio at extreme angles.
+                    float tapWidth = max(minor, major * 0.25);
+                    // Preserve the authored ground detail with the combined
+                    // trilinear and split-tap filter in use.
+                    const float kGroundMipBias = -1.25;
+                    float mip = max(0.0, log2(max(1.0, tapWidth)) + kGroundMipBias);
+                    vec2 majorAxis = mix(vec2(uvCross, majorSquared - uu),
+                                        vec2(majorSquared - vv, uvCross), bvec2(uu >= vv));
+                    majorAxis *= inversesqrt(max(dot(majorAxis, majorAxis), 1e-12));
+                    vec2 offset = majorAxis * (0.25 * max(major - max(tapWidth, 1.0), 0.0)) / atlasSize;
+                    vec2 firstUv = uv - offset;
+                    vec2 secondUv = uv + offset;
+                    vec3 layers = vec3(staticMaterial.textureLayers.xyz);
+                    normalSample = 0.5 * (textureLod(rtNormalTextures, vec3(firstUv, layers.y), mip).xyz +
+                                          textureLod(rtNormalTextures, vec3(secondUv, layers.y), mip).xyz);
+                    baseSample = 0.5 * (textureLod(rtBaseColorTextures, vec3(firstUv, layers.x), mip) +
+                                        textureLod(rtBaseColorTextures, vec3(secondUv, layers.x), mip));
+                    orm = 0.5 * (textureLod(rtOrmTextures, vec3(firstUv, layers.z), mip).rgb +
+                                 textureLod(rtOrmTextures, vec3(secondUv, layers.z), mip).rgb);
+                }
+                else
+                {
+                    normalSample = (staticMaterial.materialFlags.x & kRtMaterialFlagNormalTexture) != 0u
+                        ? texture(rtNormalTextures, vec3(uv, float(staticMaterial.textureLayers.y))).xyz
+                        : vec3(0.5, 0.5, 1.0);
+                    baseSample = (staticMaterial.materialFlags.x & kRtMaterialFlagBaseColorTexture) != 0u
+                        ? texture(rtBaseColorTextures, vec3(uv, float(staticMaterial.textureLayers.x)))
+                        : vec4(1.0);
+                    orm = (staticMaterial.materialFlags.x & kRtMaterialFlagOrmTexture) != 0u
+                        ? texture(rtOrmTextures, vec3(uv, float(staticMaterial.textureLayers.z))).rgb
+                        : vec3(1.0);
+                }
+                vec3 sampledNormal = normalSample * 2.0 - 1.0;
                 sampledNormal = scaledTangentNormal(
                     sampledNormal, staticMaterial.normalScaleUvScaleBlend.x);
                 vec3 mappedNormal = worldTangent * sampledNormal.x +
@@ -610,18 +666,7 @@ HitInfo traceScene(vec3 origin, vec3 direction, float maxDistance, uint mask,
                                       worldNormal * sampledNormal.z;
                 h.normal = normalize(mix(worldNormal, mappedNormal,
                     staticMaterial.normalScaleUvScaleBlend.w));
-                if (dot(h.normal, h.geometricNormal) < 0.0)
-                    h.normal = -h.normal;
-                vec4 baseSample = (staticMaterial.materialFlags.x &
-                    kRtMaterialFlagBaseColorTexture) != 0u
-                    ? texture(rtBaseColorTextures,
-                        vec3(uv, float(staticMaterial.textureLayers.x)))
-                    : vec4(1.0);
-                vec3 orm = (staticMaterial.materialFlags.x &
-                    kRtMaterialFlagOrmTexture) != 0u
-                    ? texture(rtOrmTextures,
-                        vec3(uv, float(staticMaterial.textureLayers.z))).rgb
-                    : vec3(1.0);
+                h.normal = mix(h.normal, -h.normal, bvec3(dot(h.normal, h.geometricNormal) < 0.0));
                 vec3 emissiveSample = (staticMaterial.materialFlags.x &
                     kRtMaterialFlagEmissiveTexture) != 0u
                     ? texture(rtEmissiveTextures,

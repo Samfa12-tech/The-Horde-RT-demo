@@ -431,7 +431,7 @@ vec3 integratePathFrame(vec3 origin, vec3 forward, vec3 right, vec3 up,
     for (int sampleIndex = 0; sampleIndex < kPathSamples; ++sampleIndex)
     {
         uint rng = seed ^ (uint(sampleIndex + 1) * 0x9e3779b9u);
-        vec3 direction = normalize(forward * 1.22 + right * screen.x + up * screen.y);
+        vec3 direction = normalize(forward * kCameraPlaneDistance + right * screen.x + up * screen.y);
         HitInfo firstHit;
         color += integratePath(origin, direction, primaryMask, rng, firstHit, reactive);
         if (sampleIndex == 0)

@@ -1,6 +1,7 @@
 #pragma once
 #include "scene/ChapterTerrainSurface.h"
 #include "scene/assets/AssetManifest.h"
+#include "vulkan/raytracing/RtSceneAbi.generated.h"
 #include <filesystem>
 #include <limits>
 
@@ -38,6 +39,7 @@ inline bool AppendChapterTerrain(const std::filesystem::path& root,
         }
         material.textureGroup=static_cast<std::int32_t>(4+i); // after the four forest groups
         material.deferTextureAllocation=true;
+        material.flags |= static_cast<std::uint32_t>(vulkan::raytracing::RtMaterialFlag::RayFootprintMip);
     }
     assets::StaticMeshAsset staged=owner;
     const auto vertices=static_cast<std::uint32_t>(staged.vertices.size());

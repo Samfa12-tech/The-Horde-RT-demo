@@ -55,7 +55,8 @@
     "thinWall": 512,
     "certifiedClosedVolume": 1024,
     "bodyRemainderPrimaryVisible": 2048,
-    "certifiedRectangularVolume": 4096
+    "certifiedRectangularVolume": 4096,
+    "rayFootprintMip": 8192
   },
   "records": [
     {
