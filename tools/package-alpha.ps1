@@ -268,9 +268,11 @@ if ($bellwetherRelease) {
         "-PhordeBellwetherResidentDir=$($bellwetherInputs.AndroidResidents)",
         "-PhordeBellwetherVoiceDir=$($bellwetherInputs.Voices)")
 }
+$previewVariant = if ($bellwetherRelease) { 'bellwetherPreview' } else { 'debug' }
+$previewTask = if ($bellwetherRelease) { 'assembleBellwetherPreview' } else { 'assembleDebug' }
 Push-Location (Join-Path $repoRoot "android")
 try {
-    .\gradlew.bat assembleDebug assembleRelease lintRelease -PhordePrivateRevivalDir= -PhordeFlaskCandidateDir= @androidAssetArguments --console=plain
+    .\gradlew.bat $previewTask assembleRelease lintRelease -PhordePrivateRevivalDir= -PhordeFlaskCandidateDir= @androidAssetArguments --console=plain
     if ($LASTEXITCODE -ne 0) { throw "Android build or lint failed." }
 } finally {
     Pop-Location
@@ -278,7 +280,7 @@ try {
 
 $resolveApk = Join-Path $PSScriptRoot 'resolve-android-apk.ps1'
 $androidRoot = Join-Path $repoRoot 'android'
-$debugApk = & $resolveApk -AndroidRoot $androidRoot -Variant debug
+$debugApk = & $resolveApk -AndroidRoot $androidRoot -Variant $previewVariant
 $debugCandidate = Join-Path $outputFull "$baseName-Android-preview-debug-signed.apk"
 Copy-Item -LiteralPath $debugApk -Destination $debugCandidate -Force
 $null = Assert-HordeMusicPackage -RepositoryRoot $repoRoot -ArchivePath $debugCandidate
@@ -308,7 +310,10 @@ if ($LASTEXITCODE -ne 0) { throw "Assembled Android compass payload verification
 Assert-HordeThirdPartyNoticesPackage -RepositoryRoot $repoRoot -ArchivePath $androidCandidate -Platform Android
 Assert-Horde162Package -RepositoryRoot $repoRoot -ArchivePath $androidCandidate -Platform Android
 if ($includeFoundation) { Assert-Horde17ReleasePackage -ArchivePath $androidCandidate -Platform Android }
-if ($bellwetherRelease) { Assert-Horde18ReleasePackage -ArchivePath $androidCandidate -Platform Android -IncludeVoices:([bool]$bellwetherInputs.Voices) }
+if ($bellwetherRelease) {
+    Assert-Horde18ReleasePackage -ArchivePath $androidCandidate -Platform Android -IncludeVoices:([bool]$bellwetherInputs.Voices)
+    Assert-Horde18AndroidPreviewParity -ReleaseApk $androidCandidate -PreviewApk $debugCandidate
+}
 
 $androidSdkRoot = if (-not [string]::IsNullOrWhiteSpace($env:ANDROID_HOME)) {
     $env:ANDROID_HOME

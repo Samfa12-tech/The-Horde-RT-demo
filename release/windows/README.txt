@@ -35,6 +35,10 @@ CONTROLS
 SETTINGS
 - Render resolution: 25-100% slider; desktop default 100%
 - Lower percentages reduce RT ray count and upscale to the full window
+- Open Settings > Renderer for next launch, choose a mode and restart the game.
+  Native hardware RT is the default. For upscaling, choose Portable temporal
+  reconstruction and set a render resolution below 100% in Graphics.
+  Path tracing is also available on compatible hardware.
 - Independent Music and SFX volume, look sensitivity, display mode, and render scale persist beside the demo
 - Per-Monitor V2 DPI scaling keeps menus and overlays crisp across display scales
 

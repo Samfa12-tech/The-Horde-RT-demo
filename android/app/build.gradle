@@ -1110,6 +1110,17 @@ android {
                 signingConfig signingConfigs.release
             }
         }
+        if (bellwetherReleaseEnabled) {
+            bellwetherPreview {
+                initWith release
+                applicationIdSuffix '.debug'
+                versionNameSuffix '-debug'
+                debuggable false
+                jniDebuggable false
+                signingConfig signingConfigs.debug
+                resValue 'string', 'app_name', 'Horde RT Bellwether 1.8 Preview'
+            }
+        }
         if (bellwetherCandidateEnabled) {
             bellwetherCandidate {
                 applicationIdSuffix '.bellwether.candidate'
@@ -1168,8 +1179,11 @@ android {
         if (privateRevivalDirectory) debug.assets.srcDir(file(privateRevivalDirectory))
         if (flaskCandidateDirectory) debug.assets.srcDir(file(flaskCandidateDirectory))
         if (bellwetherReleaseEnabled) {
-            release.assets.srcDir(bellwetherResidentDirectory)
-            if (bellwetherVoiceDirectory) release.assets.srcDir(bellwetherVoiceDirectory)
+            [release, getByName('bellwetherPreview')].each { packageSource ->
+                packageSource.assets.srcDir(bellwetherResidentDirectory)
+                if (bellwetherVoiceDirectory) packageSource.assets.srcDir(bellwetherVoiceDirectory)
+                if (hordeShipping17AssetDirectory) packageSource.assets.srcDir(file(hordeShipping17AssetDirectory))
+            }
         } else {
             if (bellwetherResidentDirectory) debug.assets.srcDir(bellwetherResidentDirectory)
             if (bellwetherVoiceDirectory) debug.assets.srcDir(bellwetherVoiceDirectory)
@@ -1179,7 +1193,7 @@ android {
                 file(flaskCandidateDirectory), file(privateRevivalDirectory)]
             if (bellwetherVoiceDirectory) bellwetherCandidate.assets.srcDir(bellwetherVoiceDirectory)
         }
-        if (hordeShipping17AssetDirectory) release.assets.srcDir(file(hordeShipping17AssetDirectory))
+        if (hordeShipping17AssetDirectory && !bellwetherReleaseEnabled) release.assets.srcDir(file(hordeShipping17AssetDirectory))
     }
 }
 

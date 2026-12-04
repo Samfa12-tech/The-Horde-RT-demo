@@ -105,3 +105,32 @@ function Assert-Horde18ReleasePackage {
         if ($expected.Count -ne 0) { throw "Missing pinned Bellwether assets from $Platform package: $($expected.Keys -join ', ')" }
     } finally { $archive.Dispose() }
 }
+
+function Get-Horde18AndroidGamePayload {
+    param([Parameter(Mandatory)][string]$Apk)
+
+    $payload = [System.Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+    $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Apk).Path)
+    try {
+        foreach ($entry in $archive.Entries) {
+            if (!$entry.Name -or $entry.FullName -cnotmatch '^(assets/|lib/[^/]+/[^/]+\.so$)') { continue }
+            $stream = $entry.Open()
+            try { $payload.Add($entry.FullName, [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream))) }
+            finally { $stream.Dispose() }
+        }
+    } finally { $archive.Dispose() }
+    return ,$payload
+}
+
+function Assert-Horde18AndroidPreviewParity {
+    param([Parameter(Mandatory)][string]$ReleaseApk, [Parameter(Mandatory)][string]$PreviewApk)
+
+    $release = Get-Horde18AndroidGamePayload $ReleaseApk
+    $preview = Get-Horde18AndroidGamePayload $PreviewApk
+    foreach ($name in $release.Keys) {
+        if (!$preview.ContainsKey($name) -or $preview[$name] -ne $release[$name]) {
+            throw "Bellwether preview is missing a matching release game file: $name"
+        }
+    }
+    if ($preview.Count -ne $release.Count) { throw 'Bellwether preview contains additional game files.' }
+}

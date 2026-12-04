@@ -274,6 +274,12 @@ standard RT renderer. Use `--temporal` for portable temporal reconstruction
 or `--path-tracing` for the optional path-traced renderer. Vendor reconstruction
 runtimes belong to the separate private builds.
 
+The 1.8 Android preview uses `assembleBellwetherPreview` with those same
+release inputs. It installs under the preview's existing `.debug` application
+ID with the development signature. The packager compares every game asset
+and native library against the ordinary Release APK. The regular
+`assembleDebug` task remains available for development.
+
 For the packaged Windows campaign continuity check, create an empty
 `reports/horde-campaign-fixtures-<label>` directory in the build's source
 checkout. Pass its absolute path to `horde_rt_campaign_play_session_tests.exe
