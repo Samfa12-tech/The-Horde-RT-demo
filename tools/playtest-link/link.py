@@ -12,6 +12,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import sys
@@ -288,11 +289,15 @@ def set_session(session):
     write_state(ROOT / "session.json", session)
 
 
-def update_status(session, message):
+def chat_event(session, kind, message, **fields):
     write_state(ROOT / f"chat-{time.time_ns()}-{uuid.uuid4().hex[:8]}.json",
-                {"session": session["first"], "kind": "status", "text": message})
+                {"session": session["first"], "kind": kind, "text": message, **fields})
     for old in sorted(ROOT.glob("chat-*.json"))[:-64]:
         old.unlink(missing_ok=True)
+
+
+def update_status(session, message):
+    chat_event(session, "status", message)
 
 
 def marked_view(target):
@@ -382,15 +387,39 @@ def speak(text, aloud=True):
     session = session_state()
     if not session.get("active"):
         raise RuntimeError("Open the desktop lantern to start a voice session.")
+    if not aloud:
+        chat_event(session, "reply", text)
+        return "Reply shown."
     command = ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-File",
                str(HERE / "speech.ps1"), "-SessionRoot", str(ROOT), "-SessionToken", session["first"]]
-    if not aloud:
-        command.append("-TextOnly")
     result = subprocess.run(command, input=text.encode("utf-8"), capture_output=True,
                             timeout=22, creationflags=subprocess.CREATE_NO_WINDOW)
     if result.returncode:
         raise RuntimeError(result.stderr.decode("utf-8", errors="replace")[-800:])
     return result.stdout.decode("utf-8-sig").strip()
+
+
+def reply_and_listen(after, seconds, reply=""):
+    if reply:
+        if not reply.strip() or len(reply)>400 or not re.fullmatch(r"note-\d+-[a-fA-F0-9]+", after):
+            raise ValueError("Pass the previous note ID and a reply of 1 to 400 characters.")
+        session = session_state()
+        if not session.get("active") or after < session["first"]:
+            raise RuntimeError("That playtest has ended.")
+        # The session has a single responder. A retried wait may carry the
+        # same reply after a timeout, so acknowledge a given note only once.
+        existing = False
+        for path in ROOT.glob("chat-*.json"):
+            try:
+                event = json.loads(path.read_bytes())
+            except FileNotFoundError:
+                continue
+            if event.get("replyTo") == after and event.get("session") == session["first"]:
+                existing = True
+                break
+        if not existing:
+            chat_event(session, "reply", reply.strip(), replyTo=after)
+    return next_note(after, seconds)
 
 
 def listen(target, *, play=False, exe=None):
@@ -495,9 +524,9 @@ def serve():
         return [json.dumps(report), Image(data=image, format="jpeg")]
 
     @server.tool()
-    def next_playtest_comment(after: str = "", timeout_seconds: int = 30):
-        """Read the next spoken note with the view captured on its hotkey. Pass the last note ID to advance."""
-        name, packet = next_note(after, timeout_seconds)
+    def next_playtest_comment(after: str = "", timeout_seconds: int = 30, reply: str = ""):
+        """Read the next marked note. With after and reply, show the short text reply immediately before waiting."""
+        name, packet = reply_and_listen(after, timeout_seconds, reply)
         if packet is None:
             if session_state().get("active") is False:
                 return "The player ended the voice session."
@@ -533,6 +562,7 @@ def main():
             p.add_argument("image", type=Path)
     p = sub.add_parser("next")
     p.add_argument("--after", default="")
+    p.add_argument("--reply", default="", help="Reply to --after in the side panel before waiting for the next note")
     p.add_argument("--timeout", type=int, default=30)
     p.add_argument("--image", type=Path, required=True)
     p = sub.add_parser("speak")
@@ -553,7 +583,7 @@ def main():
         args.image.write_bytes(image)
         print(json.dumps(report))
     elif args.action == "next":
-        name, packet = next_note(args.after, args.timeout)
+        name, packet = reply_and_listen(args.after, args.timeout, args.reply)
         if packet:
             image = packet.pop("jpeg", None)
             if image:

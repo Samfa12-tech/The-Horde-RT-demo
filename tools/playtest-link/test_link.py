@@ -14,6 +14,22 @@ import link
 
 
 class PlaytestComments(unittest.TestCase):
+    def test_reply_is_visible_before_next_wait_and_retry_does_not_repeat_it(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(link, "ROOT", Path(root)):
+            session={"active":True, "first":"note-100-"}
+            with patch.object(link,"session_state",return_value=session), \
+                    patch.object(link.subprocess,"run") as speech:
+                def wait(after, seconds):
+                    messages=[json.loads(p.read_bytes()) for p in Path(root).glob("chat-*.json")]
+                    self.assertEqual([(m["replyTo"],m["text"]) for m in messages],[(after,"Saw the bucket.")])
+                    return None,None
+                with patch.object(link,"next_note",side_effect=wait):
+                    for _ in range(2):
+                        link.reply_and_listen("note-101-abcd",4,"Saw the bucket.")
+                    with self.assertRaises(RuntimeError):
+                        link.reply_and_listen("note-099-abcd",4,"Old session")
+                speech.assert_not_called()
+
     def test_typed_note_arrives_once_even_when_its_picture_is_unavailable(self):
         with tempfile.TemporaryDirectory() as root, patch.object(link, "ROOT", Path(root)):
             session = {"first": "note-100-", "target": "windows", "active": False}
