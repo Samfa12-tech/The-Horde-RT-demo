@@ -2,9 +2,19 @@
 
 #include "gameplay/ShowcaseRoute.h"
 #include "gameplay/items/HeldItemState.h"
+#include <cstdint>
 
 namespace horde::vulkan::raytracing
 {
+
+// Nearby carried props retain primary, direct-shadow and glossy visibility.
+// Their silhouettes are too fine for the single world/roof irradiance sample.
+inline constexpr std::uint8_t kCarriedPropMask = 0x06u;
+inline constexpr std::uint8_t kPlayerScabbardMask = kCarriedPropMask | 0x10u;
+static_assert(((kCarriedPropMask | kPlayerScabbardMask) & 0x21u) == 0u);
+static_assert((kCarriedPropMask & 0x23u) != 0u &&
+              (kCarriedPropMask & 0x35u) != 0u &&
+              (kCarriedPropMask & 0x37u) != 0u);
 
 inline constexpr horde::gameplay::items::HeldItemTransform
     kProductionRewardChestStageWorldFromBase{{

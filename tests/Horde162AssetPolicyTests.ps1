@@ -320,7 +320,7 @@ try {
     Expect-Failure {Assert-EquipmentAndroidStaging $gradle ($activity.Replace($startupCall,$startupCall+' stageRuntimeAssetCache();'))} 'once before native report-root publication'
     $duplicate='stageAsset("models/props/runtime/player-rag-torch/asset.manifest.json", "models/props/runtime/player-rag-torch/asset.manifest.json");'
     Expect-Failure {Assert-EquipmentAndroidStaging $gradle ($activity.Replace($startupCall,$startupCall+$duplicate))} 'exact native path'
-    Expect-Failure {Assert-EquipmentAndroidStaging ($gradle+"`ninclude 'models/characters/runtime/kit-warden-v1/unadmitted.glb'`n") $activity} 'closed 51-file package roster'
+    Expect-Failure {Assert-EquipmentAndroidStaging ($gradle+"`ninclude 'models/characters/runtime/kit-warden-v1/unadmitted.glb'`n") $activity} 'closed 53-file package roster'
     foreach ($scriptPath in @('tools/package-alpha.ps1','tools/run-foundation-validation.ps1')) {
         $text=Get-Content (Join-Path $repo $scriptPath) -Raw
         Assert-CollapsePackageInventory $text; ++$script:checks
@@ -372,9 +372,9 @@ try {
     $windows=@(Get-Horde162RuntimeFiles $repo Windows);$android=@(Get-Horde162RuntimeFiles $repo Android)
     $baseWindows=@(Get-Horde162AssetSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Windows'})
     $baseAndroid=@(Get-Horde162AssetSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Android'})
-    Require ($baseWindows.Count + @(Get-Horde162ManifestSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Windows'}).Count -eq 89 -and
-             $baseAndroid.Count + @(Get-Horde162ManifestSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Android'}).Count -eq 90) 'Both base runtime rosters include the Bellwether world assets.'
-    Require ($windows.Count -eq 149 -and $android.Count -eq 150) 'Both platforms have the expected full runtime asset roster.'
+    Require ($baseWindows.Count + @(Get-Horde162ManifestSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Windows'}).Count -eq 91 -and
+             $baseAndroid.Count + @(Get-Horde162ManifestSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Android'}).Count -eq 92) 'Both base runtime rosters include the Bellwether world assets and separated prop contact.'
+    Require ($windows.Count -eq 151 -and $android.Count -eq 152) 'Both platforms have the expected full runtime asset roster.'
     $woodland=@('asset.manifest.json','runtime-roster.json','pine-middle.glb','alder-middle.glb','pine-far.glb','alder-far.glb','boundary-panel.glb','woodland-low-fern.glb')
     foreach($name in $woodland) {
         $path='models/world/runtime/forest-surroundings-v1/'+$name
@@ -443,11 +443,11 @@ try {
     }
     $bellwetherManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/asset.manifest.json'
     $bellwetherManifest=Get-Content -LiteralPath $bellwetherManifestPath -Raw | ConvertFrom-Json
-    Require ($bellwetherManifest.budgets.maxVertices -eq 143550 -and
-             $bellwetherManifest.budgets.maxIndices -eq 191244 -and
+    Require ($bellwetherManifest.budgets.maxVertices -eq 148151 -and
+             $bellwetherManifest.budgets.maxIndices -eq 196380 -and
              $bellwetherManifest.budgets.maxPrimitives -eq 8 -and
              $bellwetherManifest.budgets.maxMaterials -eq 7 -and
-             $bellwetherManifest.lods[0].maxTriangles -eq 63748) 'The combined town keeps the seven-material/eight-primitive inventory and exact geometry budget.'
+             $bellwetherManifest.lods[0].maxTriangles -eq 65460) 'The combined town keeps the seven-material/eight-primitive inventory and exact geometry budget.'
     $propProxyManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json'
     $propProxyManifest=Get-Content -LiteralPath $propProxyManifestPath -Raw | ConvertFrom-Json
     Require ($propProxyManifest.asset -eq 'bellwether-town-prop-contact-proxies' -and

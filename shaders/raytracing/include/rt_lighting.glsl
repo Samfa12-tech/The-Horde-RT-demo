@@ -972,11 +972,14 @@ float transparentVisibility(vec3 origin, vec3 direction, float maxDistance)
 }
 
 const int kShadowSampleCapacity = 4;
+// A single low-frequency irradiance sample represents a broad solid angle.
+// Test world and roof geometry without resolving nearby player silhouettes.
+const uint kDiffuseIrradianceMask = 0x21u;
 
 mat4 transparentTransmittanceBatch(vec3 origins[kShadowSampleCapacity],
                                    vec3 directions[kShadowSampleCapacity],
                                    float distances[kShadowSampleCapacity],
-                                   bvec4 enabled)
+                                   bvec4 enabled, uint fourthMask)
 {
     // glslang inlines every rayQuery helper into raygen. Keeping the four
     // direct-light samples in one bounded loop preserves the exact queries
@@ -985,9 +988,10 @@ mat4 transparentTransmittanceBatch(vec3 origins[kShadowSampleCapacity],
     for (int shadowSample = 0; shadowSample < kShadowSampleCapacity; ++shadowSample)
     {
         if (!enabled[shadowSample]) continue;
+        uint mask = mix(0x35u, fourthMask, shadowSample == 3);
         result[shadowSample] = vec4(sceneShadowTransmittanceMask(
             origins[shadowSample], directions[shadowSample],
-            distances[shadowSample], 0x35u), 1.0);
+            distances[shadowSample], mask), 1.0);
     }
     return result;
 }
@@ -1307,7 +1311,8 @@ vec3 shadeOpaqueDirect(HitInfo h, vec3 rayDirection, bool primaryReceiver,
         visibilityOrigins, visibilityDirections, visibilityDistances,
         bvec4(localContributes,
               dualVisibility && localContributes,
-              skyContributes, probeSky || (dualSkyVisibility && skyContributes)));
+              skyContributes, probeSky || (dualSkyVisibility && skyContributes)),
+        mix(0x35u, kDiffuseIrradianceMask, probeSky));
     localTransmittance = dualVisibility
         ? 0.5 * (transmittanceSamples[0].xyz + transmittanceSamples[1].xyz)
         : transmittanceSamples[0].xyz;

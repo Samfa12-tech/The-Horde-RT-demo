@@ -359,7 +359,7 @@ vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
         // Coplanar receivers share their basis as the camera and player move.
         vec3 bounceDirection = wantsPlayerReflection ? reflect(rayDirection, h.normal) :
             normalize(h.geometricNormal - vec3(0.0,0.55,0.0));
-        uint bounceMask = wantsPlayerReflection ? 0x37u : 0x23u;
+        uint bounceMask = mix(kDiffuseIrradianceMask, 0x37u, wantsPlayerReflection);
         HitInfo bounceHit = traceScene(offsetRayOrigin(h, bounceDirection), bounceDirection,
                                        wantsPlayerReflection ? 12.0 : 4.0, bounceMask, 0.002, false, false);
         if (wantsPlayerReflection)

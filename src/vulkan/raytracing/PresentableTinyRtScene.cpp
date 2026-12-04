@@ -9001,17 +9001,17 @@ bool PresentableTinyRtScene::ApplyHealingFlaskInstances(
     }
     if(!horde::gameplay::items::ValidateHeldItemSocketTransform(carriedWorldFromItem,diagnostic) ||
        !horde::gameplay::items::ValidateHeldItemSocketTransform(frame.healingFlaskUpgradeWorldFromItem,diagnostic))return false;
-    const auto make=[&](const auto& transform,bool visible) {
+    const auto make=[&](const auto& transform, bool visible, std::uint8_t mask) {
         auto instance=instances[0];instance.instanceCustomIndex=kHealingFlaskMetadataIndex;
-        instance.accelerationStructureReference=healingFlaskBlas_.address;instance.mask=visible?0x01u:0u;
+        instance.accelerationStructureReference=healingFlaskBlas_.address;instance.mask=visible?mask:0u;
         for(unsigned row=0;row<3;++row)for(unsigned column=0;column<4;++column)
             instance.transform.matrix[row][column]=transform[column*4+row];
         return instance;
     };
     // Validate both before publishing either; no hidden-item borrowing and no
     // duplicate BLAS/material owner. Pickup and hand retain independent poses.
-    const auto carried=make(carriedWorldFromItem,frame.healingFlaskVisible);
-    const auto pickup=make(frame.healingFlaskUpgradeWorldFromItem,frame.healingFlaskUpgradeVisible);
+    const auto carried=make(carriedWorldFromItem,frame.healingFlaskVisible,kCarriedPropMask);
+    const auto pickup=make(frame.healingFlaskUpgradeWorldFromItem,frame.healingFlaskUpgradeVisible,0x01u);
     instances[kHealingFlaskInstanceIndex]=carried;instances[kHealingFlaskUpgradeInstanceIndex]=pickup;
     diagnostic.clear();return true;
 }
@@ -9823,7 +9823,7 @@ bool PresentableTinyRtScene::UpdateDynamicInstances(VkCommandBuffer commandBuffe
     instances[kPlayerSwordScabbardInstanceIndex].instanceCustomIndex =
         kPlayerSwordScabbardMetadataIndex;
     instances[kPlayerSwordScabbardInstanceIndex].mask =
-        !usesSkinnedPlayer || productionVisibility.swordMask == 0u ? 0u : 0x36u;
+        !usesSkinnedPlayer || productionVisibility.swordMask == 0u ? 0u : kPlayerScabbardMask;
     instances[kPlayerSwordScabbardInstanceIndex].accelerationStructureReference =
         playerSwordScabbardBlas_.address;
     instances[kPlayerSwordScabbardInstanceIndex].transform =
@@ -10079,7 +10079,7 @@ bool PresentableTinyRtScene::UpdateDynamicInstances(VkCommandBuffer commandBuffe
         instances[6].transform = heldTransformToInstanceTransform(worldFromChestLid);
         instances[7] = instances[0];
         instances[7].instanceCustomIndex = 7u;
-        instances[7].mask = productionLanternVisible ? 0x01u : 0u;
+        instances[7].mask = productionLanternVisible ? (lanternClaimed ? kCarriedPropMask : 0x01u) : 0u;
         instances[7].accelerationStructureReference = rewardLanternRingBlas_.address;
         instances[7].transform = heldTransformToInstanceTransform(worldFromRing);
         instances[8] = instances[7];

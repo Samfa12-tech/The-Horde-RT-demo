@@ -62,7 +62,7 @@
       },
       {
         "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-        "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+        "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
       },
       {
         "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -86,7 +86,7 @@
       },
       {
         "path": "shaders/raytracing/include/rt_lighting.glsl",
-        "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+        "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
       },
       {
         "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -131,7 +131,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_diagnostic_high_generic_dielectric.inc",
-      "dependencySha256": "7f63f8adbc1cef1221aed13c9fccc4852646877a2b168110b8cc4aec0cf3f54c",
+      "dependencySha256": "1937141ff371d53b7072fbf4cbf74e39354032c58226d1f961ec8c16ea9dd996",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -147,7 +147,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+          "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
         },
         {
           "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -171,7 +171,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+          "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
         },
         {
           "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -202,11 +202,11 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "04926993430734c8795aec704ddd406752d5ed38aa7aace314a40851d6ebadb6",
-      "spirvSha256": "274f96da3638dc70cf63a3f944a1a66160dc7c090ceb7f19b2fd25bc4204cafc",
-      "bytes": 261680,
-      "words": 65420,
-      "instructions": 14949,
+      "includeSha256": "d1507838e4411df4392a97aca4b958d72761bf7570e848802fb6f88e6ff5a8bb",
+      "spirvSha256": "9f3f3b7e79e24f6ba96244ad3c8136b19ebb8ef91724110d503e70972139ec78",
+      "bytes": 261868,
+      "words": 65467,
+      "instructions": 14959,
       "branchOperations": 990,
       "loops": 21,
       "selectionMerges": 429,
@@ -270,7 +270,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_diagnostic_high_opaque_fast.inc",
-      "dependencySha256": "422a5de09ae30cc67d20f8182371e191cb414d93e9b2865023f867e3deb12b1b",
+      "dependencySha256": "e5493cb4eb2ca68d294f8128cba3af462306e3c08148789108dc02f16d393dae",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -286,7 +286,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+          "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
         },
         {
           "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -310,7 +310,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+          "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
         },
         {
           "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -341,11 +341,11 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "e34d467e715e4e646788b3f8a01a5f54d7f3cb86ff16898d6cd1905c1d765146",
-      "spirvSha256": "4d052c31fa62d6d42ac3624eb48f12d6d7357e0445ba55f6149fb7bad5d9581f",
-      "bytes": 544328,
-      "words": 136082,
-      "instructions": 29709,
+      "includeSha256": "c67cc61826b8e0f653bebc970a6541587b5f257328c3b715e6b3034a125207db",
+      "spirvSha256": "fec7955f32ce55a94e7e98d5839d53d9c52ceca8d132b545c4d7329abac28ac4",
+      "bytes": 544616,
+      "words": 136154,
+      "instructions": 29722,
       "branchOperations": 3882,
       "loops": 74,
       "selectionMerges": 1554,
@@ -399,7 +399,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_diagnostic_mobile_generic_dielectric.inc",
-      "dependencySha256": "5f41aea0b80b69866ec1bf933637e112e4736e0e833fe003d530657e360a84d2",
+      "dependencySha256": "06d6438baf56f3387ce1b05cadc316f43ac70a34b715e20f35b7f6cb9eb5c372",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -415,7 +415,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+          "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
         },
         {
           "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -439,7 +439,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+          "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
         },
         {
           "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -470,11 +470,11 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "9171b29934992fdc04fef56094785fd75a66e3d9ce1214199833ba1f2646f610",
-      "spirvSha256": "3b3cb0edd3b6daecde3aca19e3619721d6c08415ea2af681aeee29a05e6656d9",
-      "bytes": 260588,
-      "words": 65147,
-      "instructions": 14881,
+      "includeSha256": "5eca4c95bb57c18a69bb6760cdd53b1af871e1f62c4283be7cefe06af7ea880a",
+      "spirvSha256": "c7cc935c274df9dbc884fb6c46cc69e6a42ec994118ae3df01a5724c3de5d392",
+      "bytes": 260776,
+      "words": 65194,
+      "instructions": 14891,
       "branchOperations": 983,
       "loops": 20,
       "selectionMerges": 427,
@@ -538,7 +538,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_diagnostic_mobile_opaque_fast.inc",
-      "dependencySha256": "2730eb3e2ef635bf91340098475ba8718172064e5ed79fee3162ff83c8d069f1",
+      "dependencySha256": "8fbbc57760d64278da7fa258806407ac49f81b1742226b46b8cad5778f5d90cd",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -554,7 +554,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+          "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
         },
         {
           "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -578,7 +578,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+          "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
         },
         {
           "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -609,11 +609,11 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "98e6192b16c2c68162fed772adafc68a9fdfa648b1d00f57ffd5f97edaa2baf5",
-      "spirvSha256": "dccbd9de8e30c60cb1b5fda10bea5d9606eb3b0e6bb2191230f5c863dfada560",
-      "bytes": 542828,
-      "words": 135707,
-      "instructions": 29617,
+      "includeSha256": "25747dfff3320f74f275d4c277f6ea5643955e3c1f4997cca38d4de1acc1959c",
+      "spirvSha256": "233c0644a9601a7679fbed96651adfd09233d369f6f51f0d79198f2b13eeca7b",
+      "bytes": 543116,
+      "words": 135779,
+      "instructions": 29630,
       "branchOperations": 3866,
       "loops": 72,
       "selectionMerges": 1550,
@@ -667,7 +667,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_shipping_high_generic_dielectric.inc",
-      "dependencySha256": "6d0b2028b98741867f7cbfa4650f79c1878306bae2c4175dde2a2f9413b5112b",
+      "dependencySha256": "c2755b44c978cdfc15cce277cfa57aa048a7c3192559ea0a377568c87cac2439",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -683,7 +683,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+          "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
         },
         {
           "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -707,7 +707,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+          "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
         },
         {
           "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -738,11 +738,11 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "972deaa6a7431ccf29ebb81ad7fec565c1f8962598116da5a4a00e091ae64174",
-      "spirvSha256": "b79363f4fe118d5f8ba923b508234bac9caf56d20341b8543d7c4ae16563cbc2",
-      "bytes": 252560,
-      "words": 63140,
-      "instructions": 14488,
+      "includeSha256": "eeac55f7bcbb745a2593f03c404c72341ed773fad5c58eb21631f72d93d9637f",
+      "spirvSha256": "0ab04d3ee7e6237df706f589c840d1cc039dfd10081a5748414b71780a14ebd6",
+      "bytes": 252748,
+      "words": 63187,
+      "instructions": 14498,
       "branchOperations": 918,
       "loops": 21,
       "selectionMerges": 398,
@@ -806,7 +806,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_shipping_high_opaque_fast.inc",
-      "dependencySha256": "a05146554bdaa7fb89dce5c2300116d7105be5a24b543326e5ff4ea5a2974be4",
+      "dependencySha256": "956b43e338d86909f92d1cb36065377a81e3c8ad2ff5e08d7aecac1a65c773ad",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -822,7 +822,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+          "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
         },
         {
           "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -846,7 +846,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+          "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
         },
         {
           "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -877,11 +877,11 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "2588164a452b7cb2dee16387086b5f4ca577dc75fe547e36ad75a9c1d2f24e6e",
-      "spirvSha256": "6790c84fa5cde514f4f88159f489ddda6950936fd3b810ee6cec575ae0cdd05d",
-      "bytes": 540092,
-      "words": 135023,
-      "instructions": 29530,
+      "includeSha256": "fd9caa17ee2d7cde18cdfa54c7a7247d6c2ad9b8e073cc10a996580727a06a1c",
+      "spirvSha256": "1ffe0b78e54c3318cc7333518408e3b4e8265aaef8ab3a2a8a9eddfa3ce54166",
+      "bytes": 540380,
+      "words": 135095,
+      "instructions": 29543,
       "branchOperations": 3860,
       "loops": 74,
       "selectionMerges": 1545,
@@ -935,7 +935,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_shipping_mobile_generic_dielectric.inc",
-      "dependencySha256": "ddf5b9eccb23b3b27a52063364932aaa569a92272cc2206fab3d235b75e68ff4",
+      "dependencySha256": "e4017292c229137a8e4f9ebe9a6879002e822197caced9cfa096226e44941aca",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -951,7 +951,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+          "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
         },
         {
           "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -975,7 +975,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+          "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
         },
         {
           "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -1006,11 +1006,11 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "14bc3228e675ccb77c876d44bafb37cb8c0feee181d2e95149d5361a647854a9",
-      "spirvSha256": "5d8316b259062a46ccdd35724ff058eca16832f8a57c83f6542a42aa74edc22d",
-      "bytes": 251468,
-      "words": 62867,
-      "instructions": 14420,
+      "includeSha256": "e6463d5c39c6ae80f1d7a9aed9adbe52b9734a04b74d007e9942c553cf98e998",
+      "spirvSha256": "c1b3c15d9bc70b6c9cc1f9a499e3ff942afedc9a969ddb3498023c966d2049a2",
+      "bytes": 251656,
+      "words": 62914,
+      "instructions": 14430,
       "branchOperations": 911,
       "loops": 20,
       "selectionMerges": 396,
@@ -1074,7 +1074,7 @@
       "stage": "comp",
       "executionModel": "GLCompute",
       "artifactPath": "src/vulkan/raytracing/variants/rayquery_compute_shipping_mobile_opaque_fast.inc",
-      "dependencySha256": "87cc36698b19aaa2af1ef3aa833c940d898dc3d978c1d0b9999ddeb7fbff2e1d",
+      "dependencySha256": "8c482dc2ff6cae399eaa1d75c91d45dcb5ec24e2c1a22df795daaa13c863b848",
       "dependencies": [
         {
           "path": "shaders/raytracing/minimal.comp",
@@ -1090,7 +1090,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_dielectric_common.glsl",
-          "sha256": "64c024bb894bb33a37f11893eeff59f8e8274da11043c3b34387459735fc0df9"
+          "sha256": "a5b22747d906a68bdf80976c5b4f3ac89f04ef5d9b57db1aefa2928e27c51f04"
         },
         {
           "path": "shaders/raytracing/include/rt_regional_water_bounds.generated.glsl",
@@ -1114,7 +1114,7 @@
         },
         {
           "path": "shaders/raytracing/include/rt_lighting.glsl",
-          "sha256": "64e297d526935f8951a05e16217c4db76152f2912c3e5015c50affdb1d9b68b5"
+          "sha256": "c1b467354971abc78229fd1826abf60f48e6f5582075c0c3a924bdafb669e46b"
         },
         {
           "path": "shaders/raytracing/include/rt_diagnostics.glsl",
@@ -1145,11 +1145,11 @@
           "sha256": "557bec68dc116b71b79130169b9491c08e285dbeba180212dc23edd535c7f16c"
         }
       ],
-      "includeSha256": "ffd39d8e2d3134b24974334b977bfd81b96da4e0e7fea64e47ca6575c4ffae33",
-      "spirvSha256": "255082d55c70142330e66515087b29090b804a1de70c54c0046a2bf3b89c7445",
-      "bytes": 538592,
-      "words": 134648,
-      "instructions": 29438,
+      "includeSha256": "a41544223e0dff1f5570ff876e717bc11861717b91b67b548ffaab54164e902e",
+      "spirvSha256": "349642819f8be3ef7da2c9545dbb5264ca6beab500b635d69d365cad8d414842",
+      "bytes": 538880,
+      "words": 134720,
+      "instructions": 29451,
       "branchOperations": 3844,
       "loops": 72,
       "selectionMerges": 1541,

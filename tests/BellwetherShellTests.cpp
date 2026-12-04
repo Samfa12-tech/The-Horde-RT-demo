@@ -343,7 +343,7 @@ int main(int argc,char** argv) {
               "village roofs share one tile family and market canopies use opaque untextured linen");
         check(support->NonWalkableTriangleCount()==
                   kBellwetherSolidTriangles-kBellwetherHearthDressingVisualOnlyTriangles-
-                      kStoreRoomStockTriangles+kBellwetherGlazingTriangles &&
+                      kStoreRoomStockTriangles-kGardenInteriorDetailTriangles+kBellwetherGlazingTriangles &&
               support->TriangleCount()==originalTerrain->TriangleCount()+kBellwetherGroundTriangles,
             "render contact preserves the authored distinction between solids and walkable surfaces");
         {
@@ -515,6 +515,17 @@ int main(int argc,char** argv) {
             const auto shopFloor=support->Query(58.65f,154.20f);
             check(shopFloor.found && shopFloor.walkable && std::abs(shopFloor.worldY+11.65f)<.01f,
                   "market store has a standing-height floor at the surveyed elevation");
+            constexpr std::array<BellwetherStation,6> gardenHome{{
+                {47.f,120.05f},{44.6f,118.2f},{43.f,118.2f},{40.2f,118.2f},{37.f,118.2f},{34.f,118.2f}}};
+            for(unsigned visit=0;visit<2;++visit) {
+                for(std::size_t i=1;i<gardenHome.size();++i)
+                    check(follow(gardenHome[i-1],gardenHome[i]),"the walking capsule enters the furnished garden home");
+                for(std::size_t i=gardenHome.size()-1;i>0;--i)
+                    check(follow(gardenHome[i],gardenHome[i-1]),"the walking capsule leaves through the same mapped doorway");
+            }
+            const auto homeFloor=support->Query(37.f,118.2f);
+            check(homeFloor.found && homeFloor.walkable && std::abs(homeFloor.worldY-kGardenInteriorThreshold[1])<.01f,
+                  "garden home admits the surveyed standing floor inside the doorway");
             for (std::size_t i=1;i<kHouseBStations.size();++i) {
                 const auto& a=kHouseBStations[i-1];
                 const auto& b=kHouseBStations[i];

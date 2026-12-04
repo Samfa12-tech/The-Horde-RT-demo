@@ -105,7 +105,9 @@ inline constexpr std::array<traversal::BellwetherStation,3> kMarketRearApproach{
     {78.63f,132.44f},{78.71f,137.48f},{77.9f,138.85f}}};
 inline constexpr std::array<traversal::BellwetherStation,5> kStoreMarketApproach{{
     {78.63f,132.44f},{77.79f,141.50f},{68.82f,146.22f},{65.85f,151.96f},{63.55f,154.18f}}};
-inline constexpr std::array<DevelopmentCheckpoint, 163u> kDevelopmentCheckpoints{{
+inline constexpr std::array<traversal::BellwetherStation,4> kGardenHomeApproach{{
+    {50.f,119.f},{47.f,120.05f},{44.6f,118.2f},{43.f,118.2f}}};
+inline constexpr std::array<DevelopmentCheckpoint, 164u> kDevelopmentCheckpoints{{
     {.id=234,.name="attack-ring-yellow-windup",.baseShowcaseCheckpointId=12,
      .cameraX=-3.4f,.cameraZ=-15.2f,.yaw=-1.57079632679f,.pitch=-.05f,.combatFeedbackCapture=1u},
     {.id=235,.name="attack-ring-yellow-contact",.baseShowcaseCheckpointId=12,
@@ -255,6 +257,10 @@ inline constexpr std::array<DevelopmentCheckpoint, 163u> kDevelopmentCheckpoints
      .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
      .walksBeyondExteriorStation=true,.bellwetherStations=traversal::kBellwetherWestJunction+1,
      .streetApproach=kStoreMarketApproach},
+    {.id=406,.name="bellwether-garden-house-interior",.baseShowcaseCheckpointId=11,
+     .cameraX=38.3f,.cameraZ=118.2f,.yaw=-1.04f,.pitch=-.12f,
+     .stagesRescueExterior=true,.exteriorRouteStation=7,.keeperDeathFixedTicks=240,
+     .walksBeyondExteriorStation=true,.bellwetherStations=6,.streetApproach=kGardenHomeApproach},
     {.id=358,.name="bellwether-market-tavern-return",.baseShowcaseCheckpointId=11,
      .cameraX=73.5f,.cameraZ=131.5f,.yaw=.535f,.pitch=-.03f,
      .stagesRescueExterior=true,.exteriorRouteStation=7u,.keeperDeathFixedTicks=240u,

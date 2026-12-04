@@ -37,6 +37,7 @@
 #include "../../assets/models/world/source/bellwether-market-stalls-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-town-prop-details-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-store-room-v1/geometry.generated.h"
+#include "../../assets/models/world/source/bellwether-garden-interior-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-tavern-frontage-v1/geometry.generated.h"
 #include "../../assets/models/world/source/bellwether-village-life-v1/geometry.generated.h"
 #include <filesystem>
@@ -61,7 +62,8 @@ inline constexpr std::size_t kBellwetherSolidTriangles=
     gameplay::bellwether::kFootwayLampSolidTriangles-gameplay::bellwether::kRouteJoinsSolidRemoved+
     gameplay::bellwether::kHouseFrontageSolidTriangles+gameplay::bellwether::kMarketStallsSolidTriangles+
     gameplay::bellwether::kTavernFrontageSolidTriangles+gameplay::bellwether::kVillageLifeSolidTriangles+
-    gameplay::bellwether::kStoreRoomExtraSolid;
+    gameplay::bellwether::kStoreRoomExtraSolid+gameplay::bellwether::kGardenInteriorDetailTriangles+
+    gameplay::bellwether::kGardenInteriorAddedNetContacts-gameplay::bellwether::kGardenInteriorRemovedNetContacts;
 inline constexpr std::size_t kWaysideCoverTriangles=24;
 inline constexpr std::size_t kWaysideRegisterTriangles=48;
 inline constexpr std::size_t kBellwetherGroundTriangles=
@@ -71,7 +73,7 @@ inline constexpr std::size_t kBellwetherGroundTriangles=
     gameplay::bellwether::kWellApronGroundTriangles+gameplay::bellwether::kHouseBGroundTriangles+
     gameplay::bellwether::kWorkingSquareGroundTriangles+gameplay::bellwether::kFootwayJunctionGroundTriangles+
     gameplay::bellwether::kRouteJoinsGroundAdded+gameplay::bellwether::kChurchApronGroundTriangles+
-    gameplay::bellwether::kStoreRoomExtraGround;
+    gameplay::bellwether::kStoreRoomExtraGround+gameplay::bellwether::kGardenInteriorFloor;
 inline constexpr std::size_t kBellwetherFoliageTriangles=
     gameplay::bellwether::kBellwetherGardenCropTriangles+gameplay::bellwether::kWorkingSquareLeafTriangles+gameplay::bellwether::kVillageLifePlantTriangles;
 inline constexpr std::size_t kBellwetherGlazingTriangles=12;

@@ -1307,6 +1307,13 @@ record the input and export hashes. The station reuses the town's admitted
 stone, timber, clay and iron materials and introduces no new texture or
 recording. The combined town GLB is the runtime asset.
 
+## Bellwether garden household (House A)
+
+The room, opened east door, graded doorstep, bed, quilt, sorting table and
+stove fittings are original project geometry. They reuse the existing
+Bellwether materials. The [editable Blender source, recipe and receipt](assets/models/world/source/bellwether-garden-interior-v1/README.md)
+identify the town and house masters used in the export.
+
 ## Bellwether House B
 
 Samfa12/Codex authored the east entry, ramp, stone room, oil cup and store furnishings

@@ -202,6 +202,7 @@
 #include "vulkan/raytracing/PresentableTinyRtScene.h"
 #include "vulkan/raytracing/DevelopmentStaticAssetPolicy.h"
 #include "vulkan/raytracing/RtFrameEvidenceCoordinator.h"
+#include "vulkan/raytracing/RtSceneRouteConstants.h"
 #include "vulkan/raytracing/RtDeviceEnablePlan.h"
 #include "vulkan/raytracing/SimulationFrameAdapter.h"
 #include "vulkan/raytracing/DevelopmentWorldSceneAdapter.h"
@@ -10591,8 +10592,8 @@ int RunShowcaseCapture(VulkanSurfaceContext& context,
              record.instanceMasks[13] != 0x04u)) ||
              !record.playerPrimaryVisible ||
              !claimedTorchOwnershipValid ||
-             record.instanceMasks[7] != 0x01u ||
-             record.instanceMasks[8] != 0x01u ||
+             record.instanceMasks[7] != horde::vulkan::raytracing::kCarriedPropMask ||
+             record.instanceMasks[8] != horde::vulkan::raytracing::kCarriedPropMask ||
              (diagnosticPixelCountersAvailable &&
               ((claimedRewardPixelPolicy.requirePlayerPixels &&
                 record.primaryPlayerPixels == 0u) ||

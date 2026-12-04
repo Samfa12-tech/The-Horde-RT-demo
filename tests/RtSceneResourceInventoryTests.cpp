@@ -516,6 +516,10 @@ struct PresentableTinyRtSceneObservationTestAccess
         frame.healingFlaskUpgradeWorldFromItem[12]=6.f;frame.healingFlaskUpgradeWorldFromItem[14]=-4.f;
         std::string error;
         const auto fail=[&](const char* stage){std::cerr<<"Flask alias fixture: "<<stage<<" diagnostic="<<error<<'\n';return false;};
+        const auto hasCarriedRayCoverage = [](std::uint32_t mask) {
+            return (mask & 0x21u) == 0u && (mask & 0x23u) != 0u &&
+                   (mask & 0x35u) != 0u && (mask & 0x37u) != 0u;
+        };
         for(bool carried:{false,true})for(bool pickup:{false,true}) {
             frame.healingFlaskVisible=carried;frame.healingFlaskUpgradeVisible=pickup;
             if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error))return fail("valid pair rejected");
@@ -524,7 +528,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             if(a.instanceCustomIndex!=29u || b.instanceCustomIndex!=29u ||
                a.accelerationStructureReference!=scene.healingFlaskBlas_.address ||
                b.accelerationStructureReference!=a.accelerationStructureReference ||
-               a.mask!=(carried?1u:0u) || b.mask!=(pickup?1u:0u) ||
+               (carried ? !hasCarriedRayCoverage(a.mask) : a.mask != 0u) || b.mask!=(pickup?1u:0u) ||
                a.transform.matrix[0][3]!=1.f || a.transform.matrix[1][3]!=2.f ||
                b.transform.matrix[0][3]!=6.f || b.transform.matrix[2][3]!=-4.f)return fail("pair identity/pose mismatch");
             for(std::size_t i=0;i<instances.size();++i)
@@ -534,9 +538,11 @@ struct PresentableTinyRtSceneObservationTestAccess
         }
         // Pickup removal and reset restoration never steal the in-use hand.
         frame.healingFlaskUpgradeVisible=false;
-        if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error) || instances[29].mask!=1u || instances[30].mask!=0u)return fail("pickup removal");
+        if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error) ||
+           !hasCarriedRayCoverage(instances[29].mask) || instances[30].mask!=0u)return fail("pickup removal");
         frame.healingFlaskUpgradeVisible=true;
-        if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error) || instances[29].mask!=1u || instances[30].mask!=1u)return fail("pickup restoration");
+        if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error) ||
+           !hasCarriedRayCoverage(instances[29].mask) || instances[30].mask!=1u)return fail("pickup restoration");
         const auto before=instances;
         auto bad=frame;bad.healingFlaskUpgradeWorldFromItem[12]=std::numeric_limits<float>::quiet_NaN();
         if(scene.ApplyHealingFlaskInstances(instances,bad,hand,error) ||
@@ -1831,7 +1837,9 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kVillageLifeSolidTriangles+
             horde::gameplay::bellwether::kChurchApronGroundTriangles+
             horde::gameplay::bellwether::kStoreRoomExtraGround+
-            horde::gameplay::bellwether::kStoreRoomExtraSolid-horde::gameplay::bellwether::kStoreRoomStockTriangles;
+            horde::gameplay::bellwether::kStoreRoomExtraSolid-horde::gameplay::bellwether::kStoreRoomStockTriangles+
+            horde::gameplay::bellwether::kGardenInteriorFloor+horde::gameplay::bellwether::kGardenInteriorAddedNetContacts-
+            horde::gameplay::bellwether::kGardenInteriorRemovedNetContacts;
         const bool supportFits=support && supportTriangles==expectedSupportTriangles &&
             support->NonWalkableTriangleCount()+horde::scene::kFlaskRestBasinsContactTriangles<=
                 support->NonWalkableCapacity(support->TriangleCount()+support->StepTriangleCount());

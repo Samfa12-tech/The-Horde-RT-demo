@@ -552,9 +552,9 @@ try {
     $legacyInclude = Join-Path $repoRoot 'src\vulkan\raytracing\MinimalLegacyRayGenShader.inc'
     # Pin the compatibility shaders with the terrain footprint filter.
     # Fresh compilation below also validates their source and SPIR-V words.
-    Assert-True ((Get-CanonicalTextHash $genericInclude) -eq 'c10d1f92358d881790bb3bd7f66cf6633906763cbacd3b53ee4b11a32bc0d56d') `
+    Assert-True ((Get-CanonicalTextHash $genericInclude) -eq '59e29aa2b7ffd2effc87d8da35ae5ed580df8944c37367cdb6ab6e309a6fcde0') `
         'Compatibility generic include changed unexpectedly.'
-    Assert-True ((Get-CanonicalTextHash $legacyInclude) -eq '68c72c8516ef7b217c8287ba2d4ee2e070755c0f1920de5f3279c2d55007edd8') `
+    Assert-True ((Get-CanonicalTextHash $legacyInclude) -eq 'b76d141a83998d709b2f2e72f449f56c02c374c0936c98208fc8aa09f1804d69') `
         'Compatibility legacy include changed unexpectedly.'
 
     $lfFixture = Join-Path $temporaryRoot 'canonical-lf-fixture.txt'
@@ -596,10 +596,10 @@ vec3 shadeBoundedDielectric(HitInfo firstHit, vec3 rayDirection)
     # The fresh catalog check below validates all eight variants
     # against shader sources, embedded words and the frozen cost budgets.
     $opaqueWordPins = @{
-        diagnostic_high_opaque_fast = '4cdae94663f9a7c8b0c3fd04c050f137909c3160a6fc38f5cfd45b4f167688a6'
-        diagnostic_mobile_opaque_fast = '8f921ed2786b08a77aec638cff38a12a97bb1e9a2b0ddb2f1dd9009c8e8536ed'
-        shipping_high_opaque_fast = 'e14062e000489a3476a859cd2bfcc0ba76bed7e811220aa83576ce87ce6deadf'
-        shipping_mobile_opaque_fast = '14995b70455223ef4fde55bc06394b8823e8b5cfcebab4e02f7eb912a1f3ebb6'
+        diagnostic_high_opaque_fast = '267a3be95cc32baf6bf27bff635df359cf8aecc2dbdf615523d757c8928757d4'
+        diagnostic_mobile_opaque_fast = '4914df4737346bf4d15abeaa2f9f9b674bd211570ef07b6ab4b6ede06b56143d'
+        shipping_high_opaque_fast = '6f1c33286180be62b0224ab5abfc369ab3c4c991785e6bd19d359523156eca70'
+        shipping_mobile_opaque_fast = '04ec20d24be2a79a32a0daad0f7f9bc3a55b5b8bc42c7ebcfa5b32c7ccf6c940'
     }
     foreach ($row in @($catalog.variants | Where-Object { $_.material -eq 'OpaqueFast' })) {
         Assert-True ($row.spirvSha256 -ceq $opaqueWordPins[$row.key]) `
@@ -783,13 +783,13 @@ vec3 shadeBoundedDielectric(HitInfo firstHit, vec3 rayDirection)
     & $compiler -Check -OutputDirectory $compatibilityGenericOutput
     if ($LASTEXITCODE -ne 0) { throw "Generic compatibility freshness failed with exit code $LASTEXITCODE." }
     Assert-True ((Get-RawFileHash (Join-Path $compatibilityGenericOutput 'minimal.rgen.spv')) -eq
-        '449911ad2c9699e01bc1f734700a9138b75fc2bd487618326bbe2fe15102572c') `
+        '1fa4af6a55cb6439c2e9c43b59dba336a95ea614cf96aa25d494c66ae448b632') `
         'Compatibility generic SPIR-V words changed.'
     $compatibilityLegacyOutput = Join-Path $temporaryRoot 'compatibility-legacy'
     & $compiler -Legacy -Check -OutputDirectory $compatibilityLegacyOutput
     if ($LASTEXITCODE -ne 0) { throw "Legacy compatibility freshness failed with exit code $LASTEXITCODE." }
     Assert-True ((Get-RawFileHash (Join-Path $compatibilityLegacyOutput 'minimal.legacy.rgen.spv')) -eq
-        '361d7237f511675fa78554094d830d7ec6c87d1b3e847af61710d3dc49b7bf78') `
+        'ff3d2b11f1d0e60b84e8405ae5252441f0eaa8f73d5afbbc98fbc48ba7a562a7') `
         'Compatibility legacy SPIR-V words changed.'
     Assert-True ((& git -C $repoRoot status --porcelain) -join "`n" -eq $worktreeStatusBefore) `
         'Temporary artifact compilation modified the worktree.'

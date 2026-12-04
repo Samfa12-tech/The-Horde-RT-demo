@@ -1118,7 +1118,7 @@ int main()
                           "        heldTransformToInstanceTransform(worldFromBodyStow);") != std::string::npos &&
                       sceneSource.find(
                           "instances[kPlayerSwordScabbardInstanceIndex].mask =\n"
-                          "        !usesSkinnedPlayer || productionVisibility.swordMask == 0u ? 0u : 0x36u;") != std::string::npos,
+                          "        !usesSkinnedPlayer || productionVisibility.swordMask == 0u ? 0u : kPlayerScabbardMask;") != std::string::npos,
                       "the single held sword TLAS transform and its animated Hips sheath must share the final render pose, with the sheath contributing standard shadow/reflection masks only when sword visibility is enabled");
         const std::string simulationSource =
             ReadTextFile(root / "src/gameplay/simulation/GameSimulation.cpp");
@@ -1698,6 +1698,7 @@ int main()
                       opaqueDirect.find("bvec4(localContributes") !=
                           std::string::npos &&
                       opaqueDirect.find("mat4 transmittanceSamples = transparentTransmittanceBatch(") != std::string::npos &&
+                      opaqueDirect.find("mix(0x35u, kDiffuseIrradianceMask, probeSky)") != std::string::npos &&
                       !opaquePrimary.empty() &&
                       opaqueDirect.find("bool dualVisibility = primaryReceiver && primaryLocalShadowSamples() > 1;") != std::string::npos &&
                       opaqueDirect.find("bool dualSkyVisibility = primaryReceiver && primarySkyShadowSamples() > 1;") != std::string::npos &&
@@ -1705,6 +1706,7 @@ int main()
                       opaquePrimary.find("shadeOpaqueDirect(h, rayDirection, true, !fireRayReflectionOwned") !=
                           std::string::npos &&
                       opaquePrimary.find("HitInfo bounceHit = traceScene(") != std::string::npos &&
+                      opaquePrimary.find("mix(kDiffuseIrradianceMask, 0x37u, wantsPlayerReflection)") != std::string::npos &&
                       !primaryDispatch.empty() &&
                       primaryDispatch.find("return shadeThinWater(h, rayDirection);") !=
                           std::string::npos &&
@@ -1816,7 +1818,7 @@ int main()
                       sceneSource.find("BuildProductionSceneVisibility") != std::string::npos &&
                       sceneSource.find("ComposeClaimedRewardLanternVisuals") != std::string::npos &&
                       sceneSource.find("FinalWorldFromLeftGrip") != std::string::npos &&
-                      sceneSource.find("productionLanternVisible ? 0x01u : 0u") != std::string::npos &&
+                      sceneSource.find("productionLanternVisible ? (lanternClaimed ? kCarriedPropMask : 0x01u) : 0u") != std::string::npos &&
                       sceneSource.find("lanternEmitter.worldFromFlame = productionLanternWorldFromFlame") != std::string::npos &&
                       sceneSource.find("lanternEmitter.worldFromLight = productionLanternWorldFromLight") != std::string::npos,
                       "claimed ring must be hand-rigid while lantern body, glass, flame, and light consume the shared pendulum transform");
