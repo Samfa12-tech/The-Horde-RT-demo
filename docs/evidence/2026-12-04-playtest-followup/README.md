@@ -24,6 +24,12 @@ The church's original stone door frame now opens onto an aisle between six bench
 
 The first daylight mill view showed the grinding machinery almost entirely in silhouette. A guarded lamp now illuminates the runner and spout. The household table lamp and the other interiors use the same local-light selection. The game advances one nearby interior flame and offers it to the existing four-light presentation budget. [Matched mill and household lighting](room-light.jpg)
 
+The final town has SHA-256 `b987cc7175f1f2d91d5415e80aaae34759882b20acb687286542764d252ce09b`. A previous church landing let the player enter but interrupted the existing route from the record keeper to the graveyard. Sampling the original paving across the toe and keeping it clear of the cross street preserved both walks. Native Release checks passed on the return through all three entrances, the keeper-to-door crossing, the dry graveyard road, the original 4,947 walkable triangle keys and the reserved flask collision capacity. All three player-height Windows RT fixtures walked to their interior camera and presented. [Interior views](civic-interiors.jpg) · [Exact build, camera and backend receipt](candidate.json)
+
+The desktop lantern opens the private Windows Release build from commit `0e23e16f`. Ordinary Continue loaded a copy of Slot 1 at the hearth at (84.52, 107.68) on the RTX 5050 Laptop. The launcher update preserved the original saves and settings byte for byte. The focused chapter dialogue, fire and forest/resident integration checks passed. The Release resident integration took 34.24 seconds. An earlier Debug run on a superseded town hit its 360-second time limit. These are test durations.
+
+All 238 package admission, staging and archive cases passed. The final ARM64 APK matched the town and contact-proxy assets in the Windows package and passed v2 signature and 16 KiB alignment verification. The phone disconnected before final installation. The physical quarter-scale timings above belong to the earlier identified APK.
+
 ## Remaining player checks
 
 The first-time 1.8 acceptance run starts at the copied 1.7 lookout, finds the tavern unaided, talks to residents, uses a service, finds the way back and reloads. The focused market, room, movement and reconstruction checks have narrower coverage. A new player still needs to judge wayfinding and the keeper's gesture at normal speed on this candidate.
