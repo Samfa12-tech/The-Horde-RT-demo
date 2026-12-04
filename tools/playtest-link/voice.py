@@ -48,12 +48,20 @@ def transcribe(recognizer, mono, rate):
     return " ".join(s.text.strip() for s in segments if s.text.strip())
 
 
-def hear(recognizer):
+def hear(recognizer, status=lambda message: None):
+    try:
+        return capture_note(recognizer, status)
+    except sd.PortAudioError as exc:
+        raise RuntimeError(f"Could not record from the laptop microphone: {exc}") from exc
+
+
+def capture_note(recognizer, status):
     rate = round(sd.query_devices(kind="input")["default_samplerate"])
     block = round(rate * .05)
     lead = collections.deque(maxlen=5)
     samples = []
     last_voice = started = time.monotonic()
+    status("Listening. Speak after the tone.")
     winsound.Beep(700, 90)
     with sd.InputStream(samplerate=rate, channels=1, dtype="float32", blocksize=block) as mic:
         while time.monotonic()-started < 15:
@@ -75,4 +83,7 @@ def hear(recognizer):
                 last_voice = now
             if samples and now-last_voice > 1:
                 break
-    return transcribe(recognizer, np.concatenate(samples), rate) if samples else ""
+    if not samples:
+        return ""
+    status("Transcribing your note…")
+    return transcribe(recognizer, np.concatenate(samples), rate)

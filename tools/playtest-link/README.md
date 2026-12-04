@@ -3,9 +3,11 @@
 ## Start a playtest
 
 1. On Sam's Windows desktop, double-click the glowing lantern named **Play Horde with Codex**. You can also double-click **Play with Codex.cmd** in the private Bellwether playtest folder. For the connected USB phone, use **Phone playtest with Codex.cmd** in that folder.
-2. Open this project in Codex and tell the chat **“join my playtest”**. Say which device you are playing on.
-3. While playing, press **Ctrl + Alt + F8** on the laptop to mark what you see. Speak into the laptop microphone after the tone. Codex gets your transcribed remark with the game view and telemetry from the moment you pressed the keys. Repeat for each observation.
-4. Press **Ctrl + Alt + F9** to end the voice session. The game stays open.
+2. The **Horde Playtest · Codex chat** window opens beside the game. In this project's Codex chat, say **“join my playtest on Windows”** (or **“on Android”**). The window shows when that chat is listening. Opening the launcher again reuses the game and listener.
+3. Press **Ctrl + Alt + F8** on the laptop. Speak after the tone. Your words appear beside **You**. Codex receives the marked game view and telemetry. Its playtest reply appears beside **Codex** and can also be read aloud.
+4. Press **Ctrl + Alt + F9** to end voice and keep playing. You can still read the conversation in the side window.
+
+The side window displays this playtest's voice notes and replies. The Codex chat you asked to join supplies those replies. Ordinary messages in the project chat stay there.
 
 ### Starting from PowerShell on the playtest laptop
 
@@ -32,7 +34,9 @@ The Windows launch sets `HORDE_RT_PLAYTEST_LINK=1` for the game. Android enables
 
 The trusted project's [.codex/config.toml](../../.codex/config.toml) registers a local stdio server called `horde_playtest`. An already-open desktop session may need its MCP connection restarted to load newly registered tools. The command-line equivalents below work in the existing chat without a restart. [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
 
-When the player asks you to join, use `observe_game` for a fresh view of the requested device. Wait for marked observations with `next_playtest_comment` and pass the last returned note ID as `after` on the next call. Use `speak_to_player` for short replies through the laptop speakers. Stop listening when the session ends or the player asks.
+When the player asks you to join, use `observe_game` for a fresh view of the requested device. Wait for marked observations with `next_playtest_comment` and pass the last returned note ID as `after` on the next call. Send playtest replies with `speak_to_player` so they appear in the side window. Set `aloud` to false when the player prefers text. Stop listening when the session ends or the player asks.
+
+If the side window still says it is awaiting Codex after a chat has started polling, the chat may have an older MCP server loaded. Use the checkout's `next` command below for that session. It updates the listening indicator and returns the same marked note and image. Use `speak` to reply through the side window.
 
 ```powershell
 uv run --script tools/playtest-link/link.py snapshot --target windows "$env:TEMP\horde-view.jpg"

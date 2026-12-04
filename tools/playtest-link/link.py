@@ -7,6 +7,7 @@ import argparse
 import base64
 import ctypes as ct
 from ctypes import wintypes as wt
+from contextlib import ExitStack, contextmanager
 import io
 import json
 import os
@@ -32,7 +33,7 @@ def library_call(dll, name, result, *args):
     return function
 
 
-def windows_target():
+def game_windows():
     user = ct.windll.user32
     windows = []
     callback = ct.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
@@ -48,6 +49,11 @@ def windows_target():
         return True
 
     user.EnumWindows(visit, 0)
+    return windows
+
+
+def windows_target():
+    windows = game_windows()
     if len(windows) != 1:
         raise RuntimeError(f"Expected one open Horde game window, found {len(windows)}.")
     if user.IsIconic(wt.HWND(windows[0][0])):
@@ -55,7 +61,68 @@ def windows_target():
     return windows[0]
 
 
-def live_sample(pid):
+def process_executable(pid):
+    kernel = ct.windll.kernel32
+    handle = library_call(kernel, "OpenProcess", wt.HANDLE, wt.DWORD, wt.BOOL, wt.DWORD)(0x1000, False, pid)
+    if not handle:
+        return None
+    try:
+        path = ct.create_unicode_buffer(32768)
+        size = wt.DWORD(len(path))
+        query = library_call(kernel, "QueryFullProcessImageNameW", wt.BOOL, wt.HANDLE, wt.DWORD,
+                             wt.LPWSTR, ct.POINTER(wt.DWORD))
+        if query(handle, 0, path, ct.byref(size)):
+            return Path(path.value)
+    finally:
+        library_call(kernel, "CloseHandle", wt.BOOL, wt.HANDLE)(handle)
+
+
+def start_or_reuse_game(exe, session):
+    exe = exe.resolve(strict=True)
+    if exe.name.lower() != "hordelanternrt.exe":
+        raise ValueError("Choose the packaged HordeLanternRT.exe.")
+    windows = game_windows()
+    if windows:
+        hwnd, pid = windows[0]
+        if len(windows) != 1 or process_executable(pid) != exe:
+            raise RuntimeError("Another Horde build is open. Close it before opening this playtest.")
+        if pid != session.get("game_pid"):
+            kernel = ct.windll.kernel32
+            open_map = library_call(kernel, "OpenFileMappingW", wt.HANDLE, wt.DWORD, wt.BOOL, wt.LPCWSTR)
+            telemetry = open_map(4, False, f"Local\\HordeLanternRT.Playtest.{pid}")
+            if not telemetry:
+                raise RuntimeError("This game has no playtest link yet. If it has finished opening, close it and use the desktop lantern.")
+            library_call(kernel, "CloseHandle", wt.BOOL, wt.HANDLE)(telemetry)
+        if ct.windll.user32.IsIconic(wt.HWND(hwnd)):
+            ct.windll.user32.ShowWindow(wt.HWND(hwnd), 9)  # SW_RESTORE
+        ct.windll.user32.SetForegroundWindow(wt.HWND(hwnd))
+        return pid
+    # A rapid second launch can arrive before the new process has a window.
+    pid = session.get("game_pid")
+    if pid and process_executable(pid) == exe:
+        return pid
+    startup = subprocess.STARTUPINFO()
+    startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startup.wShowWindow = 1  # SW_SHOWNORMAL, even when the launch console is minimized
+    return subprocess.Popen([str(exe)], cwd=exe.parent, env={**os.environ, "HORDE_RT_PLAYTEST_LINK": "1"},
+                            startupinfo=startup).pid
+
+
+@contextmanager
+def launcher_guard():
+    # The named handle covers just startup. Windows drops it even on a crash.
+    kernel = ct.WinDLL("kernel32", use_last_error=True)
+    create = library_call(kernel, "CreateMutexW", wt.HANDLE, wt.LPVOID, wt.BOOL, wt.LPCWSTR)
+    handle = create(None, False, r"Local\HordeLanternRT.PlaytestLauncher")
+    if not handle:
+        raise ct.WinError(ct.get_last_error())
+    try:
+        yield ct.get_last_error() != 183  # ERROR_ALREADY_EXISTS
+    finally:
+        library_call(kernel, "CloseHandle", wt.BOOL, wt.HANDLE)(handle)
+
+
+def live_sample(pid, *, allow_paused=False):
     kernel = ct.windll.kernel32
     open_map = library_call(kernel, "OpenFileMappingW", wt.HANDLE, wt.DWORD, wt.BOOL, wt.LPCWSTR)
     view_map = library_call(kernel, "MapViewOfFile", ct.c_void_p, wt.HANDLE, wt.DWORD, wt.DWORD, wt.DWORD, ct.c_size_t)
@@ -78,7 +145,9 @@ def live_sample(pid):
                     now = library_call(kernel, "GetTickCount64", ct.c_uint64)()
                     sample["age_ms"] = now - sample["sample_ms"]
                     if sample["age_ms"] > 1500:
-                        raise RuntimeError("The game stopped updating its telemetry.")
+                        if not (allow_paused and sample.get("paused")):
+                            raise RuntimeError("The game stopped updating its telemetry.")
+                        sample["telemetry_state"] = "last sample while paused"
                     return sample
             time.sleep(.01)
         raise RuntimeError("Waiting for a coherent game sample.")
@@ -151,14 +220,14 @@ def capture_window(hwnd, directory):
 def windows_observation():
     ct.windll.user32.SetThreadDpiAwarenessContext(ct.c_void_p(-4))
     hwnd, pid = windows_target()
-    first = live_sample(pid)
+    first = live_sample(pid, allow_paused=True)
     bounds = unobscured_client(hwnd)
     if bounds:
         stamp = time.time_ns()
         image = ImageGrab.grab(bbox=bounds, all_screens=True, include_layered_windows=True)
         if unobscured_client(hwnd) == bounds:
             return {"target": "windows", "pid": pid, "capture": "foreground client", "capture_unix_ns": stamp,
-                    "before": first, "after": live_sample(pid)}, jpeg(image)
+                    "before": first, "after": live_sample(pid, allow_paused=True)}, jpeg(image)
     # Run the capture loop on its own thread of execution, as in the game's
     # video recorder. The SDK can wait for another frame during shutdown.
     with tempfile.TemporaryDirectory(prefix="horde-window-") as temp:
@@ -175,7 +244,7 @@ def windows_observation():
             stamp = int(ready.read_text(encoding="ascii"))
             with PillowImage.open(directory / "frame.jpg") as image:
                 picture = jpeg(image)
-            last = live_sample(pid)
+            last = live_sample(pid, allow_paused=True)
         finally:
             try:
                 worker.wait(timeout=1)
@@ -194,9 +263,15 @@ def observe(target):
     return windows_observation()
 
 
+def next_note_stamp():
+    # Windows can return the same wall-clock tick for successive writes.
+    latest = max((p.stem for p in ROOT.glob("note-*.json")), default=None)
+    return max(time.time_ns(), int(latest.split("-")[1]) + 1) if latest else time.time_ns()
+
+
 def publish(packet):
     ROOT.mkdir(parents=True, exist_ok=True)
-    stem = f"note-{time.time_ns()}-{uuid.uuid4().hex[:8]}"
+    stem = f"note-{next_note_stamp()}-{uuid.uuid4().hex[:8]}"
     temporary = ROOT / (stem + ".tmp")
     temporary.write_text(json.dumps(packet, ensure_ascii=False), encoding="utf-8")
     temporary.replace(ROOT / (stem + ".json"))
@@ -205,10 +280,45 @@ def publish(packet):
     return stem
 
 
+def write_state(path, value):
+    temp = ROOT / (uuid.uuid4().hex + ".tmp")
+    temp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+    temp.replace(path)
+
+
 def set_session(session):
-    temp = ROOT / "session.tmp"
-    temp.write_text(json.dumps(session), encoding="utf-8")
-    temp.replace(ROOT / "session.json")
+    write_state(ROOT / "session.json", session)
+
+
+def update_status(session, message):
+    write_state(ROOT / f"chat-{time.time_ns()}-{uuid.uuid4().hex[:8]}.json",
+                {"session": session["first"], "kind": "status", "text": message})
+    for old in sorted(ROOT.glob("chat-*.json"))[:-64]:
+        old.unlink(missing_ok=True)
+
+
+def open_panel(session):
+    pid = session.get("panel_pid")
+    if pid and process_executable(pid) == Path(session.get("panel_exe", sys.executable)):
+        return
+    # Use the active environment's interpreter so its Tk installation matches.
+    with (ROOT / "panel.log").open("w", encoding="utf-8") as log:
+        panel = subprocess.Popen([str(sys.executable), str(HERE / "panel.py"), session["first"], str(ROOT)],
+                                 stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)
+    session["panel_pid"] = panel.pid
+    session["panel_exe"] = sys.executable
+    set_session(session)
+
+
+def process_alive(pid):
+    kernel = ct.windll.kernel32
+    handle = library_call(kernel, "OpenProcess", wt.HANDLE, wt.DWORD, wt.BOOL, wt.DWORD)(0x100000, False, pid)
+    if not handle:
+        return False
+    try:
+        return kernel.WaitForSingleObject(wt.HANDLE(handle), 0) == 258
+    finally:
+        library_call(kernel, "CloseHandle", wt.BOOL, wt.HANDLE)(handle)
 
 
 def session_state():
@@ -217,34 +327,43 @@ def session_state():
     except FileNotFoundError:
         return {}
     if session.get("active"):
-        kernel = ct.windll.kernel32
-        handle = library_call(kernel,"OpenProcess",wt.HANDLE,wt.DWORD,wt.BOOL,wt.DWORD)(0x100000,False,session["pid"])
-        try:
-            session["active"] = bool(handle and kernel.WaitForSingleObject(wt.HANDLE(handle),0) == 258)
-        finally:
-            if handle:
-                library_call(kernel,"CloseHandle",wt.BOOL,wt.HANDLE)(handle)
+        session["active"] = process_alive(session["pid"])
     return session
 
 
 def next_note(after, seconds):
-    until = time.monotonic() + max(0, min(seconds, 60))
+    seconds = max(0, min(seconds, 60))
+    until = time.monotonic() + seconds
+    observing = None
     while True:
         session = session_state()
+        if session.get("active") and session["first"] != observing:
+            observing = session["first"]
+            write_state(ROOT / "observer.json", {"session": observing, "until_ns": time.time_ns() +
+                                                int((seconds + 5) * 1_000_000_000)})
         entries = [p for p in sorted(ROOT.glob("note-*.json")) if p.stem > max(after, session.get("first", ""))]
         if entries:
             try:
-                return entries[0].stem, json.loads(entries[0].read_bytes())
+                packet = json.loads(entries[0].read_bytes())
             except FileNotFoundError:
                 continue
+            if session.get("active"):
+                write_state(ROOT / "observer.json", {"session": session["first"], "phase": "read",
+                                                    "until_ns": time.time_ns() + 15_000_000_000})
+            return entries[0].stem, packet
         if session.get("active") is False or time.monotonic() >= until:
             return None, None
         time.sleep(.15)
 
 
-def speak(text):
+def speak(text, aloud=True):
+    session = session_state()
+    if not session.get("active"):
+        raise RuntimeError("Open the desktop lantern to start a voice session.")
     command = ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-File",
-               str(HERE / "speech.ps1")]
+               str(HERE / "speech.ps1"), "-SessionRoot", str(ROOT), "-SessionToken", session["first"]]
+    if not aloud:
+        command.append("-TextOnly")
     result = subprocess.run(command, input=text.encode("utf-8"), capture_output=True,
                             timeout=22, creationflags=subprocess.CREATE_NO_WINDOW)
     if result.returncode:
@@ -252,24 +371,60 @@ def speak(text):
     return result.stdout.decode("utf-8-sig").strip()
 
 
-def listen(target):
+def listen(target, *, play=False, exe=None):
     from voice import hear, model
-    recognizer = model(ROOT / "speech")
     user = ct.windll.user32
     hotkey, stop = 0x127, 0x128
-    # Dedicated hotkeys. No other keyboard input is inspected.
-    if not user.RegisterHotKey(None, hotkey, 0x4003, 0x77):  # Ctrl+Alt+F8
-        raise RuntimeError("The playtest voice hotkey is in use.")
-    session = None
-    try:
-        if not user.RegisterHotKey(None, stop, 0x4003, 0x78):  # Ctrl+Alt+F9
-            raise RuntimeError("The stop hotkey is in use.")
-        ROOT.mkdir(parents=True, exist_ok=True)
-        session = {"active": True, "target": target, "first": f"note-{time.time_ns()}-", "pid": os.getpid()}
-        set_session(session)
+    with ExitStack() as cleanup:
+        with launcher_guard() as first:
+            if not first:
+                print("The playtest launcher is already opening.", flush=True)
+                return
+            session = session_state()
+            active = session.get("active", False)
+            if active and session["target"] != target:
+                raise RuntimeError(f"Voice is connected to {session['target']}. Press Ctrl+Alt+F9 to switch devices.")
+            if not active:
+                # Reserve both shortcuts before opening a game or using the microphone.
+                for number, key, label in ((hotkey, 0x77, "F8"), (stop, 0x78, "F9")):
+                    if not user.RegisterHotKey(None, number, 0x4003, key):
+                        raise RuntimeError(f"Ctrl+Alt+{label} is busy. Close the app using that shortcut and try again.")
+                    cleanup.callback(user.UnregisterHotKey, None, number)
+                recognizer = model(ROOT / "speech")
+            game_pid = None
+            if play and target == "windows":
+                game_pid = start_or_reuse_game(exe, session)
+            elif play and not active:
+                from phone import start_phone_session
+                start_phone_session()
+            if active:
+                if game_pid and game_pid != session.get("game_pid"):
+                    session["game_pid"] = game_pid
+                    set_session(session)
+                open_panel(session)
+                print("Voice is already connected. Press Ctrl+Alt+F8 and speak after the tone.", flush=True)
+                return
+            ROOT.mkdir(parents=True, exist_ok=True)
+            session = {"active": True, "target": target, "first": f"note-{next_note_stamp()}-", "pid": os.getpid(),
+                       "game_pid": game_pid}
+            set_session(session)
+            cleanup.callback(set_session, {**session, "active": False})
+            open_panel(session)
+        if target == "windows":
+            timer = library_call(user, "SetTimer", ct.c_size_t, wt.HWND, ct.c_size_t, wt.UINT, wt.LPVOID)(
+                None, 0, 1000, None)
+            if not timer:
+                raise ct.WinError()
+            cleanup.callback(library_call(user, "KillTimer", wt.BOOL, wt.HWND, ct.c_size_t), None, timer)
         print("Ctrl+Alt+F8: capture the game and speak after the tone. Ctrl+Alt+F9: close.", flush=True)
         msg = wt.MSG()
         while user.GetMessageW(ct.byref(msg), None, 0, 0) > 0:
+            if msg.message == 0x113:  # WM_TIMER
+                current_game = session_state().get("game_pid")
+                if current_game and not process_alive(current_game):
+                    update_status(session, "Game closed. Voice session ended.")
+                    break
+                continue
             if msg.message != 0x312:
                 continue
             if msg.wParam == stop:
@@ -277,21 +432,20 @@ def listen(target):
             if msg.wParam != hotkey:
                 continue
             try:
+                update_status(session, "Capturing your game view…")
                 info, image = observe(target)
-                remark = hear(recognizer)
+                remark = hear(recognizer, lambda message: update_status(session, message))
                 if remark:
-                    note = publish({"comment": remark, "observation": info,
-                                    "jpeg": base64.b64encode(image).decode("ascii")})
-                    print("Saved", note, flush=True)
+                    publish({"comment": remark, "observation": info,
+                             "jpeg": base64.b64encode(image).decode("ascii")})
+                    print("You:", remark, flush=True)
+                    update_status(session, "Note saved.")
                 else:
+                    update_status(session, "No words heard. Press Ctrl+Alt+F8 to try again.")
                     print("No words recognized. Press the hotkey to try again.", flush=True)
             except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                update_status(session, str(exc))
                 print(str(exc), file=sys.stderr, flush=True)
-    finally:
-        user.UnregisterHotKey(None, hotkey)
-        user.UnregisterHotKey(None, stop)
-        if session:
-            set_session({**session, "active": False})
 
 
 def serve():
@@ -300,7 +454,8 @@ def serve():
     server = FastMCP("Horde live playtest", instructions=(
         "When the player asks you to join an active live playtest, use next_playtest_comment in a loop. "
         "It returns the player's words and the game view recorded when they pressed the hotkey. "
-        "Use observe_game for a fresh view and speak_to_player for a brief spoken response when requested. "
+        "Use observe_game for a fresh view. Deliver replies with speak_to_player so the player sees them "
+        "in the playtest chat window and hears them through the laptop. "
         "Use the returned note ID as the next cursor. Stop when the session ends or the player asks."))
 
     @server.tool()
@@ -321,14 +476,14 @@ def serve():
         return [json.dumps({"id": name, **packet}, ensure_ascii=False), Image(data=image, format="jpeg")]
 
     @server.tool()
-    def speak_to_player(reply: str):
-        """Read a short reply aloud through the Windows speakers during a live playtest."""
+    def speak_to_player(reply: str, aloud: bool = True):
+        """Show a reply in playtest chat. Set aloud false for a text-only reply."""
         if not reply.strip() or len(reply) > 400:
             raise ValueError("Supply a reply of 1 to 400 characters.")
         if not session_state().get("active"):
             raise RuntimeError("The player has not started a live voice session.")
-        speak(reply)
-        return "Reply spoken."
+        speak(reply, aloud)
+        return "Reply shown and spoken." if aloud else "Reply shown."
 
     server.run()
 
@@ -351,21 +506,17 @@ def main():
     p.add_argument("--image", type=Path, required=True)
     p = sub.add_parser("speak")
     p.add_argument("reply")
+    p.add_argument("--text-only", action="store_true")
     args = parser.parse_args()
     if args.action == "serve":
         serve()
-    elif args.action == "play":
-        if args.target == "windows":
-            exe = args.game.resolve(strict=True)
-            if exe.name.lower() != "hordelanternrt.exe":
-                parser.error("--game must point to the packaged HordeLanternRT.exe")
-            subprocess.Popen([str(exe)], cwd=exe.parent, env={**os.environ, "HORDE_RT_PLAYTEST_LINK": "1"})
-        else:
-            from phone import start_phone_session
-            start_phone_session()
-        listen(args.target)
-    elif args.action == "listen":
-        listen(args.target)
+    elif args.action in ("play", "listen"):
+        try:
+            listen(args.target, play=args.action == "play", exe=getattr(args, "game", None))
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            if args.action == "play" and os.environ.get("HORDE_PLAYTEST_DESKTOP") == "1":
+                ct.windll.user32.MessageBoxW(None, str(exc), "Play Horde with Codex", 0x30)
+            parser.exit(1, f"Play with Codex: {exc}\n")
     elif args.action == "snapshot":
         report, image = observe(args.target)
         args.image.write_bytes(image)
@@ -378,7 +529,7 @@ def main():
         else:
             print("No new comment.")
     elif args.action == "speak":
-        speak(args.reply[:400])
+        speak(args.reply[:400], not args.text_only)
 
 
 if __name__ == "__main__":
@@ -386,7 +537,7 @@ if __name__ == "__main__":
         hwnd, pid = windows_target()
         if hwnd != int(sys.argv[2]):
             raise RuntimeError("The requested game window changed.")
-        live_sample(pid)
+        live_sample(pid, allow_paused=True)
         capture_window(hwnd, sys.argv[3])
     else:
         main()
