@@ -1,4 +1,9 @@
 tools/author-bellwether-*-interior.py text eol=lf
+tools/place-bellwether-water-table.py text eol=lf
+tools/repair-bellwether-pail-remnants.py text eol=lf
+tools/author-bellwether-town-prop-details.py text eol=lf
+assets/models/world/source/bellwether-town-prop-details-v1/*receipt.json text eol=lf
+assets/models/world/source/bellwether-town-prop-details-v1/water-table-placement.json text eol=lf
 assets/models/world/source/bellwether-*-interior-v1/*.json text eol=lf
 assets/models/world/source/forest-crown-clusters-r3/*.py text eol=lf
 docs/evidence/2026-10-26-forest-crown-clusters-r3/*.log -text whitespace=cr-at-eol

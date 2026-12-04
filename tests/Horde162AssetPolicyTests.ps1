@@ -444,23 +444,43 @@ try {
     $bellwetherManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/asset.manifest.json'
     $bellwetherManifest=Get-Content -LiteralPath $bellwetherManifestPath -Raw | ConvertFrom-Json
     Require ($bellwetherManifest.budgets.maxVertices -eq 160618 -and
-             $bellwetherManifest.budgets.maxIndices -eq 212724 -and
+             $bellwetherManifest.budgets.maxIndices -eq 212508 -and
              $bellwetherManifest.budgets.maxPrimitives -eq 8 -and
              $bellwetherManifest.budgets.maxMaterials -eq 7 -and
-             $bellwetherManifest.lods[0].maxTriangles -eq 70908) 'The combined town keeps the seven-material/eight-primitive inventory and exact geometry budget.'
+             $bellwetherManifest.lods[0].maxTriangles -eq 70836) 'The combined town keeps the seven-material/eight-primitive inventory and exact geometry budget.'
     $propProxyManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json'
     $propProxyManifest=Get-Content -LiteralPath $propProxyManifestPath -Raw | ConvertFrom-Json
     Require ($propProxyManifest.asset -eq 'bellwether-town-prop-contact-proxies' -and
-             $propProxyManifest.budgets.maxVertices -eq 12276 -and
-             $propProxyManifest.budgets.maxIndices -eq 12276 -and
+             $propProxyManifest.budgets.maxVertices -eq 12492 -and
+             $propProxyManifest.budgets.maxIndices -eq 12492 -and
              $propProxyManifest.budgets.maxPrimitives -eq 4 -and
              $propProxyManifest.budgets.maxMaterials -eq 4 -and
              $propProxyManifest.budgets.maxTextureLayersPerKind -eq 1 -and
-             $propProxyManifest.lods[0].maxTriangles -eq 4092) 'The contact proxy stays a bounded four-material support-only asset.'
+             $propProxyManifest.lods[0].maxTriangles -eq 4164) 'The contact proxy stays a bounded four-material support-only asset.'
     $townPropGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-town-prop-details-v1/geometry.generated.h') -Raw
     Require ($townPropGeometry -match 'kBellwetherTownPropVisualOnlyTriangles=6152;' -and
-             $townPropGeometry -match 'kBellwetherTownPropContactProxyTriangles=4092;' -and
-             $townPropGeometry -match '"HordePrivyLinen", 300') 'The exact 4,092 removed prop faces stay in contact while 6,152 replacement faces remain render-only.'
+             $townPropGeometry -match 'kBellwetherTownPropContactProxyTriangles=4164;' -and
+             $townPropGeometry -match '"HordeHearthChar", 428' -and
+             $townPropGeometry -match '"HordePrivyLinen", 300') 'The exact 4,164 removed prop faces stay in contact, including the 72 pail remnants, while 6,152 replacement faces remain render-only.'
+    $pailRepairReceiptPath=Join-Path $repo 'assets/models/world/source/bellwether-town-prop-details-v1/pail-remnants-repair-receipt.json'
+    if (Test-Path -LiteralPath $pailRepairReceiptPath) {
+        $pailRepairReceipt=Get-Content -LiteralPath $pailRepairReceiptPath -Raw | ConvertFrom-Json
+        Require ($pailRepairReceipt.owners.'Pail bail' -eq 12 -and
+                 $pailRepairReceipt.owners.'Pail bail.001' -eq 12 -and
+                 $pailRepairReceipt.owners.'Open coopered pail' -eq 48 -and
+                 $pailRepairReceipt.transferredTriangles -eq 72 -and
+                 $pailRepairReceipt.renderedOwnerTrianglesAfterRepair -eq 0 -and
+                 $pailRepairReceipt.preexistingContactTrianglesPreservedAsPrefix -eq 4092 -and
+                 $pailRepairReceipt.contactProxyTriangleCountAfterRepair -eq 4164 -and
+                 $pailRepairReceipt.recipeSha256 -eq (Get-FileHash -LiteralPath (Join-Path $repo 'tools/repair-bellwether-pail-remnants.py') -Algorithm SHA256).Hash) 'The pail repair transfers exactly 12 + 12 + 48 iron faces and retains the previous proxy prefix.'
+    } else {
+        Require $false 'The pail remnants repair receipt is present.'
+    }
+    $tablePlacement=Get-Content -LiteralPath (Join-Path (Split-Path $pailRepairReceiptPath) 'water-table-placement.json') -Raw | ConvertFrom-Json
+    Require ($tablePlacement.sourceTownSha256 -eq $pailRepairReceipt.files.'bellwether-tavern-v1.glb' -and
+             $tablePlacement.sourceProxySha256 -eq $pailRepairReceipt.files.'town-prop-contact-proxies.glb' -and
+             $tablePlacement.visualTriangles -eq 1460 -and $tablePlacement.contactTriangles -eq 748 -and
+             $tablePlacement.recipeSha256 -eq (Get-FileHash -LiteralPath (Join-Path $repo 'tools/place-bellwether-water-table.py')).Hash) 'The fetching table relocates its exact visible and contact parts from the repaired town.'
     $storeGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-store-room-v1/geometry.generated.h') -Raw
     Require ($storeGeometry -match 'kStoreRoomExtraSolid=1884' -and
              $storeGeometry -match 'kStoreRoomExtraGround=14' -and

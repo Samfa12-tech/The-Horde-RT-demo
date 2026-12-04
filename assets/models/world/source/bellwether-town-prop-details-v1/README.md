@@ -30,3 +30,24 @@ stock. The combined candidate is SHA-256
 Its runtime asset.manifest.json and the support-proxy manifest/GLB must be
 packaged together. authoring-receipt.json records source, stage and output
 hashes.
+
+## Water table and fetching aisle
+
+The counts and hashes above describe the original market pass. In the December 4
+first-visit test, two old iron handle pieces and two hoops remained visible in
+the drinking bowl. The corrected source also selects iron in the water-bench
+region. For a town already carrying the later furnished interiors, apply the
+two small patches in order. The parent directory contains the four town and
+proxy runtime files from `0e23e16f`. Use fresh output directories for each step.
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python tools/repair-bellwether-pail-remnants.py -- . $parentTownDir $repaired
+blender --background --factory-startup --python-exit-code 1 --python tools/place-bellwether-water-table.py -- . $repaired $placed
+```
+
+The first step moves 72 old iron triangles to the contact proxy. The second
+turns the table along the west side of the well. All 31 visible pieces and
+their 14 original contact components move together. Each of the four feet
+meets the measured grade. The existing stone apron connects the south side to
+the market road and the tavern ramp. The well, paving and ramp use their
+original coordinates. [Iron repair receipt](pail-remnants-repair-receipt.json) · [Table placement receipt](water-table-placement.json)

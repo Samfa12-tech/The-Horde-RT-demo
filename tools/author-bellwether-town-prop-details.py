@@ -35,7 +35,7 @@ BOXES = {
 MATERIALS_BY_REGION = {
     "well-lid": {"HordeTavernTimber", "HordeHearthChar"},
     "well-bucket": {"HordeTavernTimber", "HordeHearthChar"},
-    "water-bench-and-wares": {"HordeTavernTimber", "HordeTownRoofClay"},
+    "water-bench-and-wares": {"HordeTavernTimber", "HordeTownRoofClay", "HordeHearthChar"},
     "market-pitches": {"HordeTavernTimber", "HordeTownRoofClay", "HordeHearthChar", "HordePrivyLinen"},
 }
 LAMP_KEEP_OUT = (73.2, 73.7, 135.79, 136.29)
@@ -292,6 +292,8 @@ def split_coarse_props(root, parent, filtered, proxy_parts):
                                    indices[~selected].astype(indices.dtype).reshape(-1))
     if set(selected_by_material) != {"HordeTownRoofClay", "HordeTavernTimber", "HordeHearthChar", "HordePrivyLinen"}:
         raise ValueError(f"Unexpected target material coverage: {sorted(selected_by_material)}")
+    if len(selected_by_material["HordeHearthChar"]) != 428:
+        raise ValueError("Expected 428 support-only iron triangles, including the 72 original water-table pail faces")
     # Recreate a contact-only mesh from the exact removed source triangles.
     by_name = {m.name: m for m in bpy.data.materials}
     for mat, values in selected_by_material.items():

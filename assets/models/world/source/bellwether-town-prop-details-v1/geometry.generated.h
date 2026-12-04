@@ -6,7 +6,7 @@
 namespace horde::gameplay::bellwether {
 struct BellwetherTownPropMaterialTriangleCount { std::string_view material; std::size_t triangles; };
 inline constexpr std::size_t kBellwetherTownPropVisualOnlyTriangles=6152;
-inline constexpr std::size_t kBellwetherTownPropContactProxyTriangles=4092;
+inline constexpr std::size_t kBellwetherTownPropContactProxyTriangles=4164;
 inline constexpr std::array<BellwetherTownPropMaterialTriangleCount,4> kBellwetherTownPropVisualOnlyMaterialSpans{{
     {"HordeHearthChar", 664},
     {"HordePrivyLinen", 564},
@@ -14,7 +14,7 @@ inline constexpr std::array<BellwetherTownPropMaterialTriangleCount,4> kBellweth
     {"HordeTownRoofClay", 2716}
 }};
 inline constexpr std::array<BellwetherTownPropMaterialTriangleCount,4> kBellwetherTownPropContactProxyMaterialSpans{{
-    {"HordeHearthChar", 356},
+    {"HordeHearthChar", 428},
     {"HordePrivyLinen", 300},
     {"HordeTavernTimber", 1584},
     {"HordeTownRoofClay", 1852}

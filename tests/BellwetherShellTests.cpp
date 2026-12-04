@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <iostream>
 #include <map>
+#include <string_view>
 #include <utility>
 #include <vector>
 #include "gameplay/traversal/BellwetherStock.h"
@@ -103,8 +104,9 @@ bool CheckTavernDetailCandidates(const std::filesystem::path& directory, const h
 }
 
 int main(int argc,char** argv) {
-    if(argc>2) {
-        std::cerr<<"Pass at most one B01 detail candidate directory.\n";return 2;
+    const bool alternateAssets=argc==3 && std::string_view(argv[1])=="--assets-root";
+    if((argc>2 && !alternateAssets) || (argc==2 && std::string_view(argv[1])=="--assets-root")) {
+        std::cerr<<"Usage: horde_rt_bellwether_shell_tests [detail-directory | --assets-root directory]\n";return 2;
     }
     using namespace horde::scene;
     bool ok=true;
@@ -142,7 +144,8 @@ int main(int argc,char** argv) {
     world.vertices.push_back(v);v.position[0]=-39;world.vertices.push_back(v);
     v.position[2]=1;world.vertices.push_back(v);world.indices={0,1,2};world.primitives.push_back({0,0,3,0,0});
     world.bounds={{{-40,0,0}},{{-39,0,1}}};
-    std::string error;const auto root=std::filesystem::path(HORDE_RT_SOURCE_DIR)/"assets";
+    std::string error;
+    const auto root=alternateAssets?std::filesystem::path(argv[2]):std::filesystem::path(HORDE_RT_SOURCE_DIR)/"assets";
     const auto terrainRoot=root/"models/world/runtime/chapter-terrain-v1";
     assets::AssetManifest terrainManifest;
     assets::StaticMeshAsset terrainMesh;
@@ -313,8 +316,14 @@ int main(int argc,char** argv) {
         using namespace horde::gameplay::bellwether;
         std::size_t visualOnlyTownProps=0;
         for(const auto& span:kBellwetherTownPropVisualOnlyMaterialSpans)visualOnlyTownProps+=span.triangles;
+        const auto pailIronContact=std::find_if(kBellwetherTownPropContactProxyMaterialSpans.begin(),
+            kBellwetherTownPropContactProxyMaterialSpans.end(),[](const auto& span) {
+                return span.material=="HordeHearthChar";
+            });
         check(visualOnlyTownProps==kBellwetherTownPropVisualOnlyTriangles &&
-              kBellwetherTownPropContactProxyTriangles==4092u && kStoreRoomStockTriangles==1556u &&
+              kBellwetherTownPropContactProxyTriangles==4164u &&
+              pailIronContact!=kBellwetherTownPropContactProxyMaterialSpans.end() &&
+              pailIronContact->triangles==428u && kStoreRoomStockTriangles==1556u &&
               kStoreRoomExtraSolid-kStoreRoomStockTriangles==328u,
               "market render-only detail uses original material tails and B07 adds its measured 328 contact triangles");
         check(kSquareWaymarkerSolidTriangles==1972u &&
@@ -620,6 +629,16 @@ int main(int argc,char** argv) {
                   follow(square,apronView) && follow(apronView,square) &&
                   follow(apronView,rampLane) && follow(rampLane,apronView),
                   "a grounded player can walk from the lane view to the pail, back, and toward the ramp toe");
+            // These first-visit stances were recorded between the old table and the well.
+            // Leave the fetching aisle facing the market, then turn toward the foot of the ramp.
+            constexpr BellwetherStation waterAisleExit{78.45f,129.55f};
+            for(const BellwetherStation stance:std::array{BellwetherStation{78.4511f,127.5896f},
+                                                          BellwetherStation{78.6105f,127.5663f}}) {
+                check(follow(stance,waterAisleExit) && follow(waterAisleExit,stance),
+                      "the visitor can turn out of the fetching aisle without lining up with a narrow gap");
+            }
+            check(follow(waterAisleExit,rampLane) && follow(rampLane,waterAisleExit),
+                  "the fetching aisle joins the market-side approach to the tavern ramp");
             const BellwetherStation marketWest{71.f,134.85f}, marketEast{76.15f,135.15f};
             check(follow(marketWest,marketEast) && follow(marketEast,marketWest),
                   "both market pitches open onto a continuous pedestrian apron");

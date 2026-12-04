@@ -8,7 +8,7 @@
   },
   "budgets": {
     "maxVertices": 160618,
-    "maxIndices": 212724,
+    "maxIndices": 212508,
     "maxPrimitives": 8,
     "maxMaterials": 7,
     "maxTextureLayersPerKind": 1
@@ -16,7 +16,7 @@
   "lods": [
     {
       "name": "lod0",
-      "maxTriangles": 70908
+      "maxTriangles": 70836
     }
   ],
   "requiredSockets": [],
