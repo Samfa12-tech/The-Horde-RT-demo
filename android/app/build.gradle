@@ -52,7 +52,6 @@ if (!(bellwetherPlaytestValue in ['true', 'false'])) {
     throw new GradleException('hordeBellwetherPlaytest must be true or false.')
 }
 def bellwetherPlaytest = bellwetherPlaytestValue == 'true'
-def temporalUpscaling = providers.gradleProperty('hordeTemporalUpscaling').orElse('false').get().toBoolean()
 def bellwetherCandidateValue = providers.gradleProperty('hordeBellwetherCandidate').orElse('false').get()
 if (!(bellwetherCandidateValue in ['true', 'false'])) {
     throw new GradleException('hordeBellwetherCandidate must be true or false.')
@@ -65,6 +64,10 @@ if (!(bellwetherReleaseValue in ['true', 'false'])) {
 def bellwetherReleaseEnabled = bellwetherReleaseValue == 'true'
 if ([bellwetherCandidateEnabled, bellwetherPlaytest, bellwetherReleaseEnabled].count { it } > 1) {
     throw new GradleException('Select only one Bellwether package profile.')
+}
+def temporalUpscalingValue = providers.gradleProperty('hordeTemporalUpscaling').orNull
+if (temporalUpscalingValue != null && !(temporalUpscalingValue in ['true', 'false'])) {
+    throw new GradleException('hordeTemporalUpscaling must be true or false.')
 }
 def verifyBellwetherOverlay = { File root, Map pinned, String label ->
     if (!root.isDirectory()) throw new GradleException("Bellwether ${label} root is missing.")
@@ -288,6 +291,10 @@ if (!hordeVersionMatcher.matches()) {
     throw new GradleException("VERSION must contain exactly one MAJOR.MINOR.PATCH line without whitespace.")
 }
 def hordeVersionName = hordeVersionMatcher.group(1)
+def bellwether18Profile = hordeVersionName == '1.8.0' &&
+    (bellwetherReleaseEnabled || bellwetherPlaytest || bellwetherCandidateEnabled)
+def temporalUpscaling = temporalUpscalingValue != null
+    ? temporalUpscalingValue == 'true' : bellwether18Profile
 def hordeVersionCodeMapRaw = readHordeUtf8Authority(hordeVersionCodeMapFile, 'Android version-code map')
 def hordeVersionCodeMap = new JsonSlurper().parseText(hordeVersionCodeMapRaw)
 if (!(hordeVersionCodeMap instanceof Map) || !(hordeVersionCodeMap.androidVersionCodes instanceof Map)) {
@@ -1224,6 +1231,10 @@ tasks.register('printHordeRtPolicyForTest') {
         println("debugMinRenderScale=25|releaseMinRenderScale=25|benchmarkMinRenderScale=${hordeBenchmarkMinRenderScale}")
         println("ordinaryPresentTiming=OFF|benchmarkPresentTiming=${hordePresentTimingValidation ? 'ON' : 'OFF'}")
         println("benchmarkMotionValidation=${hordeBenchmarkMotionValidation ? 'ON' : 'OFF'}")
+        println("bellwether18Profile=${bellwether18Profile}")
+        println("temporalUpscaling=${temporalUpscaling}")
+        println("temporalBuildConfig=TEMPORAL_UPSCALING=${temporalUpscaling}")
+        println("temporalNative=-DHORDE_RT_ANDROID_TEMPORAL=${temporalUpscaling ? 'ON' : 'OFF'}")
         println("stagedPrimaryDebugValidation=${hordeStagedPrimaryDebugValidation}")
         println("stagedPrimaryShaderDir=${hordeStagedPrimaryShaderDir ?: ''}")
     }
