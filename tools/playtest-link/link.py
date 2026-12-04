@@ -203,7 +203,9 @@ def capture_window(hwnd, directory):
         # A paused native menu may produce just the initial compositor frame.
         stamp = time.time_ns()
         frame.save_as_image(str(directory / "frame.jpg"))
-        (directory / "ready").write_text(str(stamp), encoding="ascii")
+        signal = directory / "ready.tmp"
+        signal.write_text(str(stamp), encoding="ascii")
+        signal.replace(directory / "ready")
         control.stop()
 
     @capture.event
