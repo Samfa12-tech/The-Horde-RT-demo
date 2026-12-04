@@ -38,7 +38,7 @@ resumption of the paused optimisation investigation.
 | 1.6.1 | Published engineering baseline; preserve receipts and deferrals. |
 | 1.6.2 | Published engine readiness and tomb/demo polish, 9 October 2026. |
 | 1.7 - Beyond the Tomb | 1.7.0 published on Windows and Android on 3 November. The [release validation](SHOWCASE_ALPHA_1_7_0_RELEASE_VALIDATION_2026-11-03.md) records the shipped builds and physical acceptance scope. |
-| 1.8 - Bellwether, NPCs and light RPG systems | Playable in private Windows and Android builds with the authored lanes, five residents and twenty-six archived voice recordings. Android playtests covered arrival at the tavern, the wayside register reward and air ward, and the west-lane silver sale and lantern fitting through reload. Near-view dressing, further phone routes, audio review, sustained performance and production integration remain open. |
+| 1.8 - Bellwether, NPCs and light RPG systems | Private Windows candidate `02168bbf` passed the copied-lookout, service, return and reload route with a new visual agent. Earlier Android playtests covered the tavern, wayside register reward, air ward, silver sale and lantern fitting. The next player checks are human wayfinding and the ordinary round trip on the current S26 Ultra build, including performance during movement. [Acceptance order](#december-audit-and-acceptance-order) |
 | Proposed 1.9 - Drowned Abbey | Approved theme, reflector and item-required Bellkeeper; delivery label provisional. |
 | Proposed 1.10 - Ashen Foundry | Approved theme, shuttered stand and item-required Master of Coin; delivery label provisional. |
 | Proposed 1.11 - Glass Court | Approved theme, focusing aperture and item-required keeper encounter; delivery label provisional. |
@@ -114,6 +114,8 @@ This refinement does not reopen deferred renderer experiments or authorize relea
 
 The [1 December project audit](reviews/2026-12-01-project-audit.md) reviewed compass branch `bb715f48`. Public 1.7.0 ends at the lookout. Private 1.8 extends the same journey to the tavern. Before expanding the town again, use the following checkpoints.
 
+**Current priority, 4 December.** Can a newcomer load their old lookout save, find the tavern, speak to the residents, use a service, find their way back and reload with what they earned? Keep successful legs as controls. Reopen one when a change affects it or a player reports a failure. The highest-value phone check is to play this journey on the S26 Ultra and identify where image quality, touch input or sustained frame times interrupt play. Defer small prop and frame-time refinements while one of those problems prevents a player finishing the visit.
+
 | Checkpoint | Evidence to retain |
 | --- | --- |
 | Compass and saves | Green campaign-session and forest-route suites on the PR. Exercise a genuine old slot near Kit and another away from him, then handoff, reload and complete an unrelated errand. Decode the same pinned compass sheet from the APK and Windows executable. Verify recovery after a temporary Windows image-load failure. |
@@ -155,7 +157,9 @@ One Windows tester followed the tankard fingerpost to the south ramp, spoke with
 
 Private Windows and Android playtests can now attach a marked game view, typed or spoken note and RT telemetry to a conversation with Codex. The Windows candidate and an intermediate S26 build returned genuine game frames. [Live playtest instructions](../tools/playtest-link/README.md)
 
-The December 4 player marked the well, market goods, cloth, hearth and a blocked market opening. The private follow-up reshapes those props, corrects the diffuse lighting on the cloth and lights the keeper with the table candle. The market warehouse now has two working entrances and a lit packing room. House A has a furnished interior and a graded doorstep. A new visitor still needs to judge the tavern approach and complete the uninterrupted lookout-to-hearth round trip. [Original observations](evidence/2026-12-04-windows-playtest/README.md) · [Follow-up checks](evidence/2026-12-04-playtest-followup/README.md)
+The December 4 player marked the well, market goods, cloth, hearth and a blocked market opening. The private follow-up reshapes those props, corrects the diffuse lighting on the cloth and lights the keeper with the table candle. The market warehouse now has two working entrances and a lit packing room. House A has a furnished interior and a graded doorstep. [Original observations](evidence/2026-12-04-windows-playtest/README.md) · [Follow-up checks](evidence/2026-12-04-playtest-followup/README.md)
+
+On Windows candidate `02168bbf`, a route-naive visual agent finished the ordinary visit in one session. From a copied schema-1 lookout save they read the market fingerpost, opened the tavern, spoke to Kit and the keeper, rested, walked to the square, found the tavern again and loaded their earned slot. The reload restored all three hearts, both flask charges and Kit’s compass. Earlier visitors had lost their way out of the well aisle and missed the hearth service. The water table now clears the aisle and the HUD names where to stand. A human first impression and the same journey on the current S26 Ultra package remain open. [First-visit evidence](evidence/2026-12-04-well-aisle/README.md)
 
 On Android, Graphics offers 25% per dimension with linear or portable temporal reconstruction. Both presented on the Galaxy S26 Ultra at 320 × 180 into 1280 × 720 and at 360 × 743 into the ordinary portrait surface. The quarter-scale route has its own identifier. The 640 × 360 benchmark keeps its original contract. [Measured costs and portrait settings](evidence/2026-12-04-quarter-scale/android.json)
 
