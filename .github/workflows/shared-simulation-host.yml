@@ -140,6 +140,7 @@ jobs:
           - os: windows-latest
             compiler: MSVC
             compiler_args: ''
+            build_jobs: 4
             # The separate WIN32 tool matrix includes SDK/Android/tool-dependent fixtures.
             # The Windows helper separately validates its portable-check exclusions.
             ctest_filter_args: >-
@@ -169,7 +170,7 @@ jobs:
           -DHORDE_RT_BUILD_VULKAN_TARGETS=OFF
 
       - name: Build shared gameplay tests
-        run: cmake --build build/host-ci --config Release --parallel 2
+        run: cmake --build build/host-ci --config Release --parallel ${{ matrix.build_jobs || 2 }}
 
       - name: Run shared gameplay tests
         if: runner.os != 'Windows'

@@ -205,9 +205,16 @@ function New-FixtureArchive([string]$Name,[string]$Platform,[string]$Omit='', [s
             }
         } finally { $seed.Dispose() }
     }
-    Copy-Item -LiteralPath $base -Destination $path
-    $zip=[IO.Compression.ZipFile]::Open($path,[IO.Compression.ZipArchiveMode]::Update)
+    # Keep an exclusive read/write handle from fixture creation through the
+    # Update archive lifetime. Reopening after Copy-Item races background ZIP
+    # scanners that can briefly claim the just-copied package.
+    $sourceStream=$null;$fixtureStream=$null;$zip=$null
     try {
+        $sourceStream=[IO.File]::OpenRead($base)
+        $fixtureStream=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+        $sourceStream.CopyTo($fixtureStream)
+        $fixtureStream.Position=0
+        $zip=[IO.Compression.ZipArchive]::new($fixtureStream,[IO.Compression.ZipArchiveMode]::Update,$true)
         if ($Omit) { $zip.GetEntry($Omit).Delete() }
         if ($Duplicate) { $null=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Horde162Path $repo $Duplicate),$Duplicate,[IO.Compression.CompressionLevel]::Fastest) }
         if ($Corrupt) {
@@ -226,7 +233,13 @@ function New-FixtureArchive([string]$Name,[string]$Platform,[string]$Omit='', [s
         # asset validator intentionally does not mistake this for Release proof.
         $entry=$zip.CreateEntry('META-INF/debug-fixture.txt');$stream=$entry.Open()
         try{$stream.WriteByte(1)}finally{$stream.Dispose()}
-    }finally{$zip.Dispose()}
+    }finally{
+        try { if($zip){$zip.Dispose()} }
+        finally {
+            try { if($fixtureStream){$fixtureStream.Dispose()} }
+            finally { if($sourceStream){$sourceStream.Dispose()} }
+        }
+    }
     $script:previousFixtureArchive=$path
     return $path
 }
