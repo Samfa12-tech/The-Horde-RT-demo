@@ -274,6 +274,11 @@ standard RT renderer. Use `--temporal` for portable temporal reconstruction.
 The path-traced renderer and vendor reconstruction runtimes have separate
 experimental builds.
 
+The packager normally uses Visual Studio's CTest. On Windows, its bundled
+CTest 3.31.6 can drop empty inherited environment values between tests and
+cause Git to reject its configuration. Pass `-CTestPath` with the path to
+CTest 4.5.1 to preserve those values throughout the same full suite.
+
 The 1.8 Android preview uses `assembleBellwetherPreview` with those same
 release inputs. It installs under the preview's existing `.debug` application
 ID with the development signature. The packager compares every game asset

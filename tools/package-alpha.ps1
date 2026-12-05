@@ -9,7 +9,8 @@ param(
     [string]$BellwetherWindowsResidents,
     [string]$BellwetherAndroidResidents,
     [string]$BellwetherVoices,
-    [string]$OutputRoot = (Join-Path $PSScriptRoot "..\releases\candidates")
+    [string]$OutputRoot = (Join-Path $PSScriptRoot "..\releases\candidates"),
+    [string]$CTestPath
 )
 
 $ErrorActionPreference = "Stop"
@@ -132,7 +133,8 @@ $bellwetherGraphics = if ($bellwetherRelease) {
 if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
 & $cmake --build $windowsBuild --config $WindowsConfiguration
 if ($LASTEXITCODE -ne 0) { throw "Windows build failed." }
-$ctest = Join-Path (Split-Path -Parent $cmake) "ctest.exe"
+$ctest = if ($CTestPath) { (Get-Item -LiteralPath $CTestPath -ErrorAction Stop).FullName }
+         else { Join-Path (Split-Path -Parent $cmake) "ctest.exe" }
 & $ctest --test-dir $windowsBuild -C $WindowsConfiguration --output-on-failure
 if ($LASTEXITCODE -ne 0) { throw "Windows CTest suite failed." }
 

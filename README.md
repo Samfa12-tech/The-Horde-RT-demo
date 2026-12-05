@@ -7,7 +7,7 @@ A native Vulkan hardware-ray-tracing game/tech demo for **Android and Windows**,
 - **Play with Codex on the private Bellwether build.** Talk to Codex while playing on Windows or the connected phone, and attach the game view and live telemetry to each observation. [Launchers and voice shortcuts](tools/playtest-link/README.md#start-a-playtest)
 - **Public release: 1.7.0 / Android code 11.** Download from [itch.io](https://samfa12.itch.io/the-horde) or [GitHub v1.7.0](https://github.com/Samfa12-tech/The-Horde-RT-demo/releases/tag/v1.7.0). The Windows ZIP and signed Android APK were published on 3 November 2026 from runtime source `d1c6d152`. [Package hashes, validation scope and publication receipt](docs/SHOWCASE_ALPHA_1_7_0_RELEASE_VALIDATION_2026-11-03.md). Published versions and codes are frozen; later documentation changes do not rebuild these downloads.
 - **What is in 1.7.** Forest surroundings and bounded routes toward Bellwether, combat lessons and skeleton revival, attack warnings and hit feedback, a healing flask and earned refill basins, Kit's basin guidance, three save slots, encounter Retry, return to the main menu, and hold Attack to sheathe. The demo ends before the unfinished village. [Release notes](docs/SHOWCASE_ALPHA_1_7_0_RELEASE_NOTES_DRAFT.md) describe the shipped scope; older design and acceptance documents retain their historical checkpoints.
-- **Private development package 1.8.0 / Android code 12.** The route continues from the lookout into Bellwether, with five residents, village services and preparations for the next expedition. [Draft release notes](docs/SHOWCASE_ALPHA_1_8_0_RELEASE_NOTES_DRAFT.md) describe the intended update.
+- **In development: Bellwether 1.8.0 / Android code 12.** Continue from the 1.7 lookout, follow Kit into the village, speak to the tavern keeper, use a service and find your way back. The [roadmap](docs/ROADMAP.md#december-audit-and-acceptance-order) tracks which parts of that trip have been played on each platform.
 - **Benchmarks and sharing.** Standard temporarily applies fixed settings and a fixed viewport, then restores your saved choices. Custom uses your selected settings in the scripted course. Results can be sent privately or published with separate explicit consent on the [community results website](https://samfa12.com/games/the-horde/benchmark-stats/). Community submissions are unverified and unranked; benchmark frame-duration figures are not a gameplay FPS guarantee.
 - **Defaults preserve personal choices.** Fresh/reset 1.7 Android uses 33% render scale, Mobile water/fire, Mist Off and particles Low; Windows particles default to Standard. The resolution slider spans 25–100%. Explicit saved choices are retained. Published 1.6.2's 50%/Mist On defaults and older 75% recommendations are historical.
 - **Performance limits remain.** No sustained mobile 30 FPS claim is made. The broader mobile optimisation investigation remains paused; the measured [experiment ledger](docs/PERFORMANCE_EXPERIMENT_LEDGER.md) records retained, rejected and unresolved work. Hardware RT remains required at every setting.
@@ -45,10 +45,18 @@ See the [validation guide](docs/AGENT_VALIDATION.md) for host-only CI commands, 
 
 ## Documentation
 
+Gameplay changes shared by Windows and Android start in the
+[simulation](src/gameplay/simulation). Bellwether's
+[dialogue](src/gameplay/dialogue) and [routes](src/gameplay/traversal)
+live beside it. For a visual change, start with the [scene](src/scene)
+and [hardware RT renderer](src/vulkan/raytracing). For a build or test
+that needs an asset in CI, update the [per-job inventory](.github/ci-lfs-assets.json).
+
 | Start here | Contents |
 | --- | --- |
 | [Experiment ledger](docs/PERFORMANCE_EXPERIMENT_LEDGER.md) | What worked, what did not, what is deferred, exact cohorts and evidence availability |
 | [Roadmap](docs/ROADMAP.md) / [source inventory](docs/ROADMAP_SOURCES.md) | Approved scope, later chapters, plans and historical records |
+| [Bellwether package and playtest evidence](docs/evidence/2026-12-04-ordinary-packages/README.md) | Windows native and temporal hearth views, Android preview contents and outstanding device checks |
 | [Current 1.7 index](docs/design/HORDE_1_7_CURRENT_DESIGN_INDEX.md) | Implemented, gated and unfinished work; scoped acceptance |
 | [Project decisions](PROJECT_DECISIONS.md) / [agent instructions](AGENTS.md) | Product and engineering contracts |
 | [1.7.0 validation](docs/SHOWCASE_ALPHA_1_7_0_RELEASE_VALIDATION_2026-11-03.md) | Published artifacts, exact validation scope and remaining limitations |
