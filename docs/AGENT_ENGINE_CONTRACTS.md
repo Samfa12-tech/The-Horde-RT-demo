@@ -15,6 +15,8 @@ Reference for the subsystem being changed, not a repository-wide reading prerequ
 
 ### Reusable visuals and bounded transport
 
+Ordinary Bellwether Windows packages default to native RT and offer portable temporal reconstruction. Android 1.8 offers a saved Linear or Temporal choice for the next launch. Record both internal and presented extents when comparing upscalers. Windows DLSS, Ray Reconstruction, FSR and path tracing use separate experimental configurations. [Renderer validation](AGENT_VALIDATION.md#windows-reconstruction)
+
 - Production props use the measured static GLB/PBR route, fixed-capacity instance/material metadata, shared sockets, and immutable BLAS. Do not restore per-object geometry/material branches or fullscreen held-torch overlays.
 - Held-prop geometry, emissive flame and direct-light placement must agree in world/hand space. Preserve wall-aware retraction, camera/body separation, selective body masks and shadow/reflection participation. The owner-accepted1.6.1 modelled viewmodel is now the normal route; retain block/full-body comparisons only when explicitly selected for diagnostics. Never silently fall back when required modelled assets are unavailable.
 - Use the reusable world-space fire, bounded dielectric glass, held-item sockets and fixed-step lantern-swing systems for extensions. Asset generation alone is not integration: preserve source/runtime separation, textures, licence evidence, budgets, and the measured runtime asset contract in `ASSET_PIPELINE.md` and root `ASSET_LICENSES.md`.

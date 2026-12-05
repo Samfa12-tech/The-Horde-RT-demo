@@ -1,6 +1,6 @@
 # The Horde - shared roadmap
 
-**Integration update, 30 October 2026:** PR27 merged to main at `f0cea47b`; this does not complete or release 1.7. Later implementation/acceptance is in the [current index](design/HORDE_1_7_CURRENT_DESIGN_INDEX.md); the detailed 12 October snapshots below remain history. See the [experiment ledger](PERFORMANCE_EXPERIMENT_LEDGER.md) for final outcomes and raw-evidence limits.
+**5 December 2026.** Bellwether 1.8 is on main at `a0f94ccc`. Public downloads are 1.7.0. The [acceptance checklist](#december-audit-and-acceptance-order) tracks the remaining player and handset checks. [Integration and final package hashes](https://github.com/Samfa12-tech/The-Horde-RT-demo/pull/90)
 
 **For Sam, Eric and Codex. Reconciled 12 October 2026.** This is the shared source of truth for each update's purpose, approved scope, boundaries, status, acceptance gates and detailed plans. A planned version is not a release promise or permission to begin every work package.
 
@@ -38,7 +38,7 @@ resumption of the paused optimisation investigation.
 | 1.6.1 | Published engineering baseline; preserve receipts and deferrals. |
 | 1.6.2 | Published engine readiness and tomb/demo polish, 9 October 2026. |
 | 1.7 - Beyond the Tomb | 1.7.0 published on Windows and Android on 3 November. The [release validation](SHOWCASE_ALPHA_1_7_0_RELEASE_VALIDATION_2026-11-03.md) records the shipped builds and physical acceptance scope. |
-| 1.8 - Bellwether, NPCs and light RPG systems | Private Windows candidate `02168bbf` passed the copied-lookout, service, return and reload route with a new visual agent. Earlier Android playtests covered the tavern, wayside register reward, air ward, silver sale and lantern fitting. The next player checks are human wayfinding and the ordinary round trip on the current S26 Ultra build, including performance during movement. [Acceptance order](#december-audit-and-acceptance-order) |
+| 1.8 - Bellwether, NPCs and light RPG systems | Integrated on main. Earlier Windows candidate `02168bbf` passed the copied-lookout round trip with a new visual agent. The merged candidate separately passed a copied tavern-save reload and Kit interaction. Human wayfinding, the ordinary S26 Ultra round trip and the updated Home-return comparison remain open. [Acceptance order](#december-audit-and-acceptance-order) |
 | Proposed 1.9 - Drowned Abbey | Approved theme, reflector and item-required Bellkeeper; delivery label provisional. |
 | Proposed 1.10 - Ashen Foundry | Approved theme, shuttered stand and item-required Master of Coin; delivery label provisional. |
 | Proposed 1.11 - Glass Court | Approved theme, focusing aperture and item-required keeper encounter; delivery label provisional. |
@@ -112,7 +112,7 @@ This refinement does not reopen deferred renderer experiments or authorize relea
 
 ### December audit and acceptance order
 
-The [1 December project audit](reviews/2026-12-01-project-audit.md) reviewed compass branch `bb715f48`. Public 1.7.0 ends at the lookout. Private 1.8 extends the same journey to the tavern. Before expanding the town again, use the following checkpoints.
+The [1 December project audit](reviews/2026-12-01-project-audit.md) reviewed compass branch `bb715f48`. Public 1.7.0 ends at the lookout. The 1.8 game on main extends the same journey to the tavern. Before expanding the town again, use the following checkpoints.
 
 **Current priority, 4 December.** Can a newcomer load their old lookout save, find the tavern, speak to the residents, use a service, find their way back and reload with what they earned? Keep successful legs as controls. Reopen one when a change affects it or a player reports a failure. The highest-value phone check is to play this journey on the S26 Ultra and identify where image quality, touch input or sustained frame times interrupt play. Defer small prop and frame-time refinements while one of those problems prevents a player finishing the visit.
 

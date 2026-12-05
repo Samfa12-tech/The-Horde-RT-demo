@@ -1,16 +1,15 @@
 # Horde Lantern RT
 
-A native Vulkan hardware-ray-tracing game/tech demo for **Android and Windows**, with a historical-gothic tomb, sword combat, physical lanterns, water, mirrors and a Keeper finale.
+Horde Lantern RT is a historical-gothic first-person game for **Android and Windows**, built on a native Vulkan hardware ray-tracing engine. Fight through the tomb, claim the lantern and help Kit reach the forest lookout. The 1.8 development game continues into the village of Bellwether.
 
 ## Play and current development
 
-- **Play with Codex on the private Bellwether build.** Talk to Codex while playing on Windows or the connected phone, and attach the game view and live telemetry to each observation. [Launchers and voice shortcuts](tools/playtest-link/README.md#start-a-playtest)
-- **Public release: 1.7.0 / Android code 11.** Download from [itch.io](https://samfa12.itch.io/the-horde) or [GitHub v1.7.0](https://github.com/Samfa12-tech/The-Horde-RT-demo/releases/tag/v1.7.0). The Windows ZIP and signed Android APK were published on 3 November 2026 from runtime source `d1c6d152`. [Package hashes, validation scope and publication receipt](docs/SHOWCASE_ALPHA_1_7_0_RELEASE_VALIDATION_2026-11-03.md). Published versions and codes are frozen; later documentation changes do not rebuild these downloads.
-- **What is in 1.7.** Forest surroundings and bounded routes toward Bellwether, combat lessons and skeleton revival, attack warnings and hit feedback, a healing flask and earned refill basins, Kit's basin guidance, three save slots, encounter Retry, return to the main menu, and hold Attack to sheathe. The demo ends before the unfinished village. [Release notes](docs/SHOWCASE_ALPHA_1_7_0_RELEASE_NOTES_DRAFT.md) describe the shipped scope; older design and acceptance documents retain their historical checkpoints.
-- **In development: Bellwether 1.8.0 / Android code 12.** Continue from the 1.7 lookout, follow Kit into the village, speak to the tavern keeper, use a service and find your way back. The [roadmap](docs/ROADMAP.md#december-audit-and-acceptance-order) tracks which parts of that trip have been played on each platform.
+- **Download 1.7.0.** The latest public release is the Windows ZIP and signed Android APK (version code 11), published on 3 November 2026. It includes the Keeper finale, Kit’s rescue, the forest route to the lookout and three save slots. [GitHub downloads](https://github.com/Samfa12-tech/The-Horde-RT-demo/releases/tag/v1.7.0) · [itch.io](https://samfa12.itch.io/the-horde) · [Release notes](docs/SHOWCASE_ALPHA_1_7_0_RELEASE_NOTES_DRAFT.md)
+- **Bellwether 1.8.0 is on `main`** (Android code 12). Continue from a 1.7 lookout save, follow Kit to the tavern, speak with residents and use village services. The merged candidate passed all 271 local host checks. On Windows RTX, Continue restored a copied tavern save and an interaction started Kit’s introduction. On Android, the preview and unsigned Release packages passed archive validation. The full village trip and short/long Home-return comparison on the Galaxy S26 Ultra are still pending for this candidate. [Integration receipt](https://github.com/Samfa12-tech/The-Horde-RT-demo/pull/90) · [1.8 acceptance checklist](docs/ROADMAP.md#december-audit-and-acceptance-order)
+- **Playtest with Codex.** Use the playtest launcher to type or speak feedback alongside the game and share its view and telemetry. The guide covers Windows and a connected Android phone. [Launchers and controls](tools/playtest-link/README.md#start-a-playtest)
 - **Benchmarks and sharing.** Standard temporarily applies fixed settings and a fixed viewport, then restores your saved choices. Custom uses your selected settings in the scripted course. Results can be sent privately or published with separate explicit consent on the [community results website](https://samfa12.com/games/the-horde/benchmark-stats/). Community submissions are unverified and unranked; benchmark frame-duration figures are not a gameplay FPS guarantee.
 - **Defaults preserve personal choices.** Fresh/reset 1.7 Android uses 33% render scale, Mobile water/fire, Mist Off and particles Low; Windows particles default to Standard. The resolution slider spans 25–100%. Explicit saved choices are retained. Published 1.6.2's 50%/Mist On defaults and older 75% recommendations are historical.
-- **Performance limits remain.** No sustained mobile 30 FPS claim is made. The broader mobile optimisation investigation remains paused; the measured [experiment ledger](docs/PERFORMANCE_EXPERIMENT_LEDGER.md) records retained, rejected and unresolved work. Hardware RT remains required at every setting.
+- **Performance limits remain.** No sustained mobile 30 FPS claim is made. The [experiment ledger](docs/PERFORMANCE_EXPERIMENT_LEDGER.md) records measured results by scene, device and graphics settings. Hardware RT remains required at every setting.
 - **Previous release: 1.6.2 / Android code 10.** [Frozen GitHub downloads](https://github.com/Samfa12-tech/The-Horde-RT-demo/releases/tag/v1.6.2), source `db62032d`, and [historical publication evidence](docs/evidence/2026-10-09-release-publication/README.md) remain available.
 
 ## Hardware and controls
@@ -23,7 +22,7 @@ Use the in-game **Controls** screen for the selected build. Android supports tou
 
 ## Build and run
 
-From the repository root on Windows, with the required native toolchain:
+For the standard Windows Debug build, use the Visual Studio 2022 x64 toolchain, CMake and the Vulkan SDK. From the repository root:
 
 ```powershell
 .\tools\restore-report-webview2.ps1
@@ -34,14 +33,14 @@ ctest --preset windows-x64-debug
 
 The WebView2 restore verifies the pinned native SDK; configure does not download it. Run the resulting `HordeLanternRT.exe` with its required runtime assets. Offline report export remains available without web verification.
 
-Android build only (does not install or clear a device):
+To build the standard Android Debug APK from the repository root:
 
 ```powershell
 cd android
 .\gradlew.bat assembleDebug --console=plain
 ```
 
-See the [validation guide](docs/AGENT_VALIDATION.md) for host-only CI commands, native presets, asset/package requirements, device evidence and targeted checks. Signing, publishing and production installation are separate actions; follow the [owner release safeguards](docs/OWNER_RELEASE_SAFETY_CHECKLIST.md). Existing published packages must not be rebuilt or replaced.
+For the **full Bellwether build**, use the 1.8 packaging instructions. Supply the pinned 1.7 foundation, resident models and voice overlay to package the staffed, voiced village for both platforms. To check existing packages, run `tools/test-alpha-packages.ps1` against the ZIP, preview APK and Release APK. [Build inputs and validation commands](docs/AGENT_VALIDATION.md#private-bellwether-playtest-packages) · [Signing and release safeguards](docs/OWNER_RELEASE_SAFETY_CHECKLIST.md)
 
 ## Documentation
 
