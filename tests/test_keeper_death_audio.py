@@ -94,7 +94,7 @@ class KeeperDeathAudioTests(unittest.TestCase):
         self.assertIn('"keeper_death", 0.28f, stereoGains, verticalMetadata', a_case)
         self.assertIn('loadSound("keeper_death", "audio/pixabay/keeper_death_core.wav")', android)
         gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
-        package = (ROOT / "tools/package-alpha.ps1").read_text(encoding="utf-8")
+        package = (ROOT / "tools/test-alpha-packages.ps1").read_text(encoding="utf-8")
         self.assertIn("include 'audio/pixabay/keeper_death_core.wav'", gradle)
         self.assertIn('"assets/audio/pixabay/keeper_death.wav"', package)
         self.assertNotIn(self.manifest["source"]["filename"], package)

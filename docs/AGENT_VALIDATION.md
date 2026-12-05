@@ -285,6 +285,29 @@ ID with the development signature. The packager compares every game asset
 and native library against the ordinary Release APK. The regular
 `assembleDebug` task remains available for development.
 
+To recheck already-created package artifacts without rebuilding or rerunning
+CTest, run the Windows-hosted, read-only archive verifier:
+
+```powershell
+.\tools\test-alpha-packages.ps1 `
+  -Version 1.8.0 -VersionCode 12 `
+  -WindowsZipPath .\releases\candidates\<candidate>\Horde-Lantern-RT-Alpha-1.8.0-Windows-x64.zip `
+  -AndroidPreviewApkPath .\releases\candidates\<candidate>\Horde-Lantern-RT-Alpha-1.8.0-Android-preview-debug-signed.apk `
+  -AndroidApkPath .\releases\candidates\<candidate>\Horde-Lantern-RT-Alpha-1.8.0-Android-UNSIGNED-DO-NOT-PUBLISH.apk `
+  -IncludeVoices
+```
+
+Set `ANDROID_HOME` or `ANDROID_SDK_ROOT` and keep the Windows SDK tools
+available. `-Aapt2Path` and `-ZipalignPath` can select explicit tools. Use
+`-IncludeVoices` when the optional 26-file voice overlay is in the package, and
+omit it otherwise. This
+command validates the supplied ZIP and APKs, reports their SHA-256 hashes, and
+cleans only its temporary extraction. It does not build, sign, write a hash
+sidecar, remove or alter package files. `package-alpha.ps1` runs the same
+verifier after creating the artifacts, then writes `SHA256SUMS.txt` and removes
+its staging directory. Version immutability, build/test policy and signing
+selection remain in the packager.
+
 For the packaged Windows campaign continuity check, create an empty
 `reports/horde-campaign-fixtures-<label>` directory in the build's source
 checkout. Pass its absolute path to `horde_rt_campaign_play_session_tests.exe

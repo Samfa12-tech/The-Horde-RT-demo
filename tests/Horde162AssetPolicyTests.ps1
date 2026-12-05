@@ -154,9 +154,25 @@ function Assert-CollapsePackageInventory([string]$Text) {
         Require (@($strings | Where-Object { $_ -ceq $name }).Count -eq 2) 'Package inventory must require the exact forest tree-pair roster in both platform archives.'
     }
     $commands=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandAst]},$true) | ForEach-Object { $_.GetCommandName() })
-    Require ($commands -contains 'Copy-Horde162RuntimeAssets' -and @($commands | Where-Object { $_ -ceq 'Assert-Horde162Package' }).Count -ge 2) 'Package inventory must use closed staging and admission.'
-    $parameters=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandParameterAst]},$true) | ForEach-Object ParameterName)
+    Require (@($commands | Where-Object { $_ -ceq 'Assert-Horde162Package' }).Count -ge 2) 'Package inventory must use closed archive admission for both platforms.'
     Require (@($parameters | Where-Object { $_ -ceq 'RequireHorde162World' }).Count -eq 1) 'Current package must request the new world contract switch.'
+}
+function Assert-PackageAlphaDelegation([string]$Text) {
+    $errors=$null; $ast=[Management.Automation.Language.Parser]::ParseInput($Text,[ref]$null,[ref]$errors)
+    Require ($errors.Count -eq 0) 'Alpha packager failed parsing.'
+    $strings=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.StringConstantExpressionAst]},$true) | ForEach-Object Value)
+    $commands=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandAst]},$true) | ForEach-Object { $_.GetCommandName() })
+    $parameters=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandParameterAst]},$true) | ForEach-Object ParameterName)
+    Require ($commands -contains 'Copy-Horde162RuntimeAssets' -and
+             @($commands | Where-Object { $_ -ceq 'Assert-Horde162Assets' }).Count -eq 1) 'Alpha packager must keep source admission and closed runtime staging.'
+    Require (@($strings | Where-Object { $_ -ceq 'test-alpha-packages.ps1' }).Count -eq 1 -and
+             $Text.Contains('WindowsZipPath = $windowsZip') -and
+             $Text.Contains('AndroidPreviewApkPath = $debugCandidate') -and
+             $Text.Contains('AndroidApkPath = $androidCandidate')) 'Alpha packaging must recheck its exact Windows and both Android artifacts through the public verifier.'
+    Require ($Text.Contains('Assert-HordeReleaseVersionIsMutable') -and $Text.Contains('HORDE_VALIDATION_UNSIGNED') -and
+             $Text.Contains('$cmake --build $windowsBuild') -and $Text.Contains('$ctest --test-dir $windowsBuild') -and
+             $Text.Contains('assembleRelease lintRelease') -and $Text.Contains('SHA256SUMS.txt') -and
+             $Text.Contains('Remove-Item -LiteralPath $stageRoot')) 'Normal packaging must retain immutable-version, signing, build/test, hash and stage-cleanup policy.'
 }
 function Assert-RagTorchPackageInventory([string]$Text) {
     $errors=$null; $ast=[Management.Automation.Language.Parser]::ParseInput($Text,[ref]$null,[ref]$errors)
@@ -334,14 +350,17 @@ try {
     $duplicate='stageAsset("models/props/runtime/player-rag-torch/asset.manifest.json", "models/props/runtime/player-rag-torch/asset.manifest.json");'
     Expect-Failure {Assert-EquipmentAndroidStaging $gradle ($activity.Replace($startupCall,$startupCall+$duplicate))} 'exact native path'
     Expect-Failure {Assert-EquipmentAndroidStaging ($gradle+"`ninclude 'models/characters/runtime/kit-warden-v1/unadmitted.glb'`n") $activity} 'closed 53-file package roster'
-    foreach ($scriptPath in @('tools/package-alpha.ps1','tools/run-foundation-validation.ps1')) {
+    foreach ($scriptPath in @('tools/test-alpha-packages.ps1','tools/run-foundation-validation.ps1')) {
         $text=Get-Content (Join-Path $repo $scriptPath) -Raw
         Assert-CollapsePackageInventory $text; ++$script:checks
         Expect-Failure {Assert-CollapsePackageInventory ($text.Replace('assets/models/world/runtime/collapsed-entry/asset.manifest.json','assets/models/world/runtime/collapsed-entry/omitted.json'))} 'both platform archives'
-        Expect-Failure {Assert-CollapsePackageInventory ($text.Replace('Copy-Horde162RuntimeAssets','Copy-UnvalidatedWorld'))} 'closed staging and admission'
         Expect-Failure {Assert-CollapsePackageInventory ($text.Replace('-RequireHorde162World',''))} 'new world contract switch'
     }
-    $packageText=Get-Content (Join-Path $repo 'tools/package-alpha.ps1') -Raw
+    $packageAlpha=Get-Content (Join-Path $repo 'tools/package-alpha.ps1') -Raw
+    Assert-PackageAlphaDelegation $packageAlpha; ++$script:checks
+    Expect-Failure {Assert-PackageAlphaDelegation ($packageAlpha.Replace('Copy-Horde162RuntimeAssets','Copy-UnvalidatedWorld'))} 'source admission and closed runtime staging'
+    Expect-Failure {Assert-PackageAlphaDelegation ($packageAlpha.Replace('test-alpha-packages.ps1','skip-alpha-package-validation.ps1'))} 'public verifier'
+    $packageText=Get-Content (Join-Path $repo 'tools/test-alpha-packages.ps1') -Raw
     Assert-RagTorchPackageInventory $packageText; ++$script:checks
     Expect-Failure {Assert-RagTorchPackageInventory ($packageText.Replace('assets/models/props/runtime/player-rag-torch/asset.manifest.json','assets/models/props/runtime/player-rag-torch/omitted.json'))} 'both platform archives'
     Expect-Failure {Assert-RagTorchPackageInventory ($packageText.Replace('assets/models/props/runtime/player-rag-torch/rag-torch-player-lod0.runtime.glb','assets/models/props/runtime/player-rag-torch/omitted.glb'))} 'both platform archives'

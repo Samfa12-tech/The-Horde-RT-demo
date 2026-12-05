@@ -24,7 +24,9 @@ are still pending.
 | Android installable preview | `1114d8eb55f9ebe9104f5628bf93733653a1738b88d7960ceb4ee30887b3121e` |
 | Android unsigned Release | `a2e3c9874ac3d7cffe9cf9a67933f6c5b05c2e1b7404c65eac2d40a8f9ac6220` |
 
-The preview and Release APKs matched across all 297 game assets and four
+The standalone archive check passed on these three files. It checked the
+packaged compass, asset and notice inventories, Windows executable resources,
+Android manifest and native alignment. The preview and Release APKs matched across all 297 game assets and four
 native libraries. Every ABI identified the game source above. Android's
 compiled resource table maps the compass to `res/Gt.png` in these APKs.
 The packaged atlas matched the pinned 1024 × 1024 image in every visible

@@ -79,14 +79,18 @@ try {
         Assert-Rejected $noScope $platform
         ++$cases
     }
-    # Keep actual package admission hooked up, including the Android debug APK.
+    # Package staging stays in the packager; archive admission is shared with
+    # the directly runnable read-only verifier.
     $package = Get-Content (Join-Path $repoRoot 'tools/package-alpha.ps1') -Raw
+    if (-not $package.Contains('Copy-HordeThirdPartyNotices -RepositoryRoot $repoRoot -PackageRoot $windowsStage')) {
+        throw 'Candidate packaging lost notice staging.'
+    }
+    $packageVerifier = Get-Content (Join-Path $repoRoot 'tools/test-alpha-packages.ps1') -Raw
     foreach ($call in @(
-        'Copy-HordeThirdPartyNotices -RepositoryRoot $repoRoot -PackageRoot $windowsStage',
         'Assert-HordeThirdPartyNoticesPackage -RepositoryRoot $repoRoot -ArchivePath $windowsZip -Platform Windows',
         'Assert-HordeThirdPartyNoticesPackage -RepositoryRoot $repoRoot -ArchivePath $debugCandidate -Platform Android',
         'Assert-HordeThirdPartyNoticesPackage -RepositoryRoot $repoRoot -ArchivePath $androidCandidate -Platform Android')) {
-        if (-not $package.Contains($call)) { throw "Candidate packaging lost notice admission: $call" }
+        if (-not $packageVerifier.Contains($call)) { throw "Candidate archive verifier lost notice admission: $call" }
     }
     $foundation = Get-Content (Join-Path $repoRoot 'tools/run-foundation-validation.ps1') -Raw
     foreach ($call in @(
@@ -108,7 +112,7 @@ try {
     if ($gradle -notmatch "(?s)from\('../../third_party/cgltf'\)\s*\{\s*include 'LICENSE'\s*rename 'LICENSE', 'cgltf-LICENSE.txt'\s*into 'THIRD_PARTY_NOTICES'\s*\}") {
         throw 'Android runtime-assets Sync must copy the full cgltf notice to the admitted APK path.'
     }
-    foreach ($relative in @('tools/package-alpha.ps1', 'tools/run-foundation-validation.ps1', 'tools/third-party-notice-policy.ps1')) {
+    foreach ($relative in @('tools/package-alpha.ps1', 'tools/test-alpha-packages.ps1', 'tools/run-foundation-validation.ps1', 'tools/third-party-notice-policy.ps1')) {
         $errors = $null
         $null = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repoRoot $relative), [ref]$null, [ref]$errors)
         if ($errors.Count) { throw "$relative does not parse: $errors" }

@@ -7,7 +7,7 @@ $required = @(
     'assets/models/player/viewmodel/runtime/gothic-traveller-viewmodel.runtime.glb')
 & python (Join-Path $PSScriptRoot 'test_ci_asset_inventory.py')
 if ($LASTEXITCODE -ne 0) { throw 'CI asset inventory check failed' }
-foreach ($relative in @('tools/package-alpha.ps1', 'tools/run-foundation-validation.ps1')) {
+foreach ($relative in @('tools/package-alpha.ps1', 'tools/test-alpha-packages.ps1', 'tools/run-foundation-validation.ps1')) {
     $errors = $null
     $ast = [Management.Automation.Language.Parser]::ParseFile(
         (Join-Path $repo $relative), [ref]$null, [ref]$errors)
@@ -16,9 +16,13 @@ foreach ($relative in @('tools/package-alpha.ps1', 'tools/run-foundation-validat
         $node -is [Management.Automation.Language.StringConstantExpressionAst]
     }, $true) | ForEach-Object { $_.Value.Replace('\', '/') })
     foreach ($name in $required) {
-        # One source-copy entry plus Windows ZIP and Android APK checks.
-        if (@($strings | Where-Object { $_ -ceq $name }).Count -ne 3) {
-            throw "$relative must stage and check both platform packages for $name"
+        $expectedCopies = switch ($relative) {
+            'tools/package-alpha.ps1' { 1; break }
+            'tools/test-alpha-packages.ps1' { 2; break }
+            default { 3 }
+        }
+        if (@($strings | Where-Object { $_ -ceq $name }).Count -ne $expectedCopies) {
+            throw "$relative has an unexpected source/stage/package count for $name (expected $expectedCopies)"
         }
     }
 }
