@@ -408,7 +408,7 @@ def verify_bellwether_track_extents():
         try:
             analyze(rows_for((800, 450, 1600, 900), False), False, 'android-rescaled.json')
         except ValueError as error:
-            assert 'Android track requires the fixed' in str(error), error
+            assert 'bellwether-track-v1 requires the fixed 640x360 internal and 1280x720 output extent' in str(error), error
         else:
             raise AssertionError('A rescaled Android track passed')
 
