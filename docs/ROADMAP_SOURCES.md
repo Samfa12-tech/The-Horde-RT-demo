@@ -1,5 +1,7 @@
 # Roadmap source inventory and reconciliation
 
+For the 1.8 game on main, use the [integration and final package hashes](https://github.com/Samfa12-tech/The-Horde-RT-demo/pull/90), [ordinary package and playtest receipt](evidence/2026-12-04-ordinary-packages/README.md) and [remaining acceptance checks](ROADMAP.md#december-audit-and-acceptance-order).
+
 [1 December game and engine audit](reviews/2026-12-01-project-audit.md) and [follow-up checkpoints](ROADMAP.md#december-audit-and-acceptance-order).
 
 The [1.7 release receipt](SHOWCASE_ALPHA_1_7_0_RELEASE_VALIDATION_2026-11-03.md) identifies the public build. The [1.7 design index](design/HORDE_1_7_CURRENT_DESIGN_INDEX.md) and [experiment ledger](PERFORMANCE_EXPERIMENT_LEDGER.md) preserve the decisions behind it. Historical PR27 links below refer to the reviewed revisions.

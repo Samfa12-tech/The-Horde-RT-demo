@@ -1,5 +1,7 @@
 # Horde Lantern RT 1.8.0 draft release notes
 
+Bellwether is integrated on main. Public downloads are still 1.7.0. [Development and playtest status](ROADMAP.md#december-audit-and-acceptance-order)
+
 - Package version: `1.8.0`
 - Android version code: `12`
 
@@ -14,5 +16,6 @@ residents use their authored dialogue, with archived voice recordings where
 included and captions for lines without a recording.
 
 The Windows and Android game builds use Vulkan hardware ray tracing and keep
-the standard campaign save locations. The package and playtest receipts
+the standard campaign save locations for ordinary releases. The installable
+Android preview uses its own application ID and save storage. The package and playtest receipts
 record validation for each build.

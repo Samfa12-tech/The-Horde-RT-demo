@@ -31,6 +31,10 @@ The lead agent, including Astra, may implement, inspect, test and fix safe local
 
 ## Keep validation storage bounded
 
+Use copied campaign slots for cross-version tests. For an existing Windows ZIP and Android APK pair, use the [standalone archive check](docs/AGENT_VALIDATION.md#private-bellwether-playtest-packages). CI asset selection lives in the [per-job LFS inventory](.github/ci-lfs-assets.json).
+
+When a fix on main satisfies an issue's acceptance criteria, close it with the verification evidence. Public release is a separate milestone.
+
 Reuse the configured build directory for each active profile and read runtime assets in place. Use the shared validation runners for packaged tests, keeping a distinct evidence directory for each run. Retain the captures, logs, settings and exact-build identifiers that support the result. Keep full packages for explicit handoffs and release or regression baselines, and retire owned transient staging after the test. See [validation storage](docs/AGENT_VALIDATION.md#validation-storage).
 
 ## Skills and delegation
