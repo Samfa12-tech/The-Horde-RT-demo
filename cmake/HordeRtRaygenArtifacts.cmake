@@ -121,6 +121,7 @@ function(horde_rt_attach_reconstruction_guides target_name repository_root platf
     add_dependencies(${target_name} ${target_name}_reconstruction_guides)
     target_include_directories(${target_name} PRIVATE "${output_dir}")
     target_compile_definitions(${target_name} PRIVATE HORDE_RT_COMPILED_GUIDE_MODE=${mode})
+    set_property(TARGET ${target_name} PROPERTY HORDE_RT_RECONSTRUCTION_SHADER_DIRECTORY "${output_dir}")
 endfunction()
 
 function(horde_rt_attach_raygen_artifacts target_name)

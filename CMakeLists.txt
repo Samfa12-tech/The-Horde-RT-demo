@@ -1859,21 +1859,26 @@ if(BUILD_TESTING)
                 set(HORDE_RT_WINDOWS_CONTAINMENT_QUALITY
                     ${HORDE_RT_DIELECTRIC_QUALITY_OVERRIDE})
             endif()
+            get_target_property(HORDE_RT_WINDOWS_CONTAINMENT_GUIDES horde_rt_probe_core
+                HORDE_RT_RECONSTRUCTION_SHADER_DIRECTORY)
+            set(HORDE_RT_WINDOWS_CONTAINMENT_ARGS
+                -TargetPath $<TARGET_FILE:horde_rt_diagnostic_window>
+                -TargetPlatform Windows
+                -Instrumentation ${HORDE_RT_WINDOWS_CONTAINMENT_INSTRUMENTATION}
+                -Quality ${HORDE_RT_WINDOWS_CONTAINMENT_QUALITY})
+            if(HORDE_RT_WINDOWS_CONTAINMENT_GUIDES)
+                list(APPEND HORDE_RT_WINDOWS_CONTAINMENT_ARGS
+                    -ReconstructionShaderDirectory "${HORDE_RT_WINDOWS_CONTAINMENT_GUIDES}")
+            endif()
             add_test(NAME horde_rt_final_windows_bundle_containment
                 COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File
                     ${CMAKE_CURRENT_SOURCE_DIR}/tools/InspectRtPipelineBundleContainment.ps1
-                    -TargetPath $<TARGET_FILE:horde_rt_diagnostic_window>
-                    -TargetPlatform Windows
-                    -Instrumentation ${HORDE_RT_WINDOWS_CONTAINMENT_INSTRUMENTATION}
-                    -Quality ${HORDE_RT_WINDOWS_CONTAINMENT_QUALITY})
+                    ${HORDE_RT_WINDOWS_CONTAINMENT_ARGS})
             add_test(NAME horde_rt_final_windows_bundle_containment_controls
                 COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File
                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/RtPipelineBundleContainmentTests.ps1
                     -Scanner ${CMAKE_CURRENT_SOURCE_DIR}/tools/InspectRtPipelineBundleContainment.ps1
-                    -TargetPath $<TARGET_FILE:horde_rt_diagnostic_window>
-                    -TargetPlatform Windows
-                    -Instrumentation ${HORDE_RT_WINDOWS_CONTAINMENT_INSTRUMENTATION}
-                    -Quality ${HORDE_RT_WINDOWS_CONTAINMENT_QUALITY}
+                    ${HORDE_RT_WINDOWS_CONTAINMENT_ARGS}
                     -PowerShellExecutable ${HORDE_RT_POWERSHELL_EXECUTABLE})
             add_test(NAME horde_rt_final_windows_bundle_containment_registration
                 COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File

@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory = $true)][ValidateSet('Windows','Android')][string]$TargetPlatform,
     [Parameter(Mandatory = $true)][ValidateSet('Shipping','Diagnostic')][string]$Instrumentation,
     [Parameter(Mandatory = $true)][ValidateSet('Mobile','High')][string]$Quality,
-    [Parameter(Mandatory = $true)][string]$PowerShellExecutable
+    [Parameter(Mandatory = $true)][string]$PowerShellExecutable,
+    [string]$ReconstructionShaderDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +24,7 @@ function Get-IncludeBytes([string]$path) {
         [Array]::Copy([BitConverter]::GetBytes([uint32]$words[$index]), 0,
                       $bytes, $index * 4, 4)
     }
-    return $bytes
+    return ,$bytes
 }
 function Get-U32([byte[]]$bytes, [int]$offset) {
     return [BitConverter]::ToUInt32($bytes, $offset)
@@ -56,30 +57,27 @@ function Add-AlignedBytes([byte[]]$prefix, [byte[]]$suffix) {
     $combined = New-Object byte[] ($prefix.Length + $padding + $suffix.Length)
     [Array]::Copy($prefix, $combined, $prefix.Length)
     [Array]::Copy($suffix, 0, $combined, $prefix.Length + $padding, $suffix.Length)
-    return $combined
+    return ,$combined
 }
-function Find-AlignedByteSequenceOffsets([byte[]]$haystack, [byte[]]$needle) {
-    $offsets = [Collections.Generic.List[int]]::new()
-    for ($offset = 0; $offset -le $haystack.Length - $needle.Length; $offset += 4) {
-        if ($haystack[$offset] -ne $needle[0] -or
-            $haystack[$offset + 1] -ne $needle[1] -or
-            $haystack[$offset + 2] -ne $needle[2] -or
-            $haystack[$offset + 3] -ne $needle[3]) { continue }
-        $equal = $true
-        for ($index = 4; $index -lt $needle.Length; ++$index) {
-            if ($haystack[$offset + $index] -ne $needle[$index]) {
-                $equal = $false
-                break
-            }
-        }
-        if ($equal) { $offsets.Add($offset) }
-    }
-    return $offsets.ToArray()
+function Get-VerifiedModuleBytes([byte[]]$bytes, $module) {
+    Assert-True ($module.offset % 4 -eq 0 -and $module.offset -ge 0 -and
+                 $module.offset + $module.words * 4 -le $bytes.Length) `
+        'Scanner reported a misaligned or out-of-range module.'
+    $payload = New-Object byte[] ($module.words * 4)
+    [Array]::Copy($bytes, $module.offset, $payload, 0, $payload.Length)
+    $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($payload)).ToLowerInvariant()
+    Assert-True ($digest -ceq $module.sha256) 'Scanner report hash disagrees with final target bytes.'
+    return ,$payload
 }
-function Invoke-ScannerExpectFailure([string]$path, [string]$expectedText) {
+$reconstructionArgs = @()
+if (-not [string]::IsNullOrWhiteSpace($ReconstructionShaderDirectory)) {
+    $reconstructionArgs = @('-ReconstructionShaderDirectory', $ReconstructionShaderDirectory)
+}
+function Invoke-ScannerExpectFailure([string]$path, [string]$expectedText, [switch]$WithoutReconstruction) {
+    $reconArgs = if (-not $WithoutReconstruction) { $reconstructionArgs }
     $output = (& $PowerShellExecutable -NoProfile -File $Scanner -TargetPath $path `
         -TargetPlatform $TargetPlatform -Instrumentation $Instrumentation `
-        -Quality $Quality -SkipExternalValidation 2>&1 |
+        -Quality $Quality -SkipExternalValidation @reconArgs 2>&1 |
         Out-String)
     $exitCode = $LASTEXITCODE
     Assert-True ($exitCode -ne 0) "Containment scanner unexpectedly accepted fixture: $path"
@@ -88,7 +86,7 @@ function Invoke-ScannerExpectFailure([string]$path, [string]$expectedText) {
 function Invoke-ScannerExpectSuccess([string]$path) {
     $output = (& $PowerShellExecutable -NoProfile -File $Scanner -TargetPath $path `
         -TargetPlatform $TargetPlatform -Instrumentation $Instrumentation `
-        -Quality $Quality -SkipExternalValidation 2>&1 |
+        -Quality $Quality -SkipExternalValidation @reconstructionArgs 2>&1 |
         Out-String)
     $exitCode = $LASTEXITCODE
     Assert-True ($exitCode -eq 0) "Containment scanner rejected valid fixture: $output"
@@ -178,6 +176,17 @@ foreach ($selectedKey in @($selected | ForEach-Object { [string]$_.Row.key })) {
     Assert-True ($selectedKey -cin @($validSummary.semanticKeys)) `
         "Valid target summary is missing semantic key: $selectedKey"
 }
+$reconstruction = @($validSummary.reconstructionModules)
+if ($reconstructionArgs.Count -eq 0) {
+    Assert-True ($reconstruction.Count -eq 0) 'Target without reconstruction reported reconstruction modules.'
+} else {
+    $roles = @($reconstruction | ForEach-Object role | Sort-Object)
+    Assert-True (($roles -join ',') -ceq 'GuidedRayGen,GuidedRayQuery,TemporalPresent') `
+        'Reconstruction target lost its guide pair or temporal presentation module.'
+    foreach ($module in $reconstruction) {
+        $null = Get-VerifiedModuleBytes $targetBytes $module
+    }
+}
 
 $temporaryParent = [IO.Path]::GetTempPath()
 $temporaryRoot = Resolve-SafeTemporaryChild `
@@ -226,16 +235,16 @@ try {
 
     $selectedModules = @()
     foreach ($descriptor in $selected) {
-        $payload = Get-IncludeBytes (
-            Join-Path $repoRoot ([string]$descriptor.Row.artifactPath))
-        $matches = @(Find-AlignedByteSequenceOffsets $targetBytes $payload)
+        $matches = @($validSummary.modules | Where-Object {
+            $_.executionModel -ceq $descriptor.ExecutionModel -and $_.sha256 -ceq $descriptor.Row.spirvSha256
+        })
         Assert-True ($matches.Count -eq 1) 'Control fixture requires one exact selected module in the valid target.'
         $selectedModules += [pscustomobject]@{
             Row = $descriptor.Row
             Backend = $descriptor.Backend
             ExecutionModel = $descriptor.ExecutionModel
-            Bytes = $payload
-            Offset = [int]$matches[0]
+            Bytes = Get-VerifiedModuleBytes $targetBytes $matches[0]
+            Offset = $matches[0].offset
         }
     }
 
@@ -312,6 +321,23 @@ try {
     [IO.File]::WriteAllBytes($unknownComputePath, $unknownCompute)
     Invoke-ScannerExpectFailure $unknownComputePath `
         'malformed, unknown, or ambiguous'
+
+    if ($reconstruction.Count -gt 0) {
+        Invoke-ScannerExpectFailure $TargetPath 'malformed, unknown, or ambiguous' -WithoutReconstruction
+
+        $temporal = $reconstruction | Where-Object role -CEQ 'TemporalPresent'
+        $missingTemporalPath = Join-Path $temporaryRoot 'missing-temporal.bin'
+        $missingTemporal = [byte[]]$targetBytes.Clone()
+        [Array]::Clear($missingTemporal, $temporal.offset, $temporal.words * 4)
+        [IO.File]::WriteAllBytes($missingTemporalPath, $missingTemporal)
+        Invoke-ScannerExpectFailure $missingTemporalPath 'Reconstruction SPIR-V module is missing or duplicated: TemporalPresent (observed 0)'
+
+        $guidedRayQuery = $reconstruction | Where-Object role -CEQ 'GuidedRayQuery'
+        $duplicateGuidePath = Join-Path $temporaryRoot 'duplicate-guide.bin'
+        $guideBytes = Get-VerifiedModuleBytes $targetBytes $guidedRayQuery
+        [IO.File]::WriteAllBytes($duplicateGuidePath, (Add-AlignedBytes $targetBytes $guideBytes))
+        Invoke-ScannerExpectFailure $duplicateGuidePath 'Reconstruction SPIR-V module is missing or duplicated: GuidedRayQuery (observed 2)'
+    }
 }
 finally {
     if (Test-Path -LiteralPath $temporaryRoot) {
