@@ -155,6 +155,7 @@ function Assert-CollapsePackageInventory([string]$Text) {
     }
     $commands=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandAst]},$true) | ForEach-Object { $_.GetCommandName() })
     Require (@($commands | Where-Object { $_ -ceq 'Assert-Horde162Package' }).Count -ge 2) 'Package inventory must use closed archive admission for both platforms.'
+    $parameters=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandParameterAst]},$true) | ForEach-Object ParameterName)
     Require (@($parameters | Where-Object { $_ -ceq 'RequireHorde162World' }).Count -eq 1) 'Current package must request the new world contract switch.'
 }
 function Assert-PackageAlphaDelegation([string]$Text) {
