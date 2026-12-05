@@ -38,12 +38,13 @@ public:
                const std::filesystem::path& report, TimePoint now,
                Route route = Route::Doorway) {
         route_ = route;
+        if (!probe.Start(state, route_)) return false;
         clock_ = gameplay::validation::ChapterRouteMeasurementClock(
-            ResidentRoundTrip() ? gameplay::validation::BellwetherDoorwayProbe::kResidentRoundTripDeadlineSeconds
+            (ResidentRoundTrip() || probe.Track()) ? gameplay::validation::BellwetherDoorwayProbe::kResidentRoundTripDeadlineSeconds
                           : gameplay::validation::ChapterRouteMeasurementClock::kDefaultDeadlineSeconds);
         frames_.open(report, std::ios::trunc);
         frames_.imbue(std::locale::classic());
-        if (!frames_ || !probe.Start(state, route_)) return false;
+        if (!frames_) return false;
         start_ = now;
 #if HORDE_RT_DISPATCH_CLOCK_PROBE
         report_ = report;
@@ -53,7 +54,7 @@ public:
 #endif
         frames_ << "phase,station,returns,elapsed_ns,present_return_ns,scene_epoch,generation,record_serial,"
                    "submission_serial,tick,completion_serial,present_serial,gpu_serial,gpu_ns,cpu_cycle_ns,"
-                   "backend,shader_sha256,internal_width,internal_height,output_width,output_height,glass_enabled,"
+                   "backend,shader_sha256,internal_width,internal_height,output_width,output_height,reconstruction,glass_enabled,"
                    "fire_count,fire_ids,tlas_instances,blas_owners,device_local_bytes,host_visible_bytes,"
                    "kit_mask,window_mask,resident_mask,record_keeper_mask,tavern_door_mask";
         if (ResidentRoundTrip()) frames_ << ",resident_slot0_id,resident_slot1_id";
@@ -172,6 +173,9 @@ public:
         const auto& frame = sample.identity.submitted;
         const auto serial = frame.submissionSerial;
         const auto phase = tag.phase;
+        const bool track = probe.Track();
+        const unsigned trackDivisor = route_ == Route::QuarterScaleTrack ? 4u : 2u;
+        const bool room = phase == "room" || phase == "staffed-interior";
         if (serial != tag.identity.submissionSerial ||
             frame.frame.recordSerial != tag.identity.frame.recordSerial ||
             frame.frame.simulationTick != tag.identity.frame.simulationTick ||
@@ -181,9 +185,10 @@ public:
             sample.presentation.lastSuccessfulPresentSubmissionSerial != serial ||
             sample.gpu.status != RtSampleStatus::Valid || !sample.gpu.hasDuration ||
             sample.gpu.completedSubmissionSerial != serial || sample.gpu.durationNanoseconds == 0 ||
-            !sample.scene.fireLighting || !sample.scene.dimensions || tag.masks[3] != 1 || tag.tavernDoorMask != 1 ||
-            (phase == "room" && (!gameplay::validation::HasBellwetherRoomFireAdmission(*sample.scene.fireLighting) ||
-                                 tag.masks != std::array<unsigned, 4>{1, tag.glassEnabled ? 1u : 0u, 1, 1})) ||
+            !sample.scene.fireLighting || !sample.scene.dimensions ||
+            (!track && tag.masks[3] != 1) || ((!track || room) && tag.tavernDoorMask != 1) ||
+            (room && (!gameplay::validation::HasBellwetherRoomFireAdmission(*sample.scene.fireLighting) ||
+                      tag.masks[0] != 1 || tag.masks[1] != (tag.glassEnabled ? 1u : 0u) || tag.masks[2] != 1)) ||
             (ResidentRoundTrip() && (tag.masks[2] != 1 ||
                 ((phase == "room" || phase == "complete" || phase == "east-fork" || phase == "stock-yard") &&
                  tag.residentSourceIds != ExpectedResidentSourceIds(phase)))) ||
@@ -196,6 +201,18 @@ public:
         const auto& dimensions = *sample.scene.dimensions;
         const auto& stages = sample.scene.stages.values;
         const auto& cycle = stages[RtStageIndex(RtStage::WholeFrameCycle)];
+        if (track && (dimensions.outputWidth != gameplay::validation::kBellwetherBenchmarkOutputWidth ||
+            dimensions.outputHeight != gameplay::validation::kBellwetherBenchmarkOutputHeight ||
+            dimensions.internalWidth != gameplay::validation::kBellwetherBenchmarkOutputWidth / trackDivisor ||
+            dimensions.internalHeight != gameplay::validation::kBellwetherBenchmarkOutputHeight / trackDivisor ||
+            !tag.glassEnabled || sample.scene.pipeline.waterQuality != RtWaterQuality::Mobile ||
+            !sample.scene.fireQuality || sample.scene.fireQuality->quality != RtFireQuality::Low ||
+            !sample.scene.shadowQuality || sample.scene.shadowQuality->mode != RtShadowMode::Current ||
+            sample.scene.actualUploadedMistEnabled != std::optional{false} ||
+            sample.scene.actualUploadedDustQuality != std::optional{graphics::DustQuality::Off})) {
+            diagnostic = "Bellwether benchmark requires the fixed extent and uploaded graphics settings.";
+            return false;
+        }
         frames_ << phase << ',' << tag.station << ',' << tag.returns << ','
                 << tag.elapsedNs << ',' << tag.presentReturnNs << ',' << epoch_ << ',' << generation_ << ','
                 << frame.frame.recordSerial << ',' << serial << ',' << frame.frame.simulationTick << ','
@@ -203,7 +220,7 @@ public:
                 << sample.gpu.completedSubmissionSerial << ',' << sample.gpu.durationNanoseconds << ',' << cycle.durationNanoseconds << ','
                 << RtExecutionModeName(sample.scene.pipeline.executionMode) << ',' << RtFixedTextView(sample.scene.pipeline.active.sha256) << ','
                 << dimensions.internalWidth << ',' << dimensions.internalHeight << ',' << dimensions.outputWidth << ','
-                << dimensions.outputHeight << ',' << (tag.glassEnabled ? 1 : 0) << ','
+                << dimensions.outputHeight << ',' << horde::graphics::ReconstructionName(dimensions.reconstruction) << ',' << (tag.glassEnabled ? 1 : 0) << ','
                 << sample.scene.fireLighting->count << ',';
         for (std::uint32_t i = 0; i < sample.scene.fireLighting->count; ++i) {
             if (i) frames_ << ';';

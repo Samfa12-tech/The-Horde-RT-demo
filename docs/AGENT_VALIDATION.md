@@ -17,6 +17,8 @@ Use the section relevant to the requested change. This guide is not a requiremen
 
 Run broader checks when coupling or a failure warrants them. After fixing a change-related failure, rerun the affected check; repeat a full lane only when the fix invalidates its evidence. Do not weaken an assertion, skip a failing gate, or change rendering quality merely to manufacture a pass. Separate pre-existing failures and environment blockers from regressions introduced by the task.
 
+For a player-led session, the [live playtest link](../tools/playtest-link/README.md) pairs a marked game frame with local voice notes and engine telemetry on Windows or the private Android app.
+
 ## Host and build commands
 
 Run from the repository root unless stated otherwise. Check current script parameters/presets when the tooling itself has changed; machine-specific SDK paths and historical test counts are not permanent requirements.
@@ -134,6 +136,71 @@ same-package relaunch checks, and close owned processes after validation.
 
 For a requested broad candidate gate, `tools/run-foundation-validation.ps1 -Mode Host` runs the foundation's host-side programme; it is not the lightweight portable CI lane. `-Mode Full` includes device work. Inspect current parameters and choose the intended device explicitly rather than trusting a historical default serial. The runner writes evidence beneath ignored `reports/` and labels its staged artefacts as unpublishable/unsigned; its success does not authorise release publication.
 
+### Optional Windows path tracing
+
+Configure the normal Windows build with `-DHORDE_RT_WINDOWS_PATH_TRACING=ON`.
+For example, use `cmake --preset windows-x64-debug -DHORDE_RT_WINDOWS_PATH_TRACING=ON`
+followed by `cmake --build --preset windows-x64-debug --target horde_rt_diagnostic_window horde_rt_pipeline_bundle_contracts_tests`.
+The build compiles and validates the Vulkan 1.2 shader and embeds it in the executable.
+Launch `HordeLanternRT.exe --path-tracing` with the usual runtime assets. The
+window title displays `[Path tracing]`; an ordinary launch selects the baseline
+hardware RT shaders. The mode requires the Vulkan ray tracing pipeline and
+hardware ray queries.
+
+The integrator traces two paths per render pixel, with up to eight surface hits
+per path on the live gameplay TLAS. It samples diffuse and GGX materials,
+mirrors, glass with thin and nested volume transport, and mapped water with
+refracted receiver rays. It evaluates environment and emissive hits and samples
+the authored sky, fire and gameplay emitters with hardware visibility. The
+existing flame field is evaluated on camera and specular paths. Flame lighting
+uses an authored local emitter approximation. Gameplay dust and Keeper
+effects retain their existing integration along the primary camera ray. The asset importer
+admits opaque and transmissive materials. The mode uses stable pixel seeds
+and computes a fresh result from the current scene every frame. Fine indirect
+lighting can show sampling noise at two samples per pixel.
+
+`horde_rt_pipeline_bundle_contracts_tests` checks the embedded raygen, exact
+SPIR-V hash, Vulkan ABI and hardware-query contract. A Debug showcase capture
+can take `--path-tracing --capture-showcase <evidence-directory> --capture-hidden`
+with the existing isolated capture setup. Use separate output directories for
+the baseline and candidate at matched scene, extent, settings and viewpoint.
+Check both selected shader keys and successful RT presentation. Path tracing
+capture, interactive movement, and sustained GPU timing are separate checks.
+
+### Windows reconstruction
+
+Configure an isolated Windows Debug build with `-DHORDE_RT_WINDOWS_TEMPORAL=ON`
+for `--temporal`. It uses the selected render scale and reconstructs to the
+current swapchain extent. For a 2× hidden capture, launch
+`--temporal --capture-showcase <evidence-directory> --capture-hidden --capture-render-scale 50`.
+Capture the same checkpoint at native resolution for comparison. Retain the
+dispatch and output extents alongside the screenshot.
+
+For private RTX validation, configure `-DHORDE_RT_WINDOWS_DLSS=ON` and set
+`HORDE_RT_NGX_SDK_ROOT` in CMake to the absolute NVIDIA NGX SDK directory that
+contains `include/` and the static-CRT libraries in `lib/Windows_x86_64/x64/`.
+Set the process environment
+variable `HORDE_RT_NGX_RUNTIME_DIR` to the private runtime directory containing
+the matching `nvngx_dlss.dll` and `nvngx_dlssd.dll`. These files stay in the
+private SDK location. The Windows app accepts `--dlss-sr` or `--dlss-rr`,
+which ask NGX for the Quality input extent for the current output. With the
+path-tracing build option enabled, `--path-tracing` can be combined with either
+DLSS mode.
+
+Check the selected Vulkan adapter, the `HORDE_NGX created` input and output
+extents, the `HORDE_NGX presented` record, and the captured output. A feature
+creation probe proves support and setup commands independently of an evaluated
+in-game frame. The `HORDE_NGX session` line reports the total successfully
+presented vendor frames and the number of history resets they used.
+
+For AMD FSR, use `--fsr-quality` or `--fsr-balanced` in a private FSR-enabled build. Record the SDK-selected provider, input and output sizes, and successful presentation on the adapter under test. [FSR build and launch](WINDOWS_FSR_PRIVATE_PLAYTEST.md)
+
+### Android temporal reconstruction
+
+Bellwether 1.8 Release, private playtest and candidate Gradle profiles include the optional Temporal code and Graphics control by default. The saved choice still defaults to **Linear**; in Graphics, set **Upscaling on next launch** to **Temporal** and relaunch. Pass `-PhordeTemporalUpscaling=false` to omit the optional code, or `-PhordeTemporalUpscaling=true` to include it in another compatible profile. Other versions and the standard opening benchmark stay on their existing graphics path by default. A private Debug cold launch also accepts the boolean intent extra `--ez horde.debug.temporal true`; this launch override is Debug-only, while the saved Graphics choice works in Release. Both initial scene creation and ordinary campaign loads use the launch selection.
+
+Compare Linear and Temporal on the same handset, APK and `bellwether-track-v1` route at 640×360 input and 1280×720 output. Check the completed frames' `reconstruction` column, frame timing, warm thermal state and moving geometry around the fire. For a host regression check, install the Python `vulkan` package and run `python tools/validate-temporal-gpu.py`. Use `--device NVIDIA` to select an adapter. Supply `--glslang <glslangValidator>` from Vulkan SDK 1.4.350.0 to compare freshly compiled GLSL with the embedded compute shader before checking its output against the numerical reference. [Android package evidence](evidence/2026-12-03-reconstruction/android.json)
+
 ### Validation storage
 
 Reuse the corresponding CMake preset or existing configured build directory
@@ -201,7 +268,45 @@ the flat Windows resident root to `-BellwetherWindowsResidents`, and the
 Android asset root containing `private_bellwether/` to
 `-BellwetherAndroidResidents`. If supplying voices, `-BellwetherVoices` selects
 the shared asset root containing `private_bellwether_voice/` and the 26 pinned
-WAVs. The ordinary Windows package keeps the Local AppData campaign profile.
+WAVs. The ordinary Windows package keeps the Local AppData campaign profile
+and reuses `build/windows-bellwether-ordinary`. Its regular launch uses the
+standard RT renderer. Use `--temporal` for portable temporal reconstruction.
+The path-traced renderer and vendor reconstruction runtimes have separate
+experimental builds.
+
+The packager normally uses Visual Studio's CTest. On Windows, its bundled
+CTest 3.31.6 can drop empty inherited environment values between tests and
+cause Git to reject its configuration. Pass `-CTestPath` with the path to
+CTest 4.5.1 to preserve those values throughout the same full suite.
+
+The 1.8 Android preview uses `assembleBellwetherPreview` with those same
+release inputs. It installs under the preview's existing `.debug` application
+ID with the development signature. The packager compares every game asset
+and native library against the ordinary Release APK. The regular
+`assembleDebug` task remains available for development.
+
+To recheck already-created package artifacts without rebuilding or rerunning
+CTest, run the Windows-hosted, read-only archive verifier:
+
+```powershell
+.\tools\test-alpha-packages.ps1 `
+  -Version 1.8.0 -VersionCode 12 `
+  -WindowsZipPath .\releases\candidates\<candidate>\Horde-Lantern-RT-Alpha-1.8.0-Windows-x64.zip `
+  -AndroidPreviewApkPath .\releases\candidates\<candidate>\Horde-Lantern-RT-Alpha-1.8.0-Android-preview-debug-signed.apk `
+  -AndroidApkPath .\releases\candidates\<candidate>\Horde-Lantern-RT-Alpha-1.8.0-Android-UNSIGNED-DO-NOT-PUBLISH.apk `
+  -IncludeVoices
+```
+
+Set `ANDROID_HOME` or `ANDROID_SDK_ROOT` and keep the Windows SDK tools
+available. `-Aapt2Path` and `-ZipalignPath` can select explicit tools. Use
+`-IncludeVoices` when the optional 26-file voice overlay is in the package, and
+omit it otherwise. This
+command validates the supplied ZIP and APKs, reports their SHA-256 hashes, and
+cleans only its temporary extraction. It does not build, sign, write a hash
+sidecar, remove or alter package files. `package-alpha.ps1` runs the same
+verifier after creating the artifacts, then writes `SHA256SUMS.txt` and removes
+its staging directory. Version immutability, build/test policy and signing
+selection remain in the packager.
 
 For the packaged Windows campaign continuity check, create an empty
 `reports/horde-campaign-fixtures-<label>` directory in the build's source
@@ -251,6 +356,81 @@ with Shipping/High shaders at the regular Windows client size. The
 analyzer checks both returns and reports timings and RT allocations for
 each staffed room visit. The hidden RT results cover GPU and native
 frame-cycle durations. Visible display pacing needs its own capture.
+
+### Private Bellwether benchmark track
+
+`bellwether-track-v1` uses the authored road and ordinary fixed-step player
+movement. A completed staffed repeat-visit fixture supplies the initial
+progression without reading or writing a campaign slot. The route walks out
+to the gate during warm-up, then measures the gate approach, market, tavern
+threshold and staffed interior in order. The final short hearth hold remains
+part of the interior section.
+
+Android requests 640×360 dispatch and 1280×720 output. The Windows native
+control renders at 100% of the ordinary game window's client resolution.
+For private Windows FSR or DLSS comparisons, keep the same client size and
+let the selected SDK preset determine the input resolution. Every completed
+row records the observed input, output and reconstruction mode.
+Both tracks use Mobile water, Low fire, Current shadows, Glass On, Mist Off, and particles Off.
+Platform shader optics, instrumentation, and backend remain explicit in the
+evidence. Keep those fixed within a comparison. These commands use the chapter
+measurement owners and private reports. Opening benchmark rules and public
+results continue to use the existing showcase route.
+
+```powershell
+./tools/measure-chapter-shipping-route.ps1 -BellwetherTrack -Configuration Debug `
+  -Executable <staged-QA-exe> -BellwetherResidentFixture <tavern-keeper-directory> `
+  -Output reports/bellwether-track-pipeline
+python tools/analyze-chapter-route-measurement.py --bellwether-track `
+  reports/bellwether-track-pipeline/bellwether-track-v1
+```
+
+The Windows launcher isolates settings and records the executable and
+resident fixture hashes. Use a fresh output prefix and `-Query` for a separate
+RayQueryCompute run. The hidden run retains the starting and final RT images,
+completed frame rows and sparse exact frame identities. CPU frame-cycle and
+GPU RT command durations describe that hidden workload.
+
+For a Windows FSR track, add `-Reconstruction fsr-quality` or
+`-Reconstruction fsr-balanced` to the launcher and `--verify-fsr-provider`
+to the analysis command. Keep the adjacent `<output>.stderr.log` with the run.
+The resulting `analysis-fsr.json` matches the SDK preset and image sizes to
+the measured run and records the provider version, provider ID and first
+successful presentation.
+
+With a reconstruction-enabled Debug executable and its private runtime
+directories configured, pass `-Reconstruction fsr-quality`, `fsr-balanced`,
+`dlss-sr` or `dlss-rr` to the same command. The analyzer checks the Windows
+run's recorded selection against every frame and retains the SDK preset in
+the result. Compare runs on the same executable, adapter, fixture, graphics
+settings and output size. The GPU command duration includes reconstruction
+and the transfer to the swapchain. The standard opening benchmark remains
+available from a native launch.
+
+For Android use the isolated Debug Bellwether playtest with an admitted private
+resident roster. Cold-launch its normal activity with
+`--es horde.debug.checkpoint bellwether-track-v1 --ez horde.debug.autostart true`
+through `adb shell am start`. The private automation override applies the
+fixed buffer and settings for that process. Export
+`files/reports/bellwether-track-v1.csv` with the existing Debug report workflow
+after the current launch logs `HORDE_BELLWETHER_BENCHMARK_TRACK complete`.
+Keep the associated `bellwether-track-v1-final.ppm` if its capture succeeded.
+Analyze the export directory with the same `--bellwether-track` command. Close
+the isolated process after export to return to normal app settings on relaunch.
+
+For the private Temporal comparison at 25% per axis, launch
+`bellwether-track-quarter-v1` with the same autostart option and an explicit
+`--ez horde.debug.temporal false` or `true`. This route fixes the RT dispatch
+at 320×180 and output at 1280×720. Export `bellwether-track-quarter-v1.csv`
+after `HORDE_BELLWETHER_QUARTER_SCALE_TRACK complete` and analyze it with
+`--android-bellwether-quarter-scale-track`. The ordinary graphics menu's 25%
+setting scales the device's actual viewport, which may have a different pixel count.
+
+The analyzer requires the ordered sections, continuous completed-frame identity,
+valid timings and observed fixed resolution. It reports minimum, median,
+p95, p99, maximum, and the count of intervals over 50 ms by section. Android
+also reports successful-present API return intervals. These intervals describe
+the application owner clock.
 
 On Android, build `:app:assembleDebug` with `-PhordeBellwetherPlaytest=true` and the
 `hordeBellwetherResidentDir`, `hordeBellwetherVoiceDir`, `hordeFlaskCandidateDir`

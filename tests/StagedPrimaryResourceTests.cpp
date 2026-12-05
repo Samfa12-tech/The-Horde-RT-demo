@@ -266,9 +266,11 @@ void TestResizeInventoryAndUniqueOwner(CheckState& check, Context& c, RtGpuResou
 namespace horde::vulkan::raytracing {
 // Test-only doubles: production StagedPrimaryPass is linked unchanged, while
 // buffer ownership is deterministic and never calls a Vulkan driver.
-std::optional<RtDescriptorIoContract> TryMakeRtDescriptorIoContract(RtInstrumentation instrumentation) noexcept
+std::optional<RtDescriptorIoContract> TryMakeRtDescriptorIoContract(
+    RtInstrumentation instrumentation, RtReconstructionGuideMode guides) noexcept
 {
-    if (instrumentation != RtInstrumentation::Shipping && instrumentation != RtInstrumentation::Diagnostic)
+    if (guides != RtReconstructionGuideMode::Off ||
+        (instrumentation != RtInstrumentation::Shipping && instrumentation != RtInstrumentation::Diagnostic))
         return std::nullopt;
     RtDescriptorIoContract contract{};
     contract.instrumentation = instrumentation;

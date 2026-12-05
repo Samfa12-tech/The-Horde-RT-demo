@@ -27,6 +27,8 @@ function Assert-CollapseGradleInventory([string]$Text) {
         'models/world/runtime/forest-road-clue-v1/horde-road-waystone.glb',
         'models/world/runtime/bellwether-tavern-v1/asset.manifest.json',
         'models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb',
+        'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json',
+        'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb',
         'models/world/runtime/bellwether-tavern-v1/garden-crops.manifest.json',
         'models/world/runtime/bellwether-tavern-v1/garden-crops.glb',
         'models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json',
@@ -117,7 +119,7 @@ function Assert-EquipmentAndroidStaging([string]$Gradle, [string]$Activity) {
                        $_ -like 'textures/props/runtime/bellwether-roof-v1/*.android.ktx2' -or
                        $_ -like 'models/characters/runtime/kit-warden-v1/*' -or
                        $_ -like 'textures/characters/runtime/kit-warden-v1/*.android.ktx2' })
-    Require ($required.Count -eq 51) 'Android equipment and chapter staging require the closed 51-file package roster.'
+    Require ($required.Count -eq 53) 'Android equipment and chapter staging require the closed 53-file package roster.'
     $startup=@([regex]::Matches($Activity,
         '(?ms)^    StartupDiagnostics prepareInitialDiagnostics\(\)\s*\{(.*?)^    \}'))
     $helper=@([regex]::Matches($Activity,
@@ -152,9 +154,26 @@ function Assert-CollapsePackageInventory([string]$Text) {
         Require (@($strings | Where-Object { $_ -ceq $name }).Count -eq 2) 'Package inventory must require the exact forest tree-pair roster in both platform archives.'
     }
     $commands=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandAst]},$true) | ForEach-Object { $_.GetCommandName() })
-    Require ($commands -contains 'Copy-Horde162RuntimeAssets' -and @($commands | Where-Object { $_ -ceq 'Assert-Horde162Package' }).Count -ge 2) 'Package inventory must use closed staging and admission.'
+    Require (@($commands | Where-Object { $_ -ceq 'Assert-Horde162Package' }).Count -ge 2) 'Package inventory must use closed archive admission for both platforms.'
     $parameters=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandParameterAst]},$true) | ForEach-Object ParameterName)
     Require (@($parameters | Where-Object { $_ -ceq 'RequireHorde162World' }).Count -eq 1) 'Current package must request the new world contract switch.'
+}
+function Assert-PackageAlphaDelegation([string]$Text) {
+    $errors=$null; $ast=[Management.Automation.Language.Parser]::ParseInput($Text,[ref]$null,[ref]$errors)
+    Require ($errors.Count -eq 0) 'Alpha packager failed parsing.'
+    $strings=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.StringConstantExpressionAst]},$true) | ForEach-Object Value)
+    $commands=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandAst]},$true) | ForEach-Object { $_.GetCommandName() })
+    $parameters=@($ast.FindAll({param($node) $node -is [Management.Automation.Language.CommandParameterAst]},$true) | ForEach-Object ParameterName)
+    Require ($commands -contains 'Copy-Horde162RuntimeAssets' -and
+             @($commands | Where-Object { $_ -ceq 'Assert-Horde162Assets' }).Count -eq 1) 'Alpha packager must keep source admission and closed runtime staging.'
+    Require (@($strings | Where-Object { $_ -ceq 'test-alpha-packages.ps1' }).Count -eq 1 -and
+             $Text.Contains('WindowsZipPath = $windowsZip') -and
+             $Text.Contains('AndroidPreviewApkPath = $debugCandidate') -and
+             $Text.Contains('AndroidApkPath = $androidCandidate')) 'Alpha packaging must recheck its exact Windows and both Android artifacts through the public verifier.'
+    Require ($Text.Contains('Assert-HordeReleaseVersionIsMutable') -and $Text.Contains('HORDE_VALIDATION_UNSIGNED') -and
+             $Text.Contains('$cmake --build $windowsBuild') -and $Text.Contains('$ctest --test-dir $windowsBuild') -and
+             $Text.Contains('assembleRelease lintRelease') -and $Text.Contains('SHA256SUMS.txt') -and
+             $Text.Contains('Remove-Item -LiteralPath $stageRoot')) 'Normal packaging must retain immutable-version, signing, build/test, hash and stage-cleanup policy.'
 }
 function Assert-RagTorchPackageInventory([string]$Text) {
     $errors=$null; $ast=[Management.Automation.Language.Parser]::ParseInput($Text,[ref]$null,[ref]$errors)
@@ -203,9 +222,16 @@ function New-FixtureArchive([string]$Name,[string]$Platform,[string]$Omit='', [s
             }
         } finally { $seed.Dispose() }
     }
-    Copy-Item -LiteralPath $base -Destination $path
-    $zip=[IO.Compression.ZipFile]::Open($path,[IO.Compression.ZipArchiveMode]::Update)
+    # Keep an exclusive read/write handle from fixture creation through the
+    # Update archive lifetime. Reopening after Copy-Item races background ZIP
+    # scanners that can briefly claim the just-copied package.
+    $sourceStream=$null;$fixtureStream=$null;$zip=$null
     try {
+        $sourceStream=[IO.File]::OpenRead($base)
+        $fixtureStream=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+        $sourceStream.CopyTo($fixtureStream)
+        $fixtureStream.Position=0
+        $zip=[IO.Compression.ZipArchive]::new($fixtureStream,[IO.Compression.ZipArchiveMode]::Update,$true)
         if ($Omit) { $zip.GetEntry($Omit).Delete() }
         if ($Duplicate) { $null=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Horde162Path $repo $Duplicate),$Duplicate,[IO.Compression.CompressionLevel]::Fastest) }
         if ($Corrupt) {
@@ -224,7 +250,13 @@ function New-FixtureArchive([string]$Name,[string]$Platform,[string]$Omit='', [s
         # asset validator intentionally does not mistake this for Release proof.
         $entry=$zip.CreateEntry('META-INF/debug-fixture.txt');$stream=$entry.Open()
         try{$stream.WriteByte(1)}finally{$stream.Dispose()}
-    }finally{$zip.Dispose()}
+    }finally{
+        try { if($zip){$zip.Dispose()} }
+        finally {
+            try { if($fixtureStream){$fixtureStream.Dispose()} }
+            finally { if($sourceStream){$sourceStream.Dispose()} }
+        }
+    }
     $script:previousFixtureArchive=$path
     return $path
 }
@@ -318,15 +350,18 @@ try {
     Expect-Failure {Assert-EquipmentAndroidStaging $gradle ($activity.Replace($startupCall,$startupCall+' stageRuntimeAssetCache();'))} 'once before native report-root publication'
     $duplicate='stageAsset("models/props/runtime/player-rag-torch/asset.manifest.json", "models/props/runtime/player-rag-torch/asset.manifest.json");'
     Expect-Failure {Assert-EquipmentAndroidStaging $gradle ($activity.Replace($startupCall,$startupCall+$duplicate))} 'exact native path'
-    Expect-Failure {Assert-EquipmentAndroidStaging ($gradle+"`ninclude 'models/characters/runtime/kit-warden-v1/unadmitted.glb'`n") $activity} 'closed 51-file package roster'
-    foreach ($scriptPath in @('tools/package-alpha.ps1','tools/run-foundation-validation.ps1')) {
+    Expect-Failure {Assert-EquipmentAndroidStaging ($gradle+"`ninclude 'models/characters/runtime/kit-warden-v1/unadmitted.glb'`n") $activity} 'closed 53-file package roster'
+    foreach ($scriptPath in @('tools/test-alpha-packages.ps1','tools/run-foundation-validation.ps1')) {
         $text=Get-Content (Join-Path $repo $scriptPath) -Raw
         Assert-CollapsePackageInventory $text; ++$script:checks
         Expect-Failure {Assert-CollapsePackageInventory ($text.Replace('assets/models/world/runtime/collapsed-entry/asset.manifest.json','assets/models/world/runtime/collapsed-entry/omitted.json'))} 'both platform archives'
-        Expect-Failure {Assert-CollapsePackageInventory ($text.Replace('Copy-Horde162RuntimeAssets','Copy-UnvalidatedWorld'))} 'closed staging and admission'
         Expect-Failure {Assert-CollapsePackageInventory ($text.Replace('-RequireHorde162World',''))} 'new world contract switch'
     }
-    $packageText=Get-Content (Join-Path $repo 'tools/package-alpha.ps1') -Raw
+    $packageAlpha=Get-Content (Join-Path $repo 'tools/package-alpha.ps1') -Raw
+    Assert-PackageAlphaDelegation $packageAlpha; ++$script:checks
+    Expect-Failure {Assert-PackageAlphaDelegation ($packageAlpha.Replace('Copy-Horde162RuntimeAssets','Copy-UnvalidatedWorld'))} 'source admission and closed runtime staging'
+    Expect-Failure {Assert-PackageAlphaDelegation ($packageAlpha.Replace('test-alpha-packages.ps1','skip-alpha-package-validation.ps1'))} 'public verifier'
+    $packageText=Get-Content (Join-Path $repo 'tools/test-alpha-packages.ps1') -Raw
     Assert-RagTorchPackageInventory $packageText; ++$script:checks
     Expect-Failure {Assert-RagTorchPackageInventory ($packageText.Replace('assets/models/props/runtime/player-rag-torch/asset.manifest.json','assets/models/props/runtime/player-rag-torch/omitted.json'))} 'both platform archives'
     Expect-Failure {Assert-RagTorchPackageInventory ($packageText.Replace('assets/models/props/runtime/player-rag-torch/rag-torch-player-lod0.runtime.glb','assets/models/props/runtime/player-rag-torch/omitted.glb'))} 'both platform archives'
@@ -370,9 +405,9 @@ try {
     $windows=@(Get-Horde162RuntimeFiles $repo Windows);$android=@(Get-Horde162RuntimeFiles $repo Android)
     $baseWindows=@(Get-Horde162AssetSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Windows'})
     $baseAndroid=@(Get-Horde162AssetSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Android'})
-    Require ($baseWindows.Count + @(Get-Horde162ManifestSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Windows'}).Count -eq 89 -and
-             $baseAndroid.Count + @(Get-Horde162ManifestSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Android'}).Count -eq 90) 'Both base runtime rosters include the Bellwether world assets.'
-    Require ($windows.Count -eq 149 -and $android.Count -eq 150) 'Both platforms have the expected full runtime asset roster.'
+    Require ($baseWindows.Count + @(Get-Horde162ManifestSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Windows'}).Count -eq 91 -and
+             $baseAndroid.Count + @(Get-Horde162ManifestSpecification | Where-Object {$_.Platform -ceq 'Both' -or $_.Platform -ceq 'Android'}).Count -eq 92) 'Both base runtime rosters include the Bellwether world assets and separated prop contact.'
+    Require ($windows.Count -eq 151 -and $android.Count -eq 152) 'Both platforms have the expected full runtime asset roster.'
     $woodland=@('asset.manifest.json','runtime-roster.json','pine-middle.glb','alder-middle.glb','pine-far.glb','alder-far.glb','boundary-panel.glb','woodland-low-fern.glb')
     foreach($name in $woodland) {
         $path='models/world/runtime/forest-surroundings-v1/'+$name
@@ -403,6 +438,8 @@ try {
     }
     $townFiles=@('models/world/runtime/bellwether-tavern-v1/asset.manifest.json',
         'models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb',
+        'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json',
+        'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb',
         'models/world/runtime/bellwether-tavern-v1/garden-crops.manifest.json',
         'models/world/runtime/bellwether-tavern-v1/garden-crops.glb',
         'models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json',
@@ -437,6 +474,54 @@ try {
         Require (@($windows | Where-Object {$_ -ceq $town}).Count -eq 1 -and
                  @($android | Where-Object {$_ -ceq $town}).Count -eq 1) 'Each exact town payload is admitted once on both platforms.'
     }
+    $bellwetherManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/asset.manifest.json'
+    $bellwetherManifest=Get-Content -LiteralPath $bellwetherManifestPath -Raw | ConvertFrom-Json
+    Require ($bellwetherManifest.budgets.maxVertices -eq 160618 -and
+             $bellwetherManifest.budgets.maxIndices -eq 212508 -and
+             $bellwetherManifest.budgets.maxPrimitives -eq 8 -and
+             $bellwetherManifest.budgets.maxMaterials -eq 7 -and
+             $bellwetherManifest.lods[0].maxTriangles -eq 70836) 'The combined town keeps the seven-material/eight-primitive inventory and exact geometry budget.'
+    $propProxyManifestPath=Join-Path $repo 'assets/models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json'
+    $propProxyManifest=Get-Content -LiteralPath $propProxyManifestPath -Raw | ConvertFrom-Json
+    Require ($propProxyManifest.asset -eq 'bellwether-town-prop-contact-proxies' -and
+             $propProxyManifest.budgets.maxVertices -eq 12492 -and
+             $propProxyManifest.budgets.maxIndices -eq 12492 -and
+             $propProxyManifest.budgets.maxPrimitives -eq 4 -and
+             $propProxyManifest.budgets.maxMaterials -eq 4 -and
+             $propProxyManifest.budgets.maxTextureLayersPerKind -eq 1 -and
+             $propProxyManifest.lods[0].maxTriangles -eq 4164) 'The contact proxy stays a bounded four-material support-only asset.'
+    $townPropGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-town-prop-details-v1/geometry.generated.h') -Raw
+    Require ($townPropGeometry -match 'kBellwetherTownPropVisualOnlyTriangles=6152;' -and
+             $townPropGeometry -match 'kBellwetherTownPropContactProxyTriangles=4164;' -and
+             $townPropGeometry -match '"HordeHearthChar", 428' -and
+             $townPropGeometry -match '"HordePrivyLinen", 300') 'The exact 4,164 removed prop faces stay in contact, including the 72 pail remnants, while 6,152 replacement faces remain render-only.'
+    $pailRepairReceiptPath=Join-Path $repo 'assets/models/world/source/bellwether-town-prop-details-v1/pail-remnants-repair-receipt.json'
+    if (Test-Path -LiteralPath $pailRepairReceiptPath) {
+        $pailRepairReceipt=Get-Content -LiteralPath $pailRepairReceiptPath -Raw | ConvertFrom-Json
+        Require ($pailRepairReceipt.owners.'Pail bail' -eq 12 -and
+                 $pailRepairReceipt.owners.'Pail bail.001' -eq 12 -and
+                 $pailRepairReceipt.owners.'Open coopered pail' -eq 48 -and
+                 $pailRepairReceipt.transferredTriangles -eq 72 -and
+                 $pailRepairReceipt.renderedOwnerTrianglesAfterRepair -eq 0 -and
+                 $pailRepairReceipt.preexistingContactTrianglesPreservedAsPrefix -eq 4092 -and
+                 $pailRepairReceipt.contactProxyTriangleCountAfterRepair -eq 4164 -and
+                 $pailRepairReceipt.recipeSha256 -eq (Get-FileHash -LiteralPath (Join-Path $repo 'tools/repair-bellwether-pail-remnants.py') -Algorithm SHA256).Hash) 'The pail repair transfers exactly 12 + 12 + 48 iron faces and retains the previous proxy prefix.'
+    } else {
+        Require $false 'The pail remnants repair receipt is present.'
+    }
+    $tablePlacement=Get-Content -LiteralPath (Join-Path (Split-Path $pailRepairReceiptPath) 'water-table-placement.json') -Raw | ConvertFrom-Json
+    Require ($tablePlacement.sourceTownSha256 -eq $pailRepairReceipt.files.'bellwether-tavern-v1.glb' -and
+             $tablePlacement.sourceProxySha256 -eq $pailRepairReceipt.files.'town-prop-contact-proxies.glb' -and
+             $tablePlacement.visualTriangles -eq 1460 -and $tablePlacement.contactTriangles -eq 748 -and
+             $tablePlacement.recipeSha256 -eq (Get-FileHash -LiteralPath (Join-Path $repo 'tools/place-bellwether-water-table.py')).Hash) 'The fetching table relocates its exact visible and contact parts from the repaired town.'
+    $storeGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-store-room-v1/geometry.generated.h') -Raw
+    Require ($storeGeometry -match 'kStoreRoomExtraSolid=1884' -and
+             $storeGeometry -match 'kStoreRoomExtraGround=14' -and
+             $storeGeometry -match 'kStoreRoomStockTriangles=1556') 'The store contribution retains its measured contact, stock and walkable counts.'
+    $hearthGeometry=Get-Content -LiteralPath (Join-Path $repo 'assets/models/world/source/bellwether-hearth-dressing-v1/geometry.generated.h') -Raw
+    Require ($hearthGeometry -match 'kBellwetherHearthDressingRenderTriangles=520;' -and
+             $hearthGeometry -match 'kBellwetherHearthDressingContactTriangles=128;' -and
+             $hearthGeometry -match 'kBellwetherHearthDressingVisualOnlyTriangles=392;') 'The private source receipt pins 520 rendered hearth triangles and the exact 128-contact/392-visual-only split.'
     $understory=@('models/world/runtime/forest-understory-v1/asset.manifest.json',
         'models/world/runtime/forest-understory-v1/horde-fern-open-clump.glb',
         'models/world/runtime/forest-understory-v1/horde-fern-small-clump.glb')

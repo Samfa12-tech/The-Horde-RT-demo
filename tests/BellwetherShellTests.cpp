@@ -1,3 +1,4 @@
+#include "gameplay/simulation/GameSimulation.h"
 #include "scene/BellwetherShell.h"
 #include "gameplay/effects/BellwetherHearth.h"
 #include "gameplay/simulation/DevelopmentWorldRoute.h"
@@ -22,7 +23,9 @@
 #include <cstdint>
 #include <iostream>
 #include <map>
+#include <string_view>
 #include <utility>
+#include <vector>
 #include "gameplay/traversal/BellwetherStock.h"
 
 namespace {
@@ -101,8 +104,9 @@ bool CheckTavernDetailCandidates(const std::filesystem::path& directory, const h
 }
 
 int main(int argc,char** argv) {
-    if(argc>2) {
-        std::cerr<<"Pass at most one B01 detail candidate directory.\n";return 2;
+    const bool alternateAssets=argc==3 && std::string_view(argv[1])=="--assets-root";
+    if((argc>2 && !alternateAssets) || (argc==2 && std::string_view(argv[1])=="--assets-root")) {
+        std::cerr<<"Usage: horde_rt_bellwether_shell_tests [detail-directory | --assets-root directory]\n";return 2;
     }
     using namespace horde::scene;
     bool ok=true;
@@ -140,7 +144,8 @@ int main(int argc,char** argv) {
     world.vertices.push_back(v);v.position[0]=-39;world.vertices.push_back(v);
     v.position[2]=1;world.vertices.push_back(v);world.indices={0,1,2};world.primitives.push_back({0,0,3,0,0});
     world.bounds={{{-40,0,0}},{{-39,0,1}}};
-    std::string error;const auto root=std::filesystem::path(HORDE_RT_SOURCE_DIR)/"assets";
+    std::string error;
+    const auto root=alternateAssets?std::filesystem::path(argv[2]):std::filesystem::path(HORDE_RT_SOURCE_DIR)/"assets";
     const auto terrainRoot=root/"models/world/runtime/chapter-terrain-v1";
     assets::AssetManifest terrainManifest;
     assets::StaticMeshAsset terrainMesh;
@@ -212,6 +217,31 @@ int main(int argc,char** argv) {
     check(result,"real exported town and its tavern interior enter the native world owner");
     if(result) {
         using namespace horde::gameplay::bellwether;
+        const auto& cookpot=kBellwetherHearthDressingCookpot;
+        const auto& fire=horde::gameplay::effects::kBellwetherHearthFlame;
+        constexpr float hearthFireRadius=.42f;
+        const float cookpotFireDistance=std::hypot(cookpot[0]-fire[0],cookpot[2]-fire[2]);
+        check(kBellwetherHearthDressingRenderTriangles==520u &&
+              kBellwetherHearthDressingContactTriangles==128u &&
+              kBellwetherHearthDressingVisualOnlyTriangles==392u &&
+              std::abs(cookpotFireDistance-.78339f)<.001f &&
+              cookpotFireDistance>hearthFireRadius+.225f,
+              "the 520-triangle hearth layer keeps 128 physical and 392 visual-only triangles on existing rows");
+        const auto hearthView=support->Query(83.8044f,109.9605f);
+        check(hearthView.found && support->NonWalkableVolumeClear(
+                  83.8044f,109.9605f,83.8044f,109.9605f,
+                  hearthView.worldY+.05f,hearthView.worldY+1.80f,horde::gameplay::kPlayerCollisionRadius),
+              "the recorded first-person hearth view keeps its standing capsule clear of the new dressing");
+        const auto woodXZ=kBellwetherHearthDressingWoodStackXZ;
+        const auto woodGround=support->Query(woodXZ[0],woodXZ[1]);
+        check(woodGround.found && !support->NonWalkableVolumeClear(
+                  woodXZ[0]-.25f,woodXZ[1],woodXZ[0]+.25f,woodXZ[1],
+                  woodGround.worldY+.06f,woodGround.worldY+.33f,.04f),
+              "the split billets rest on native ground and have solid contact on the hearth shoulder");
+        constexpr float hearthSillY=-8.7095508f;
+        check(!support->NonWalkableVolumeClear(80.85f,109.90f,80.85f,109.90f,
+                  hearthSillY+1.84f-.015f,hearthSillY+1.84f+.015f,.025f),
+              "the projecting stone mantel remains a physical ledge");
         const auto& foot=kMillBenchLampFoot;
         const auto& flame=kMillBenchLampFlame;
         const auto& light=kMillBenchLampLight;
@@ -277,9 +307,25 @@ int main(int argc,char** argv) {
                       "render detail preserves the original gameplay contact and route support");
             }
         }
-        check(world.indices.size()==before.indices.size()+(kBellwetherSolidTriangles+kBellwetherGroundTriangles)*3,
+        check(world.indices.size()==before.indices.size()+(
+                  horde::scene::kBellwetherSolidTriangles-
+                  horde::gameplay::bellwether::kBellwetherTownPropContactProxyTriangles+
+                  horde::gameplay::bellwether::kBellwetherTownPropVisualOnlyTriangles+
+                  horde::scene::kBellwetherGroundTriangles)*3,
             "the complete bounded town and tavern geometry is rendered");
         using namespace horde::gameplay::bellwether;
+        std::size_t visualOnlyTownProps=0;
+        for(const auto& span:kBellwetherTownPropVisualOnlyMaterialSpans)visualOnlyTownProps+=span.triangles;
+        const auto pailIronContact=std::find_if(kBellwetherTownPropContactProxyMaterialSpans.begin(),
+            kBellwetherTownPropContactProxyMaterialSpans.end(),[](const auto& span) {
+                return span.material=="HordeHearthChar";
+            });
+        check(visualOnlyTownProps==kBellwetherTownPropVisualOnlyTriangles &&
+              kBellwetherTownPropContactProxyTriangles==4164u &&
+              pailIronContact!=kBellwetherTownPropContactProxyMaterialSpans.end() &&
+              pailIronContact->triangles==428u && kStoreRoomStockTriangles==1556u &&
+              kStoreRoomExtraSolid-kStoreRoomStockTriangles==328u,
+              "market render-only detail uses original material tails and B07 adds its measured 328 contact triangles");
         check(kSquareWaymarkerSolidTriangles==1972u &&
               kSquareWaymarkerSignTriangles==752u && kSquareWaymarkerCaskTriangles==1100u &&
               kSquareWaymarkerLampTriangles==120u,
@@ -304,9 +350,24 @@ int main(int argc,char** argv) {
               tile!=world.materials.end() && tile->deferTextureAllocation &&
               linen!=world.materials.end() && linen->textureGroup<0 && !linen->deferTextureAllocation,
               "village roofs share one tile family and market canopies use opaque untextured linen");
-        check(support->NonWalkableTriangleCount()==kBellwetherSolidTriangles+kBellwetherGlazingTriangles &&
+        check(support->NonWalkableTriangleCount()==
+                  kBellwetherSolidTriangles-kBellwetherHearthDressingVisualOnlyTriangles-
+                      kStoreRoomStockTriangles-kGardenInteriorDetailTriangles-kCivicFurnitureDetail+kBellwetherGlazingTriangles &&
               support->TriangleCount()==originalTerrain->TriangleCount()+kBellwetherGroundTriangles,
             "render contact preserves the authored distinction between solids and walkable surfaces");
+        {
+            constexpr float radius=horde::gameplay::kPlayerCollisionRadius;
+            constexpr std::array<std::array<float,5>,4> spans{{
+                {61.70f,71.11f,1.f,0.f,-2.13f}, {62.15f,73.63f,1.f,0.f,-2.66f},
+                {63.38f,76.00f,.7f,-.7f,-3.01f}, {65.70f,77.f,0.f,1.f,-2.76f}}};
+            for(const auto& [x,z,dx,dz,y]:spans) {
+                check(!support->NonWalkableVolumeClear(x-dx*.5f,z-dz*.5f,x+dx*.5f,z+dz*.5f,
+                          y-.08f,y+.08f,radius) &&
+                      !support->NonWalkableVolumeClear(x+dx*.5f,z+dz*.5f,x-dx*.5f,z-dz*.5f,
+                          y-.08f,y+.08f,radius),
+                      "authored church return rail faces obstruct crossing each span in both directions");
+            }
+        }
         {
             using namespace horde::gameplay::traversal;
             constexpr float radius=horde::gameplay::kPlayerCollisionRadius;
@@ -452,6 +513,47 @@ int main(int argc,char** argv) {
                 check(follow(forestArrival[i-1],forestArrival[i]) &&
                       follow(forestArrival[i],forestArrival[i-1]),
                       "the mapped earth-and-stone route carries the walking capsule from the dirt join to the village in both directions");
+            constexpr std::array<BellwetherStation,5> millFloor{{
+                {116.85f,113.2f},{118.85f,113.2f},{122.4f,113.2f},{125.15f,112.1f},{126.8f,110.95f}}};
+            for(std::size_t i=1;i<millFloor.size();++i)
+                check(follow(millFloor[i-1],millFloor[i]) && follow(millFloor[i],millFloor[i-1]),
+                      "the mill landing and grinding floor carry the capsule in both directions");
+            constexpr std::array<BellwetherStation,6> nave{{
+                {76.3f,75.2f},{76.3f,74.1f},{76.3f,73.2f},{76.3f,69.7f},{76.3f,64.5f},{76.3f,58.5f}}};
+            check(follow(kBellwetherRecordKeeperApproach,nave.front()) &&
+                  follow(nave.front(),kBellwetherRecordKeeperApproach),
+                  "a player can cross from the record keeper to the church aisle mouth and back");
+            for(std::size_t i=1;i<nave.size();++i)
+                check(follow(nave[i-1],nave[i]) && follow(nave[i],nave[i-1]),
+                      "the player crosses the south church door, walks the central aisle and returns outside");
+            constexpr std::array<BellwetherStation,8> forgeApproach{{
+                {94.66f,154.05f},{96.65f,155.2f},{97.35f,155.2f},{98.7f,155.2f},
+                {100.4f,155.2f},{103.7f,155.2f},{106.f,153.2f},{110.5f,151.4f}}};
+            for(std::size_t i=1;i<forgeApproach.size();++i)
+                check(follow(forgeApproach[i-1],forgeApproach[i]) && follow(forgeApproach[i],forgeApproach[i-1]),
+                      "the outdoor smith yard connects to the forge and back through the west entrance");
+            // Enter from the market, cross the store, then return to the lane through the east loading door.
+            constexpr std::array<BellwetherStation,7> storeCrossing{{
+                {56.30f,145.95f},{56.30f,148.18f},{56.30f,150.10f},
+                {58.20f,153.35f},{58.65f,154.20f},{62.0f,154.20f},{63.82f,154.20f}}};
+            for(std::size_t i=1;i<storeCrossing.size();++i) {
+                const auto a=storeCrossing[i-1],b=storeCrossing[i];
+                check(follow(a,b) && follow(b,a),"market and east doors both carry the walking capsule through the store");
+            }
+            const auto shopFloor=support->Query(58.65f,154.20f);
+            check(shopFloor.found && shopFloor.walkable && std::abs(shopFloor.worldY+11.65f)<.01f,
+                  "market store has a standing-height floor at the surveyed elevation");
+            constexpr std::array<BellwetherStation,6> gardenHome{{
+                {47.f,120.05f},{44.6f,118.2f},{43.f,118.2f},{40.2f,118.2f},{37.f,118.2f},{34.f,118.2f}}};
+            for(unsigned visit=0;visit<2;++visit) {
+                for(std::size_t i=1;i<gardenHome.size();++i)
+                    check(follow(gardenHome[i-1],gardenHome[i]),"the walking capsule enters the furnished garden home");
+                for(std::size_t i=gardenHome.size()-1;i>0;--i)
+                    check(follow(gardenHome[i],gardenHome[i-1]),"the walking capsule leaves through the same mapped doorway");
+            }
+            const auto homeFloor=support->Query(37.f,118.2f);
+            check(homeFloor.found && homeFloor.walkable && std::abs(homeFloor.worldY-kGardenInteriorThreshold[1])<.01f,
+                  "garden home admits the surveyed standing floor inside the doorway");
             for (std::size_t i=1;i<kHouseBStations.size();++i) {
                 const auto& a=kHouseBStations[i-1];
                 const auto& b=kHouseBStations[i];
@@ -527,6 +629,16 @@ int main(int argc,char** argv) {
                   follow(square,apronView) && follow(apronView,square) &&
                   follow(apronView,rampLane) && follow(rampLane,apronView),
                   "a grounded player can walk from the lane view to the pail, back, and toward the ramp toe");
+            // These first-visit stances were recorded between the old table and the well.
+            // Leave the fetching aisle facing the market, then turn toward the foot of the ramp.
+            constexpr BellwetherStation waterAisleExit{78.45f,129.55f};
+            for(const BellwetherStation stance:std::array{BellwetherStation{78.4511f,127.5896f},
+                                                          BellwetherStation{78.6105f,127.5663f}}) {
+                check(follow(stance,waterAisleExit) && follow(waterAisleExit,stance),
+                      "the visitor can turn out of the fetching aisle without lining up with a narrow gap");
+            }
+            check(follow(waterAisleExit,rampLane) && follow(rampLane,waterAisleExit),
+                  "the fetching aisle joins the market-side approach to the tavern ramp");
             const BellwetherStation marketWest{71.f,134.85f}, marketEast{76.15f,135.15f};
             check(follow(marketWest,marketEast) && follow(marketEast,marketWest),
                   "both market pitches open onto a continuous pedestrian apron");
@@ -795,19 +907,119 @@ int main(int argc,char** argv) {
             check(!support->NonWalkableVolumeClear(approach[0],approach[1],cache[0],cache[2],
                       floor+.21f,floor+.47f,radius),
                 "the box blocks movement through its solid side");
-            const auto clearFork = [&](BellwetherStation start,BellwetherStation end) {
-                auto last=start;
-                auto contact=ChapterExteriorStepSupport(*support,last.x,last.z,radius,1.78f);
-                const auto steps=static_cast<int>(std::ceil(std::hypot(end.x-start.x,end.z-start.z)/.05f));
-                for(int i=1;i<=steps && contact.grounded;++i) {
-                    const float t=static_cast<float>(i)/steps;
-                    const BellwetherStation next{std::lerp(start.x,end.x,t),std::lerp(start.z,end.z,t)};
-                    const auto move=ResolveChapterStepMovement(*support,last.x,last.z,next.x,next.z,contact.worldY,radius);
-                    if(!move.accepted)return false;
-                    contact=move.support;
-                    last=next;
+            constexpr float stepMetres=.05f;
+            const auto walkPolyline=[&](const auto& points,const char* routeName,const bool reportReadout=false,
+                    const horde::gameplay::simulation::PlayerSupportResolution* initialSupport=nullptr,
+                    horde::gameplay::simulation::PlayerSupportResolution* finalSupport=nullptr) {
+                if(points.size()<2)return false;
+                auto last=points.front();
+                auto contact=initialSupport?*initialSupport:
+                    ChapterExteriorStepSupport(*support,last.x,last.z,radius,1.78f);
+                if(!contact.grounded) {
+                    std::cerr<<"Church return blocked at start route="<<routeName<<" x="<<last.x
+                             <<" z="<<last.z<<" footY="<<contact.worldY<<'\n';
+                    return false;
                 }
+                const float startFootY=contact.worldY;
+                float minFootY=startFootY,maxFootY=startFootY;
+                std::size_t acceptedSteps=0;
+                for(std::size_t leg=1;leg<points.size();++leg) {
+                    const auto start=last;
+                    const auto end=points[leg];
+                    const int steps=static_cast<int>(std::ceil(std::hypot(end.x-start.x,end.z-start.z)/stepMetres));
+                    for(int sample=1;sample<=steps;++sample) {
+                        const float t=static_cast<float>(sample)/steps;
+                        const BellwetherStation next{std::lerp(start.x,end.x,t),std::lerp(start.z,end.z,t)};
+                        const float previousFootY=contact.worldY;
+                        const auto movement=ResolveChapterStepMovement(*support,last.x,last.z,next.x,next.z,
+                            previousFootY,radius,1.78f);
+                        if(!movement.accepted) {
+                            const auto startGround=ChapterExteriorSupport(support.get(),last.x,last.z);
+                            const auto targetGround=ChapterExteriorSupport(support.get(),next.x,next.z);
+                            const auto targetStep=ChapterExteriorStepSupport(*support,next.x,next.z,radius,1.78f);
+                            std::cerr<<"Church return blocked route="<<routeName<<" leg="<<leg-1
+                                <<" sample="<<sample<<'/'<<steps<<" from=("<<last.x<<','<<last.z<<')'
+                                <<" to=("<<next.x<<','<<next.z<<") previousFootY="<<previousFootY
+                                <<" startGroundY="<<startGround.worldY<<" targetGroundY="<<targetGround.worldY
+                                <<" targetStepY="<<targetStep.worldY<<'\n';
+                            return false;
+                        }
+                        contact=movement.support;
+                        minFootY=std::min(minFootY,contact.worldY);
+                        maxFootY=std::max(maxFootY,contact.worldY);
+                        ++acceptedSteps;
+                        last=next;
+                    }
+                }
+                if(finalSupport)*finalSupport=contact;
+                if(reportReadout)
+                    std::cout<<"Church route readout route="<<routeName<<" samples="<<acceptedSteps
+                             <<" startY="<<startFootY<<" footY=["<<minFootY<<','<<maxFootY<<"] endY="<<contact.worldY<<'\n';
                 return contact.grounded;
+            };
+            const auto walkFixedHeading=[&](BellwetherStation start,const char* routeName,bool stepMotor,
+                                             BellwetherStation* reached=nullptr) {
+                constexpr float southYaw=3.09763f; // Windows mouse input at the photographed stop
+                constexpr float speed=horde::gameplay::simulation::ProductionGameSimulationConfig().movementSpeedMetresPerSecond;
+                constexpr float tickSeconds=1.f/60.f;
+                const float dx=std::sin(southYaw)*speed*tickSeconds;
+                const float dz=-std::cos(southYaw)*speed*tickSeconds;
+                auto point=start;
+                auto contact=ChapterExteriorStepSupport(*support,point.x,point.z,radius,1.8f);
+                if(!contact.grounded)return false;
+                const int ticks=static_cast<int>(std::ceil((75.2f-start.z)/dz));
+                for(int tick=1;tick<=ticks;++tick) {
+                    const BellwetherStation next{point.x+dx,point.z+dz};
+                    const auto ground=ChapterExteriorSupport(support.get(),next.x,next.z);
+                    bool accepted=false;
+                    if(stepMotor) {
+                        const auto movement=ResolveChapterStepMovement(*support,point.x,point.z,next.x,next.z,
+                            contact.worldY,radius,1.8f);
+                        accepted=movement.accepted;
+                        if(accepted)contact=movement.support;
+                    } else {
+                        accepted=ground.grounded &&
+                            std::abs(ground.worldY-contact.worldY)<=horde::gameplay::simulation::kWorldRouteMaximumStep &&
+                            ChapterExteriorMovementClear(*support,point.x,point.z,next.x,next.z,contact.worldY,radius);
+                        if(accepted)contact=ground;
+                    }
+                    if(!accepted) {
+                        std::cerr<<"Keeper approach MOVE blocked route="<<routeName<<" mode="
+                            <<(stepMotor?"step":"ordinary")<<" tick="<<tick<<" from=("<<point.x<<','<<point.z
+                            <<") to=("<<next.x<<','<<next.z<<") groundFound="<<ground.grounded
+                            <<" groundY="<<ground.worldY<<" footY="<<contact.worldY<<'\n';
+                        return false;
+                    }
+                    point=next;
+                }
+                std::cout<<"Keeper approach MOVE readout route="<<routeName<<" mode="
+                    <<(stepMotor?"step":"ordinary")<<" ticks="<<ticks<<" end=("<<point.x<<','<<point.z
+                    <<") footY="<<contact.worldY<<'\n';
+                if(reached)*reached=point;
+                return true;
+            };
+            for(const auto& [routeName,start]:std::array{
+                    std::pair{"west-ramp-bound",BellwetherStation{64.008f,66.910f}},
+                    std::pair{"east-ramp-bound",BellwetherStation{64.077f,66.930f}}}) {
+                BellwetherStation reached{};
+                check(walkFixedHeading(start,routeName,false),
+                      "both measured ramp bounds admit the fixed-heading walking capsule to the church bend");
+                const bool entered=walkFixedHeading(start,routeName,true,&reached);
+                check(entered,
+                      "both measured ramp bounds admit the fixed-heading step motor to the church bend");
+                const std::array finalEntry{reached,kBellwetherRecordKeeperApproach};
+                check(entered && walkPolyline(finalEntry,routeName) &&
+                      walkPolyline(std::array{finalEntry[1],finalEntry[0]},routeName),
+                      "each southbound verge walk connects around the church bend to the writing ledge and back");
+            }
+            const auto keeperWallGround=support->Query(67.036f,72.328f);
+            check(keeperWallGround.found &&
+                  !support->NonWalkableVolumeClear(66.5f,72.328f,67.5f,72.328f,
+                      keeperWallGround.worldY+.05f,keeperWallGround.worldY+1.8f,radius),
+                  "the church wall at the keeper lane remains solid across the player sweep");
+            const auto clearFork=[&](BellwetherStation start,BellwetherStation end) {
+                const std::array points{start,end};
+                return walkPolyline(points,"straight-two-point");
             };
             check(clearFork(fork,nextRoad) && clearFork(nextRoad,fork),"the tavern branch clears in both directions");
             check(clearFork(fork,church) && clearFork(church,fork),"the church branch clears in both directions");
@@ -825,6 +1037,72 @@ int main(int argc,char** argv) {
                 const BellwetherStation exit{church.x+side.x*.65f*sign,church.z+side.z*.65f*sign};
                 check(clearFork(entry,exit) && clearFork(exit,entry),
                       "both shoulders of the paved church lane clear in both directions");
+            }
+
+            // The shrine return uses the church-side leg and final frontage,
+            // not the distant tavern sign fork covered by clearFork above.
+            const BellwetherStation shrineFork=kBellwetherNorthApproach.back();
+            const BellwetherStation bend=kBellwetherChurchApproach.front();
+            const BellwetherStation keeperApproach=kBellwetherRecordKeeperApproach;
+            // Match the final town's rounded_route corner formula at the
+            // shrine fork and southwest bend before walking its centerline.
+            const auto roundedCorner=[](BellwetherStation a,BellwetherStation b,BellwetherStation c) {
+                const float before=std::min(.22f,1.6f/std::hypot(a.x-b.x,a.z-b.z));
+                const float after=std::min(.22f,1.6f/std::hypot(c.x-b.x,c.z-b.z));
+                const BellwetherStation start{b.x+before*(a.x-b.x),b.z+before*(a.z-b.z)};
+                const BellwetherStation end{b.x+after*(c.x-b.x),b.z+after*(c.z-b.z)};
+                const BellwetherStation middle{(start.x+2*b.x+end.x)*.25f,
+                    (start.z+2*b.z+end.z)*.25f};
+                return std::array{start,middle,end};
+            };
+            const auto previous=kBellwetherNorthApproach[kBellwetherNorthApproach.size()-2];
+            const auto churchLaneEnd=kBellwetherGraveyardApproach.front();
+            const auto forkCurve=roundedCorner(previous,shrineFork,bend);
+            const auto bendCurve=roundedCorner(shrineFork,bend,churchLaneEnd);
+            const std::vector<BellwetherStation> churchLaneReturn{
+                shrineFork,forkCurve[1],forkCurve[2],bendCurve[0],bendCurve[1],bendCurve[2],keeperApproach};
+            const auto spurJoin=kBellwetherWaysideApproach.front();
+            std::vector<BellwetherStation> churchReturn{spurJoin};
+            churchReturn.insert(churchReturn.end(),churchLaneReturn.begin(),churchLaneReturn.end());
+            horde::gameplay::simulation::PlayerSupportResolution centerAtKeeper;
+            const bool centerOut=walkPolyline(churchReturn,"rounded-center-shrine-to-keeper",true,
+                nullptr,&centerAtKeeper);
+            auto churchReturnReverse=churchReturn;
+            std::reverse(churchReturnReverse.begin(),churchReturnReverse.end());
+            check(centerOut && walkPolyline(churchReturnReverse,"rounded-center-keeper-to-shrine",true,
+                      &centerAtKeeper),
+                  "the final rounded church-side return from shrine fork to keeper approach is supported both ways");
+
+            const auto buildShoulder=[&](const std::vector<BellwetherStation>& center,const float sideSign) {
+                std::vector<BellwetherStation> result;
+                result.reserve(center.size()*2);
+                constexpr float shoulder=.35f;
+                for(std::size_t i=1;i<center.size();++i) {
+                    const auto from=center[i-1],to=center[i];
+                    const float length=std::hypot(to.x-from.x,to.z-from.z);
+                    const auto offset=[&](const BellwetherStation p) {
+                        return BellwetherStation{p.x-(to.z-from.z)/length*shoulder*sideSign,
+                            p.z+(to.x-from.x)/length*shoulder*sideSign};
+                    };
+                    // Both offset endpoints are retained, bridging adjoining
+                    // legs instead of making an abrupt miter at the corner.
+                    result.push_back(offset(from));
+                    result.push_back(offset(to));
+                }
+                return result;
+            };
+            for(const float sign:{-1.f,1.f}) {
+                auto shoulderRoute=std::vector<BellwetherStation>{spurJoin,shrineFork};
+                auto churchShoulder=buildShoulder(churchLaneReturn,sign);
+                shoulderRoute.insert(shoulderRoute.end(),churchShoulder.begin(),churchShoulder.end());
+                horde::gameplay::simulation::PlayerSupportResolution shoulderAtKeeper;
+                const std::string label=sign<0?"rounded-left-shoulder":"rounded-right-shoulder";
+                const bool shoulderOut=walkPolyline(shoulderRoute,label.c_str(),true,nullptr,&shoulderAtKeeper);
+                auto shoulderRouteReverse=shoulderRoute;
+                std::reverse(shoulderRouteReverse.begin(),shoulderRouteReverse.end());
+                const bool clear=shoulderOut && walkPolyline(shoulderRouteReverse,
+                    (label+"-reverse").c_str(),true,&shoulderAtKeeper);
+                check(clear,"both 0.35 m church-lane shoulders join the bend and remain supported both ways");
             }
         }
         {
@@ -848,9 +1126,9 @@ int main(int argc,char** argv) {
         const auto landing=support->Query(mill.x,mill.z);
         check(landing.found && landing.walkable && landing.triangle>=originalTerrain->TriangleCount() &&
               std::abs(landing.worldY-(kMillWestDoor[1]-.015f))<.001f &&
-              !support->NonWalkableVolumeClear(mill.x,mill.z,kMillWestDoor[0]+.3f,kMillWestDoor[2],
+              support->NonWalkableVolumeClear(mill.x,mill.z,kMillWestDoor[0]+.3f,kMillWestDoor[2],
                   landing.worldY+.05f,landing.worldY+1.8f,.24f),
-              "the mill landing carries the player to the physically closed west door");
+              "the original mill landing now carries the player through its open west door");
         const auto workGround=support->Query(kMillWorkMark[0],kMillWorkMark[2]);
         check(workGround.found && workGround.walkable && std::abs(workGround.worldY-kMillWorkMark[1])<.001f &&
               support->NonWalkableVolumeClear(kMillWorkMark[0],kMillWorkMark[2],kMillWorkMark[0],kMillWorkMark[2],
@@ -1122,9 +1400,40 @@ int main(int argc,char** argv) {
             if(all(43.335,43.425,-7.62853,-7.50852,112.20,124.20))return 3;
             return -1;
         };
-        constexpr std::size_t originalLinenTriangles=732u;
+        // Market geometry is replaced in the render town while its exact old
+        // contact faces live in a support-only proxy. Join those two owners to
+        // check that the original closed linen source still has outward volume.
+        const auto townDirectory=root/"models/world/runtime/bellwether-tavern-v1";
+        assets::AssetManifest propProxyManifest;
+        assets::StaticMeshAsset propContactProxy;
+        std::string propProxyDiagnostic;
+        const bool propProxyLoaded=assets::AssetManifest::Load(
+            townDirectory/"town-prop-contact-proxies.manifest.json",propProxyManifest,propProxyDiagnostic) &&
+            assets::StaticMeshAsset::Load(townDirectory/"town-prop-contact-proxies.glb",propProxyManifest,
+                                           propContactProxy,propProxyDiagnostic);
+        const auto originalLinenSpan=std::find_if(
+            horde::gameplay::bellwether::kBellwetherTownPropOriginalMaterialSpans.begin(),
+            horde::gameplay::bellwether::kBellwetherTownPropOriginalMaterialSpans.end(),
+            [](const auto& span){return span.material=="HordePrivyLinen";});
+        const auto proxyLinenSpan=std::find_if(
+            horde::gameplay::bellwether::kBellwetherTownPropContactProxyMaterialSpans.begin(),
+            horde::gameplay::bellwether::kBellwetherTownPropContactProxyMaterialSpans.end(),
+            [](const auto& span){return span.material=="HordePrivyLinen";});
+        std::size_t visualLinenTriangles=0u,stockLinenTriangles=0u;
+        for(const auto& span:horde::gameplay::bellwether::kBellwetherTownPropVisualOnlyMaterialSpans)
+            if(span.material=="HordePrivyLinen")visualLinenTriangles+=span.triangles;
+        for(const auto& span:horde::gameplay::bellwether::kStoreRoomStockByMaterial)
+            if(span.first=="HordePrivyLinen")stockLinenTriangles+=span.second;
+        const std::size_t originalLinenTriangles=originalLinenSpan==
+            horde::gameplay::bellwether::kBellwetherTownPropOriginalMaterialSpans.end()?0u:
+            originalLinenSpan->triangles;
+        const std::size_t proxyLinenTriangles=proxyLinenSpan==
+            horde::gameplay::bellwether::kBellwetherTownPropContactProxyMaterialSpans.end()?0u:
+            proxyLinenSpan->triangles;
+        std::size_t retainedOriginalLinenTriangles=0u;
         bool originalLinenFound=false;
         double originalLinenVolume=0.;
+        std::vector<assets::WorldTriangleKey> originalLinenKeys;
         for(std::size_t j=1;j<world.primitives.size();++j) {
             const auto& p=world.primitives[j];
             if(world.nodeTransforms[p.nodeTransformIndex].name!="BellwetherSolid")continue;
@@ -1139,9 +1448,16 @@ int main(int argc,char** argv) {
                 if(panel>=0)panelFaces[static_cast<std::size_t>(panel)].push_back(face);
             }
             double volume=0;
-            const std::size_t sweepCount=finish=="HordePrivyLinen"?
-                std::min(static_cast<std::size_t>(p.indexCount),originalLinenTriangles*3u):p.indexCount;
+            std::size_t sweepCount=p.indexCount;
+            if(finish=="HordePrivyLinen") {
+                const auto materialTriangles=static_cast<std::size_t>(p.indexCount/3u);
+                const auto visualSuffix=visualLinenTriangles+stockLinenTriangles;
+                check(visualSuffix<=materialTriangles,"linen render-only suffix stays inside its source primitive");
+                retainedOriginalLinenTriangles=materialTriangles>=visualSuffix?materialTriangles-visualSuffix:0u;
+                sweepCount=retainedOriginalLinenTriangles*3u;
+            }
             for(std::size_t k=0;k<sweepCount;k+=3) {
+                if(finish=="HordePrivyLinen")originalLinenKeys.push_back(assets::KeyWorldTriangle(world,p,k));
                 const auto& a=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k]].position;
                 const auto& b=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k+1]].position;
                 const auto& c=world.vertices[p.vertexOffset+world.indices[p.indexOffset+k+2]].position;
@@ -1166,12 +1482,7 @@ int main(int argc,char** argv) {
                     double(a[1])*(double(b[2])*c[0]-double(b[0])*c[2])+
                     double(a[2])*(double(b[0])*c[1]-double(b[1])*c[0]))/6;
             }
-            // Later linen rows combine several authored objects, so only the
-            // pinned original linen shell is swept as one volume; its exact
-            // source prefix is checked below, while the new multi-material
-            // wall panels are checked as welded components.
             if(finish=="HordePrivyLinen") {
-                originalLinenFound=p.indexCount>=originalLinenTriangles*3u;
                 originalLinenVolume=volume;
             }
             if(finish=="MedievalWall02" || finish=="TombEarthenware" || finish=="HordeVillageRoofTiles")
@@ -1181,8 +1492,46 @@ int main(int argc,char** argv) {
                 check(volume>.005,"closed town fittings have outward native winding");
             }
         }
-        check(originalLinenFound && originalLinenVolume>.005,
-              "the 732 original single-material linen awning triangles retain their outward native volume");
+        std::size_t loadedProxyLinenTriangles=0u;
+        double proxyLinenVolume=0.;
+        if(propProxyLoaded) {
+            for(const auto& primitive:propContactProxy.primitives) {
+                if(propContactProxy.materials[primitive.materialIndex].name!="HordePrivyLinen")continue;
+                loadedProxyLinenTriangles+=primitive.indexCount/3u;
+                for(std::size_t k=0;k<primitive.indexCount;k+=3u) {
+                    originalLinenKeys.push_back(assets::KeyWorldTriangle(propContactProxy,primitive,k));
+                    const auto& a=propContactProxy.vertices[primitive.vertexOffset+
+                        propContactProxy.indices[primitive.indexOffset+k]].position;
+                    const auto& b=propContactProxy.vertices[primitive.vertexOffset+
+                        propContactProxy.indices[primitive.indexOffset+k+1]].position;
+                    const auto& c=propContactProxy.vertices[primitive.vertexOffset+
+                        propContactProxy.indices[primitive.indexOffset+k+2]].position;
+                    proxyLinenVolume+=(double(a[0])*(double(b[1])*c[2]-double(b[2])*c[1])+
+                        double(a[1])*(double(b[2])*c[0]-double(b[0])*c[2])+
+                        double(a[2])*(double(b[0])*c[1]-double(b[1])*c[0]))/6;
+                }
+            }
+        } else {
+            std::cerr<<propProxyDiagnostic<<'\n';
+        }
+        originalLinenFound=propProxyLoaded && originalLinenSpan!=
+            horde::gameplay::bellwether::kBellwetherTownPropOriginalMaterialSpans.end() &&
+            proxyLinenSpan!=horde::gameplay::bellwether::kBellwetherTownPropContactProxyMaterialSpans.end() &&
+            retainedOriginalLinenTriangles+loadedProxyLinenTriangles==originalLinenTriangles &&
+            loadedProxyLinenTriangles==proxyLinenTriangles;
+        originalLinenVolume+=proxyLinenVolume;
+        std::sort(originalLinenKeys.begin(),originalLinenKeys.end());
+        std::uint64_t linenDigest=14695981039346656037ull;
+        for(const auto& key:originalLinenKeys)for(const auto& vertex:key)for(auto coordinate:vertex)
+            for(unsigned shift=0;shift<64;shift+=8) {
+                linenDigest^=(static_cast<std::uint64_t>(coordinate)>>shift)&0xffu;
+                linenDigest*=1099511628211ull;
+            }
+        // Parent 1248c440 includes open awnings in addition to the closed fittings.
+        // Retain every oriented original triangle across the render and contact owners.
+        check(originalLinenFound && linenDigest==0xbcf7cd73aa211670ull &&
+              std::abs(originalLinenVolume-(-105.5256147581))<.001,
+              "all 1,146 linen faces retain the pinned parent positions, winding and signed volume");
         constexpr std::array<std::size_t,4> expectedPanelFaces{60u,20u,20u,12u};
         std::size_t wallPanelTriangleCount=0;
         for(std::size_t i=0;i<panelFaces.size();++i) {

@@ -1,0 +1,260 @@
+{
+  "method": "Five fixed daylight overrides at bellwether-south-approach on an RTX 5050 Laptop GPU (621.47). Shipping/High shaders on the same town, camera, settings and 960x540 presented Vulkan frames. Windows Debug capture host. Primary rays and the sky occlusion probe use the hardware RT scene.",
+  "cause": "Direct moon and sun power both reached zero at 25% dawn. The dome used the direct emitter visibility, so even in broad daylight shadowed outdoor surfaces could lose the sky contribution.",
+  "change": "The eastern sky brightens during twilight and the moon remains until sunrise. Primary diffuse transport tests the sampled sky direction using the fourth position in the existing visibility batch. The moving sun and the finale aperture keep their own shadow tests. With only one direct sky sample enabled, the independent diffuse probe can add one ray on eligible surfaces.",
+  "townSha256": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+  "control": {
+    "executableSha256": "efdaa8c55c93e87cb3e63572bd79eb4ab0b7f9c8755f11a7dff56f0f52479e21",
+    "shaderSha256": "d1116bcf80cfcc0b906043e15deca8a09c6727ab65c1ff76ec4e09375a6d268e"
+  },
+  "candidate": {
+    "executableSha256": "3661f57e5ece292a44cae1f6573b41d88bd26365ed195bca49e31bb69e567353",
+    "pipelineShaderSha256": "fbc8a46c38a88ddcd483a96e49944113ea62460b8c6f3fb861cffe6f504e209f",
+    "queryShaderSha256": "9597a95855eb1b0a03553f09c92a4e3693cc7af9026fea347cf9fe656a959287"
+  },
+  "camera": {
+    "x": 82.299995,
+    "z": 125.193375,
+    "yaw": 0.0,
+    "pitch": -0.23
+  },
+  "extent": [
+    960,
+    540
+  ],
+  "roiMetric": "Median of Y'=0.2126R'+0.7152G'+0.0722B' using stored RGB bytes",
+  "dirtBoundsLTRB": [
+    140,
+    280,
+    170,
+    300
+  ],
+  "pavingBoundsLTRB": [
+    430,
+    280,
+    520,
+    325
+  ],
+  "skyBoundsLTRB": [
+    112,
+    4,
+    150,
+    14
+  ],
+  "farBankBoundsLTRB": [
+    90,
+    115,
+    145,
+    145
+  ],
+  "frames": [
+    {
+      "percent": 0,
+      "controlImageSha256": "6b929895bfaba98150ae80408920e04dd826a9a9c463f852c983f2ff4e78e797",
+      "candidateImageSha256": "6ff0c90068d5d44232ea20a191b59a428f7ed082a78f7ce2ff4f62365ef390df",
+      "controlPavedMedianYPrime": 49.818,
+      "candidatePavedMedianYPrime": 49.818,
+      "controlDirtMedianYPrime": 40.102,
+      "candidateDirtMedianYPrime": 40.102,
+      "skyMedianRGB": [
+        10.0,
+        10.0,
+        14.0
+      ],
+      "farBankMedianYPrime": 30.1914
+    },
+    {
+      "percent": 25,
+      "controlImageSha256": "16d44d6abb29f18351b0b6e537485c2d86447028777ad1958ccf99d3d86e301d",
+      "candidateImageSha256": "1d964c24064ccc69436fb0dc8c664d50fecff26f717ca33f17d2df6f128a8386",
+      "controlPavedMedianYPrime": 19.299,
+      "candidatePavedMedianYPrime": 53.0366,
+      "controlDirtMedianYPrime": 3.9573,
+      "candidateDirtMedianYPrime": 43.9642,
+      "skyMedianRGB": [
+        65.0,
+        48.0,
+        54.0
+      ],
+      "farBankMedianYPrime": 32.7032
+    },
+    {
+      "percent": 50,
+      "controlImageSha256": "8809d90a404ecd6c012eee1e34092db7c2280d5a08435043256aa599544f6ce2",
+      "candidateImageSha256": "7d451137d6016ad4fb2a8eaf7751bc5a67e24b44f62de25d1d7658b617ff7428",
+      "controlPavedMedianYPrime": 19.299,
+      "candidatePavedMedianYPrime": 51.4802,
+      "controlDirtMedianYPrime": 3.9573,
+      "candidateDirtMedianYPrime": 41.621,
+      "skyMedianRGB": [
+        148.0,
+        144.0,
+        152.0
+      ],
+      "farBankMedianYPrime": 29.5393
+    },
+    {
+      "percent": 70,
+      "controlImageSha256": "72144d38db1a750f35c4dcd9acafbd249777b51c78193eea5599bd66d344c8cd",
+      "candidateImageSha256": "b99f697294e6107309785f8e72370ee6a9e56f814013e3515030684dbc42ce0a",
+      "controlPavedMedianYPrime": 19.299,
+      "candidatePavedMedianYPrime": 53.345,
+      "controlDirtMedianYPrime": 3.9573,
+      "candidateDirtMedianYPrime": 43.3113,
+      "skyMedianRGB": [
+        176.0,
+        180.0,
+        187.0
+      ],
+      "farBankMedianYPrime": 30.211
+    },
+    {
+      "percent": 100,
+      "controlImageSha256": "3cefac2a217ebd278f36497d9d5517526eb02ff02555552bb274e420e189a0f4",
+      "candidateImageSha256": "85e0743074a9f779c2f8ae18704d9a827d17a5ad55a48bdb061edf8f218dea8d",
+      "controlPavedMedianYPrime": 19.299,
+      "candidatePavedMedianYPrime": 54.6974,
+      "controlDirtMedianYPrime": 3.9573,
+      "candidateDirtMedianYPrime": 44.8841,
+      "skyMedianRGB": [
+        178.0,
+        183.0,
+        190.0
+      ],
+      "farBankMedianYPrime": 105.7331
+    }
+  ],
+  "nightChangedPixels": 2,
+  "nightMaxChannelDifference": 1,
+  "wall": {
+    "checkpoint": "bellwether-market-customer",
+    "boundsLTRB": [
+      858,
+      219,
+      914,
+      275
+    ],
+    "allRgbSamplesUnchanged": true,
+    "slantedProfile": [
+      {
+        "label": "current-town control",
+        "imageSha256": "7e87f70dbc066fb0edafc3e802a598fd548eb86506087d010b82e0021c61d79e",
+        "sampleLTRB": [
+          858,
+          219,
+          914,
+          275
+        ],
+        "slope": -0.27,
+        "sampleMeanYPrime": 65.4391,
+        "sampleMedianYPrime": 65.1295,
+        "profileBroadBandRmsYPrime": 0.703652
+      },
+      {
+        "label": "final candidate",
+        "imageSha256": "652eca6ca1ca9c13e9cbcd049797289e2508e3f494ad25480966e84db7648937",
+        "sampleLTRB": [
+          858,
+          219,
+          914,
+          275
+        ],
+        "slope": -0.27,
+        "sampleMeanYPrime": 65.4391,
+        "sampleMedianYPrime": 65.1295,
+        "profileBroadBandRmsYPrime": 0.703652
+      }
+    ]
+  },
+  "rayQueryAt25": {
+    "pipelineImageSha256": "1d964c24064ccc69436fb0dc8c664d50fecff26f717ca33f17d2df6f128a8386",
+    "rayQueryImageSha256": "e010f2074af55506fbb9eead8f6e7a84c3032b9768ee0a8aa59fd58685410335",
+    "sameBackendPixels": false,
+    "differingRgbPixels": 8181,
+    "pipelinePavedMedianYPrime": 53.0366,
+    "rayQueryPavedMedianYPrime": 53.0366,
+    "pipelineDirtMedianYPrime": 43.9642,
+    "rayQueryDirtMedianYPrime": 43.9642
+  },
+  "ordinaryWalk": {
+    "inputFixtureSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "seed": "1.7 exporter-seeded lookout",
+    "exeSha256": "02a697dc7d5dfe0fb18211893dcad6a08f8be89349a6d28a8112c0957cf0d07c",
+    "method": "Copied slot, normal Load, ordinary timed movement up to the previously dark outskirts. The two game-window views can differ slightly in standing position. Neither walk overrode daylight.",
+    "sourceAndOwnerSlotsUnchanged": true
+  },
+  "stagedWindows": {
+    "exeSha256": "526fa37d4d6150354dbe32fe03328b960471f5cf28b3628cfde7006fad3f2fc2",
+    "mode": "FSR Quality",
+    "input": [
+      821,
+      535
+    ],
+    "output": [
+      1232,
+      803
+    ],
+    "provider": "3.1.6",
+    "normalCopiedLookoutLoadAndMovement": true,
+    "presented": true,
+    "sourceAndOwnerSlotsUnchanged": true
+  },
+  "android": {
+    "apkSha256": "e1588207e31591c37f49a793f3b7d1d05ac3666afee20f2039930477024eb1de",
+    "nativeSha256": "b52778aa8b8fd25fb96fe7d4efd42dbd382f91decb1725a3f60bf5078f6ce90b",
+    "profile": {
+      "abi": "arm64-v8a",
+      "buildType": "Debug",
+      "instrumentation": "Shipping",
+      "quality": "Mobile",
+      "temporalGuides": true,
+      "routeTiming": true,
+      "privateRegionPageRoot": ""
+    },
+    "runtimeModules": [
+      {
+        "key": "shipping_mobile_opaque_fast",
+        "sha256": "ddc87d17b0e4f4d3a7ee3ed8fbfde1d702a6ce093bec8c7325f2bf043c999887",
+        "bytes": 524540,
+        "embedded": true
+      },
+      {
+        "key": "shipping_mobile_generic_dielectric",
+        "sha256": "3082c0463e53a82c0ffd4809b8438ca84f8e2dd326f72aa4894d66ff30c3ad84",
+        "bytes": 247084,
+        "embedded": true
+      },
+      {
+        "key": "rayquery_compute_shipping_mobile_opaque_fast",
+        "sha256": "9962bf2ddfa7577afbf325d8a5966ecf17cfde2ac2b62cd9e422e53c4a0122c6",
+        "bytes": 525848,
+        "embedded": true
+      },
+      {
+        "key": "rayquery_compute_shipping_mobile_generic_dielectric",
+        "sha256": "beedc7730e849f71a70056969915a0eae944b3823453215d70b6c525baa79ea6",
+        "bytes": 247332,
+        "embedded": true
+      }
+    ],
+    "guided": [
+      {
+        "stage": "rgen",
+        "sha256": "572f526d1941679e38586288d4eee16eb2d09b6350eb22ca51096ba081cf9e9f"
+      },
+      {
+        "stage": "comp",
+        "sha256": "382d976d32700cfbeda19b261bdb219b457663127b4a4b55e22c5d88d633b9c1"
+      }
+    ],
+    "temporalResolveSha256": "b99cf03ed8a14ae57b6f8b699e4f3189441eddf1b8db1b24d74bbc09fcfb46bf",
+    "handsetRun": false
+  },
+  "limits": "Fixed camera captures do not establish frame pacing, handset cost, or first-time human wayfinding. The comparison measures diffuse transport enabled on the ordinary renderer. A phone walk and a warm 640x360 temporal versus linear run remain open.",
+  "validation": {
+    "shaders": "Both compatibility modules and both eight-variant hardware RT catalogs compiled. Frozen Pipeline budgets passed without changes. The temporary matrix, source-to-SPIR-V equality and non-mutation checks passed.",
+    "native": "Character render-slot smoke and the pipeline bundle contract/lifetime checks passed. The ordinary Release preset passed the final executable containment scan after gating the temporal module on compiled reconstruction guides.",
+    "featureBuilds": "The stock containment scan expects four modules. It rejects the combined private build at the optional temporal resolve. The staged private Release was verified by an isolated FSR Quality load, actual presentation and movement. The phone APK was checked against the selected embedded shader bytes.",
+    "androidAssetFilesVerified": 54
+  }
+}

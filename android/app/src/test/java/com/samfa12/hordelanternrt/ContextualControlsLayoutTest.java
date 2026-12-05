@@ -36,6 +36,13 @@ public final class ContextualControlsLayoutTest {
     public void flaskPickupReusesContextActionAndRopeKeepsPriority() {
         assertEquals(R.string.take_flask_upgrade, MainActivity.contextualInteractLabel((1 << 12) | 1));
         assertEquals(R.string.talk_to_kit, MainActivity.contextualInteractLabel((1 << 14) | 1));
+        Context app = RuntimeEnvironment.getApplication();
+        assertEquals("Talk to Kit", MainActivity.contextualInteractText(app, (1 << 14) | 1));
+        assertEquals(app.getString(R.string.talk_to_kit_left), MainActivity.contextualInteractText(app, (1 << 14) | 1 | (1 << 25)));
+        assertEquals(app.getString(R.string.talk_to_kit_right), MainActivity.contextualInteractText(app, (1 << 14) | 1 | (2 << 25)));
+        assertEquals(app.getString(R.string.talk_to_kit_behind), MainActivity.contextualInteractText(app, (1 << 14) | 1 | (3 << 25)));
+        assertEquals("higher priority action remains selected", R.string.open_tavern_door,
+                MainActivity.contextualInteractLabel((1 << 14) | 1 | (1 << 22) | (1 << 25)));
         assertEquals(R.string.directions, MainActivity.contextualInteractLabel((1 << 15) | 1));
         assertEquals(R.string.inspect_archive, MainActivity.contextualInteractLabel((1 << 16) | 1));
         assertEquals(R.string.open_lower_stone, MainActivity.contextualInteractLabel((2 << 16) | 1));
@@ -127,6 +134,8 @@ public final class ContextualControlsLayoutTest {
 
     @Test
     public void relicDealerShowsTheTradeConversationAction() {
+        assertEquals("Talk", MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(),
+                Integer.MIN_VALUE | (1 << 28) | 1));
         final int tradePrompt = (7 << 16) | (52 << 25) | 1;
         assertEquals(R.string.ask_relic_dealer_trade, MainActivity.contextualInteractLabel(tradePrompt));
         assertEquals("Ask about trade", MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(), tradePrompt));
@@ -134,16 +143,17 @@ public final class ContextualControlsLayoutTest {
     }
 
     @Test
-    public void ordinarySilverUsesReadOnlySoldAndNativePriceDetails() {
+    public void ordinarySilverOffersConversationAfterSaleAndShowsTheNativePriceBeforeSale() {
         final int tag = 7 << 16;
         assertEquals(R.string.take_ordinary_silver,
                 MainActivity.contextualInteractLabel(tag | (53 << 25) | 1));
         assertEquals("Take ordinary silver",
                 MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(), tag | (53 << 25) | 1));
-        assertEquals(R.string.ordinary_silver_sold,
-                MainActivity.contextualInteractLabel(tag | (54 << 25)));
-        assertEquals("Ordinary silver sold",
-                MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(), tag | (54 << 25)));
+        assertEquals(0, MainActivity.contextualInteractLabel(tag | (54 << 25)));
+        assertEquals(R.string.talk_to_relic_dealer,
+                MainActivity.contextualInteractLabel(tag | (54 << 25) | 1));
+        assertEquals("Talk to the relic dealer",
+                MainActivity.contextualInteractText(RuntimeEnvironment.getApplication(), tag | (54 << 25) | 1));
         assertEquals(R.string.sell_ordinary_silver,
                 MainActivity.contextualInteractLabel(tag | (56 << 25) | 1));
         assertEquals(2, MainActivity.contextualOrdinarySilverPrice(tag | (56 << 25) | 1));
@@ -221,6 +231,42 @@ public final class ContextualControlsLayoutTest {
             for (int line = 0; line < interact.getLayout().getLineCount(); ++line)
                 assertEquals("timed action must not be ellipsized", 0,
                         interact.getLayout().getEllipsisCount(line));
+        }
+    }
+
+    @Test
+    public void hearthTalkBearingFitsTheExistingTouchableActionTarget() {
+        final Context context = RuntimeEnvironment.getApplication();
+        final FrameLayout root = (FrameLayout) LayoutInflater.from(context)
+                .inflate(R.layout.activity_main, null, false);
+        final Button interact = root.findViewById(R.id.interact_button);
+        interact.setVisibility(View.VISIBLE);
+        interact.setOnClickListener(view -> { });
+        final int width = 320;
+        final int height = 568;
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, width, height);
+        final Rect centered = new Rect(interact.getLeft(), interact.getTop(), interact.getRight(), interact.getBottom());
+        assertTrue("talk remains a reachable touch action", centered.width() >= 48 && centered.height() >= 48);
+        for (final int direction : new int[] {1, 2, 3}) {
+            final String label = MainActivity.contextualInteractText(context,
+                    (1 << 14) | 1 | (direction << 25));
+            interact.setText(label);
+            interact.setContentDescription(label);
+            interact.measure(View.MeasureSpec.makeMeasureSpec(centered.width(), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(centered.height(), View.MeasureSpec.EXACTLY));
+            assertNotNull("bearing label receives a text layout", interact.getLayout());
+            assertEquals("compact bearing label uses the intended two lines", 2,
+                    interact.getLayout().getLineCount());
+            for (int line = 0; line < interact.getLayout().getLineCount(); line++)
+                assertEquals("bearing remains fully readable", 0, interact.getLayout().getEllipsisCount(line));
+            assertTrue("bearing stays inside the original touch target",
+                    interact.getLayout().getHeight() <= centered.height() - interact.getCompoundPaddingTop() -
+                            interact.getCompoundPaddingBottom());
+            assertEquals("label does not move or resize the action target", centered,
+                    new Rect(interact.getLeft(), interact.getTop(), interact.getRight(), interact.getBottom()));
+            assertTrue("the existing action remains clickable", interact.performClick());
         }
     }
 

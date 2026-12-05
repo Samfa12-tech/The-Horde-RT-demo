@@ -177,5 +177,43 @@ int main(){
     work.generatedMotes=48;
     check(OverlayChimneySmoke(DustQuality::Standard,townCamera,4,frame,work)==0 && work.generatedMotes==48,
         "smoke never overwrites full ambient or contact reservations");
+    {
+        using namespace horde::gameplay::effects;
+        const auto& fire=kBellwetherHearthFlame;
+        const FireEmitterState hearth{.stableId=kBellwetherHearthEmitterId,
+            .worldFromFlame={1,0,0,0,0,1,0,0,0,0,1,0,fire[0],fire[1],fire[2],1},.worldFromLight={}};
+        std::array fires{hearth};
+        const DustCamera hearthCamera{{fire[0]+3.2f,fire[1]+1.45f,fire[2]},-1.5707963f,-.10f,16.f/9.f};
+        for(auto q:{DustQuality::Off,DustQuality::Low,DustQuality::Standard}) {
+            frame={};for(auto& tile:frame.tiles)tile.fill(kDustEmptyCandidate);
+            BuildDustFrame({},q,hearthCamera,4,frame,work);
+            const auto untouched=frame;
+            const auto emitted=OverlayHearthSmoke(q,hearthCamera,4,fires,frame,work);
+            check(q==DustQuality::Off ? emitted==0 && std::memcmp(&untouched,&frame,sizeof(frame))==0 :
+                emitted==(q==DustQuality::Low?2u:3u),"lit hearth wisps obey the particle quality setting");
+            check(work.smokeMotes==emitted && work.generatedMotes==emitted,"hearth wisps occupy ambient slots only");
+            for(unsigned i=0;i<emitted;++i) {
+                const auto& [x,y,z,radius]=frame.motes[i].positionRadius;
+                check(x>fire[0] && x<fire[0]+.27f && y>fire[1]+.57f && y<fire[1]+1.15f &&
+                      std::abs(z-fire[2])<.09f && radius<=.22f && frame.motes[i].response[0]<=.105f &&
+                      frame.motes[i].response[2]==0.f,"wisps rise and thin under the lintel toward its east-facing mouth");
+            }
+            repeat=untouched;again={};
+            OverlayHearthSmoke(q,hearthCamera,4,fires,repeat,again);
+            check(std::memcmp(&frame,&repeat,sizeof(frame))==0,"paused hearth smoke reconstructs identically");
+        }
+        BuildDustFrame({},DustQuality::Standard,hearthCamera,4,frame,work);
+        fires[0].fuel=0;
+        check(OverlayHearthSmoke(DustQuality::Standard,hearthCamera,4,fires,frame,work)==0 && work.generatedMotes==0,
+            "an extinguished hearth produces no wisps");
+        fires[0].fuel=1;
+        auto outside=hearthCamera;outside.origin[0]+=9.f;
+        check(OverlayHearthSmoke(DustQuality::Standard,outside,4,fires,frame,work)==0 && work.generatedMotes==0,
+            "the interior source is local and skips distant projection work");
+        work.generatedMotes=47;work.smokeMotes=15;
+        check(OverlayHearthSmoke(DustQuality::Standard,hearthCamera,4,fires,frame,work)==1 &&
+              work.generatedMotes==48 && work.smokeMotes==16 && frame.motes[48].positionRadius[3]==0.f,
+            "a hearth wisp appends to existing roof smoke accounting and preserves combat reservations");
+    }
     std::cout<<"IndoorDust failures="<<failures<<'\n'; return failures?1:0;
 }

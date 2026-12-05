@@ -102,10 +102,11 @@ int main() {
           "the sign is not readable when the view is vertically separated from its boards");
     const auto& inscription=horde::gameplay::campaign::kSquareFingerpostInscription;
     Check(std::string_view(inscription).find("Tankard - Up the tavern ramp")!=std::string_view::npos &&
+          std::string_view(inscription).find("Bell - Church road, northwest")!=std::string_view::npos &&
           std::string_view(inscription).find("Scales - Dealer & gardens, west")!=std::string_view::npos &&
           std::string_view(inscription).find("Wheel - Mill & river fork, east")!=std::string_view::npos &&
           std::string_view(inscription).find("Anvil - Smith yard, southeast")!=std::string_view::npos,
-          "the local inscription names the four physical symbols and their authored destinations");
+          "the local inscription names the five physical symbols and their authored destinations");
     constexpr auto sign = LocalReading::SquareFingerpost, ledger = LocalReading::HouseBStockLedger, none = LocalReading::None;
     Check(StepLocalReading(sign, none, true)==sign && StepLocalReading(sign, sign, false)==sign &&
           StepLocalReading(sign, sign, true)==none && StepLocalReading(none, sign, false)==none &&
@@ -938,6 +939,41 @@ int main() {
         local.companionSource=Tuple{2.f,1.f,0.f};
         local.privySource=Tuple{76.65f,-9.37f,112.f};
         local.listener=Tuple{75.5f,-8.f,112.f};
+
+        auto counter=local;
+        for(auto greeting : {Line::KitGreeting,Line::TavernKeeperGreeting,Line::RecordKeeperGreeting,
+                              Line::ArtificerGreeting,Line::SalvagerGreeting,Line::DealerGreeting}) {
+            Director resident;
+            auto visitor=local;
+            visitor.privyInReach=visitor.tavernInReach=false;
+            visitor.companionSource=visitor.tavernKeeperSource=visitor.recordKeeperSource=
+                visitor.salvagerSource=visitor.artificerSource=visitor.relicDealerSource=visitor.listener;
+            visitor.greetingTarget=greeting;
+            Check(resident.RestoreProgress(arrived,visitor,1,0),"resident fixture restores");
+            visitor.combat=true;
+            Check(!resident.TryGreetResident(visitor),"combat takes precedence over casual conversation");
+            visitor.combat=false;
+            Check(resident.TryGreetResident(visitor) && resident.State().line==greeting &&
+                  resident.State().source.x==visitor.listener.x && RequiresChapterCaption(greeting) &&
+                  Spec(greeting).speaker[0] && !resident.TryGreetResident(visitor) &&
+                  resident.ExportProgress().activeLine==Line::None,"resident replies once at their position without persisting the line");
+            visitor.listener.x+=5.f;
+            resident.Step(.02f,visitor);
+            Check(resident.State().line==Line::None,"a distant resident greeting ends on walking away");
+        }
+        counter.tavernInReach=counter.privyInReach=false;
+        counter.relicDealerInReach=true;
+        counter.relicDealerSource=Tuple{75.f,-8.f,111.f};
+        Director dealer;
+        Check(dealer.RestoreProgress(arrived,counter,1,0) &&
+              dealer.TryStartRelicDealer(counter,true) && dealer.State().line==Line::RelicDealerAfterSale &&
+              dealer.State().source.z==counter.relicDealerSource->z && RequiresChapterCaption(dealer.State().line) &&
+              !dealer.TryStartRelicDealer(counter,true) && dealer.ExportProgress().activeLine==Line::None,
+              "the dealer answers after a sale at the counter without stacking or saving the greeting");
+        counter.relicDealerSource.reset();
+        dealer.Step(.02f,counter);
+        Check(dealer.State().line==Line::None && !dealer.TryStartRelicDealer(counter,true),
+              "leaving the dealer ends the post-sale answer");
 
         auto grate=local;
         grate.privySource.reset();

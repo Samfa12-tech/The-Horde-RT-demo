@@ -2644,6 +2644,17 @@ void TestSubmittedDimensions(TestContext& context)
     d.internalWidth = 639; d.cameraAspect = 639.0f / 360.0f;
     context.Check(ValidRtFrameDimensionsEvidence(d) && !RtRecordedAspectPreserved(d),
         "valid ordinary odd-scale blit is truthfully reported as differing aspect, not declared a standard");
+    for (auto mode : {horde::graphics::ReconstructionMode::Temporal, horde::graphics::ReconstructionMode::Fsr,
+                      horde::graphics::ReconstructionMode::DlssSuperResolution, horde::graphics::ReconstructionMode::DlssRayReconstruction}) {
+        d.reconstruction=mode;
+        d.linearBlit=true;
+        context.Check(!ValidRtFrameDimensionsEvidence(d),"reconstructed pixels cannot also be attributed to a linear blit");
+        d.linearBlit=false;
+        snapshot.scene.dimensions=d;
+        context.Check(SerializeRtPerformanceEvidenceJson(snapshot,json,error) &&
+            json.find(std::string("\"reconstruction\":\"")+horde::graphics::ReconstructionName(mode)+"\"")!=std::string::npos,
+            "completed submissions identify the vendor or portable dispatch at scaled extents");
+    }
 }
 
 void TestUploadedQualityEvidence(TestContext& context)

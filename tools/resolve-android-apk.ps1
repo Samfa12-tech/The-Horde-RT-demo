@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][string]$AndroidRoot,
-    [ValidateSet('debug', 'release', 'benchmark')][string]$Variant = 'debug'
+    [ValidateSet('debug', 'release', 'benchmark', 'bellwetherPreview')][string]$Variant = 'debug'
 )
 $ErrorActionPreference = 'Stop'
 $buildRoot = [IO.Path]::GetFullPath((Join-Path $AndroidRoot 'app/build'))

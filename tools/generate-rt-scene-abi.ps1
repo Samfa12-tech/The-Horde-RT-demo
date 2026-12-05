@@ -199,6 +199,7 @@ enum class RtMaterialFlag : std::uint32_t
     ThinWall = $($m.thinWall)u,
     CertifiedClosedVolume = $($m.certifiedClosedVolume)u,
     CertifiedRectangularVolume = $($m.certifiedRectangularVolume)u,
+    RayFootprintMip = $($m.rayFootprintMip)u,
     BodyRemainderPrimaryVisible = $($m.bodyRemainderPrimaryVisible)u,
 };
 
@@ -240,6 +241,7 @@ const uint kRtMaterialFlagNearFacePrimaryMasked = $($m.nearFacePrimaryMasked)u;
 const uint kRtMaterialFlagThinWall = $($m.thinWall)u;
 const uint kRtMaterialFlagCertifiedClosedVolume = $($m.certifiedClosedVolume)u;
 const uint kRtMaterialFlagCertifiedRectangularVolume = $($m.certifiedRectangularVolume)u;
+const uint kRtMaterialFlagRayFootprintMip = $($m.rayFootprintMip)u;
 const uint kRtMaterialFlagBodyRemainderPrimaryVisible = $($m.bodyRemainderPrimaryVisible)u;
 
 $glslRecords

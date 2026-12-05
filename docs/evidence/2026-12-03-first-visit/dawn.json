@@ -1,0 +1,68 @@
+{
+  "scope": "Three independent hidden Windows hardware-RT presentations of the same south tavern approach, held lantern and camera. Only the requested village daylight percentage varied. This measures a walking surface at a controlled viewpoint, not the player's exact route through the dark outskirts.",
+  "checkpoint": "bellwether-south-approach",
+  "executableSha256": "9a25e9840a5254c954c4e9542686bda6a65bb1d447a93409d494ddb92dca87cc",
+  "shader": "shipping_high_generic_dielectric",
+  "shaderSha256": "d1116bcf80cfcc0b906043e15deca8a09c6727ab65c1ff76ec4e09375a6d268e",
+  "backend": "RayTracingPipeline",
+  "output": [
+    960,
+    540
+  ],
+  "roadPatch": "Paved walking surface in front of the tavern, yellow rectangle. Left/top inclusive and right/bottom exclusive.",
+  "bounds": [
+    430,
+    280,
+    520,
+    325
+  ],
+  "metric": "Median 8-bit display-code luma, 0.2126 R + 0.7152 G + 0.0722 B, computed from original RGB bytes. No exposure adjustment.",
+  "frames": [
+    {
+      "dawnPercent": 0,
+      "pngSha256": "6b929895bfaba98150ae80408920e04dd826a9a9c463f852c983f2ff4e78e797",
+      "manifestSha256": "b9c13df6804905f5f0421aad761bd9dac071d444d93ad323f814b0f4dfe360fa",
+      "medianYPrime": 49.818,
+      "camera": {
+        "x": 82.299995,
+        "z": 125.193375,
+        "yaw": 0.0,
+        "pitch": -0.23
+      },
+      "dirtLaneMedianYPrime": 40.102
+    },
+    {
+      "dawnPercent": 25,
+      "pngSha256": "16d44d6abb29f18351b0b6e537485c2d86447028777ad1958ccf99d3d86e301d",
+      "manifestSha256": "3e613c722c52554d21d12064f838826b4bfff5a1f20f9d0322fd47ded2b0b72d",
+      "medianYPrime": 19.299,
+      "camera": {
+        "x": 82.299995,
+        "z": 125.193375,
+        "yaw": 0.0,
+        "pitch": -0.23
+      },
+      "dirtLaneMedianYPrime": 3.9573
+    },
+    {
+      "dawnPercent": 50,
+      "pngSha256": "8809d90a404ecd6c012eee1e34092db7c2280d5a08435043256aa599544f6ce2",
+      "manifestSha256": "5db69b18ec022a7c68720c9111a35d899f341f9085ba88f3e007ee91dee0ee31",
+      "medianYPrime": 19.299,
+      "camera": {
+        "x": 82.299995,
+        "z": 125.193375,
+        "yaw": 0.0,
+        "pitch": -0.23
+      },
+      "dirtLaneMedianYPrime": 3.9573
+    }
+  ],
+  "dirtLanePatch": "Dirt lane to the left of the ramp, blue rectangle. Same pixel convention as the paved patch.",
+  "dirtLaneBounds": [
+    140,
+    280,
+    170,
+    300
+  ]
+}

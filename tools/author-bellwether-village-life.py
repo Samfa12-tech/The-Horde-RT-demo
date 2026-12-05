@@ -13,13 +13,17 @@ import sys
 
 import bpy
 import bmesh
+import numpy as np
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 town = runpy.run_path(str(HERE / "author-bellwether-mill-works.py"))
-mesh = runpy.run_path(str(HERE / "author-bellwether-mill-crossing.py"))["mesh"]
+crossing = runpy.run_path(str(HERE / "author-bellwether-mill-crossing.py"))
+mesh = crossing["mesh"]
 export = runpy.run_path(str(HERE / "author-bellwether-working-square.py"))["export"]
 SOURCE = Path("assets/models/world/source/bellwether-village-life-v1")
+SQUARE_LAYOUT = Path("assets/models/world/source/bellwether-square-waymarker-v1/layout.json")
+FORK_SOURCE = Path("assets/models/world/source/bellwether-church-waymarker-v1")
 GARDEN_HASH = "f55c859abd1d8a7c86028ae98f8534873d371ebc011a679bae963b8244beeae3"
 
 
@@ -103,6 +107,179 @@ def household(layout, ground, floor):
     top=[(x-1.00+i*.48,y+2.05-.07*math.sin(i*math.pi/3),z+.52) for i in range(4)]
     bottom=[(px+.025*i,py-(1.22-.46*(i==3)),pz+.07+.055*(i%2)) for i,(px,py,pz) in enumerate(top)]
     parts.append(drape("Supply stall flax windbreak",top,bottom,linen))
+    return parts
+
+
+def church_road_signs(root, ground):
+    square = runpy.run_path(str(HERE/"author-bellwether-square-waymarker.py"))
+    x, z = json.loads((root/SQUARE_LAYOUT).read_bytes())["postXZ"]
+    fork = json.loads((root/FORK_SOURCE/"authoring-receipt.json").read_bytes())
+    fx, fz = fork["pivotXZ"]
+    oak = finish("HordeTavernTimber", (.27, .16, .085))
+    pale = finish("HordePrivyLinen", (.70, .64, .47))
+    iron = finish("HordeHearthChar", (.068, .054, .043))
+    parts = []
+
+    def bell(parts, centre, along, side, paint):
+        for label, outline in (("bell", [(-.19,-.085),(.19,-.085),(.13,-.025),(.10,.095),
+                                         (.05,.14),(-.05,.14),(-.10,.095),(-.13,-.025)]),
+                               ("clapper", [(-.038,-.077),(.038,-.077),(.026,-.13),(0,-.15),(-.026,-.13)])):
+            points = [tuple(centre + u*along + Vector((0,v,0))) for u,v in outline]
+            square["prism"](parts, "Square church "+label, points, .038, paint)
+
+    square["arrow_board"](parts, "Square church road fingerboard", (x,ground(x,z),z),
+                          (fx-x,fz-z), 1.48, 1.34, oak, pale, bell, iron)
+
+    # Copy the actual rotated arrow and its hand-cut type. Extend the timber
+    # to cover the back of the post. Turning the type 180 degrees about its
+    # centre preserves the word's handedness for the reverse approach.
+    master = root/FORK_SOURCE/"church-waymarker.blend"
+    if town["sha"](master) != fork["editableSha256"]:
+        raise ValueError("Church fork sign master differs from its authoring receipt")
+    with bpy.data.libraries.load(str(master), link=False) as (_, target):
+        target.objects = ["B02_church_arrow_board", "B02_church_arrow_letters", "B02_waymarker_post"]
+    board, letters, post = target.objects
+    yaw = math.radians(fork["yawDegrees"])
+    outward = Vector((math.cos(yaw),0,-math.sin(yaw)))
+    along = Vector((math.sin(yaw),0,math.cos(yaw)))
+    origin = Vector((fx,0,fz))
+
+    def coordinates(obj):
+        result = []
+        for vertex in obj.data.vertices:
+            bx, by, height = obj.matrix_world @ vertex.co
+            offset = Vector((bx,height,-by)) - origin
+            result.append((offset.dot(along),height,offset.dot(outward)))
+        return result
+
+    panel, glyphs = coordinates(board), coordinates(letters)
+    front = min(n for _,_,n in panel)
+    rear = max(n for _,_,n in panel)
+    outer = max(n for _,_,n in coordinates(post)) + .035
+    text_edges = min(u for u,_,_ in glyphs) + max(u for u,_,_ in glyphs)
+    def add_face(label, obj, coords, material):
+        verts = [tuple(origin + along*u + Vector((0,h,0)) + outward*n) for u,h,n in coords]
+        parts.append(mesh(label, verts, [tuple(p.vertices) for p in obj.data.polygons], material))
+    add_face("Church fork square-facing board", board,
+             [(u,h,rear-.002+(n-front)/(rear-front)*(outer-rear+.002)) for u,h,n in panel], oak)
+    add_face("Church fork square-facing CHURCH", letters,
+             [(text_edges-u,h,outer+front-n) for u,h,n in glyphs], pale)
+    for source in (board,letters,post):
+        bpy.data.objects.remove(source, do_unlink=True)
+    return parts
+
+
+def church_apron(parent, cut_parent, stations, ground):
+    """Grade the church-side verge into the original deck, keeping its top and outside rail."""
+    doc, blocks = town["read_glb"](parent)
+    node, = (n for n in doc["nodes"] if n["name"] == "BellwetherSolid")
+    stone, = (p for p in doc["meshes"][node["mesh"]]["primitives"]
+              if doc["materials"][p["material"]]["name"] == "HordeTownStone")
+    points = town["read_accessor"](doc, blocks, stone["attributes"]["POSITION"])
+    faces = town["read_accessor"](doc, blocks, stone["indices"]).reshape(-1, 3)
+    ends, deck, toe, base = [], [], [], []
+    for station in stations:
+        # Use the exact shared deck seam from the pinned parent. The layout
+        # identifies a cross section to the nearest millimetre.
+        match = np.linalg.norm(points[:, (0, 2)] - station["deckXZ"], axis=1) < .001
+        column = np.unique(points[match], axis=0)
+        if len(column) != 2:
+            raise ValueError(f"Cannot isolate the upper and lower edge at {station}")
+        low, high = sorted(column.tolist(), key=lambda p: p[1])
+        ends.append(match[faces])
+        deck.append(high)
+        if "vergeXZ" in station:
+            x, z = station["vergeXZ"]
+            y = ground(x, z) - .035
+            toe.append((x, y, z))
+            base.append((x, y - .20, z))
+        else:
+            toe.append(high)
+            base.append(low)
+
+    removed = np.zeros(len(faces), dtype=bool)
+    for a, b in zip(ends, ends[1:]):
+        span = (a | b).all(axis=1) & a.any(axis=1) & b.any(axis=1)
+        if span.sum() != 2:
+            raise ValueError("Expected the two church retaining triangles between these stations")
+        removed |= span
+    used, remap = np.unique(faces[~removed], return_inverse=True)
+    for semantic in stone["attributes"].values():
+        town["write_accessor"](doc, blocks, semantic, town["read_accessor"](doc, blocks, semantic)[used])
+    town["write_accessor"](doc, blocks, stone["indices"], remap.astype(faces.dtype).reshape(-1, 1))
+    town["save_glb"](cut_parent, doc, blocks)
+
+    stone_mat = finish("HordeTownStone", (.22, .20, .16))
+    count = len(stations)
+    # The first and last cross sections meet in a single point on the deck.
+    apron_points = deck + toe[1:-1]
+    outer = [0, *range(count, 2*count-2), count-1]
+    top = [tuple(dict.fromkeys((i, i+1, outer[i+1], outer[i]))) for i in range(count-1)]
+    upper = mesh("Church flagstone apron", apron_points, top, stone_mat)
+    skirt = mesh("Church apron buried edge", toe+base,
+                 [(i, i+1, count+i+1, count+i) for i in range(count-1)], stone_mat)
+    return upper, skirt, int(removed.sum())
+
+
+def church_bend(posts, ground):
+    """Frame the outside of the return with the river footway's oak rail profile."""
+    oak = finish("HordeTavernTimber", (.27, .16, .085))
+    stone = finish("HordeTownStone", (.35, .30, .22))
+    flax = finish("HordePrivyLinen", (.70, .64, .47))
+    iron = finish("HordeHearthChar", (.068, .054, .043))
+    edge = [(x, lane_y, z) for x, z, lane_y in posts]
+    parts = crossing["rail"]("Church return oak rail", edge, oak,
+                             omit_posts={(x, z) for x, _, z in edge})
+
+    marker_post = 3
+    for index, (x, y, z) in enumerate(edge):
+        name = f"Church return pier {index + 1}"
+        sole = ground(x, z) - .18
+        stone_top = y + .78 if index in (0, len(edge) - 1) else y - .06
+        parts.append(town["block"](name + " limestone base", x-.19, x+.19, z-.18, z+.18,
+                                   sole, stone_top, stone, .048))
+        if index in (0, len(edge) - 1):
+            parts.append(town["block"](name + " dressed cap", x-.218, x+.218, z-.205, z+.205,
+                                       stone_top-.025, y+1.06, stone, .059))
+        else:
+            top = y + (2.35 if index == marker_post else 1.07)
+            parts.append(town["block"](name + " oak upright", x-.123, x+.123, z-.12, z+.12,
+                                       stone_top-.06, top, oak, .032))
+
+    for start, end in zip(edge, edge[1:]):
+        for a, b in ((start, end), (end, start)):
+            join = Vector(a).lerp(Vector(b), .067)
+            join.y += .85
+            offset = Vector((b[2]-a[2], 0, a[0]-b[0])).normalized() * .079
+            parts.append(beam("Church return drawbore oak peg", join-offset, join+offset,
+                              .032, .029, oak, 6))
+
+    x, lane_y, z = edge[marker_post]
+    centre = Vector((x, lane_y + 1.87, z))
+    across = Vector((.67, 0, -.74)).normalized()
+    normal = Vector((-across.z, 0, across.x))
+
+    def panel(name, outline, near, far, material):
+        corners = len(outline)
+        vertices = [tuple(centre + u*across + Vector((0, v, 0)) + depth*normal)
+                    for depth in (near, far) for u, v in outline]
+        faces = [tuple(reversed(range(corners))), tuple(range(corners, 2*corners))]
+        faces.extend((i, (i+1)%corners, (i+1)%corners+corners, i+corners)
+                     for i in range(corners))
+        parts.append(mesh(name, vertices, faces, material))
+
+    panel("Church bell waymarker oak shield", [(-.42,-.35), (.40,-.35), (.44,-.28),
+          (.43,.28), (.0,.50), (-.43,.28), (-.44,-.28)], -.15, .15, oak)
+    panel("Church bell waymarker weather hood", [(-.49,.26), (0,.53), (.49,.26),
+          (.46,.19), (0,.43), (-.46,.19)], -.205, .205, oak)
+    for side, face in ((-1, "west approach"), (1, "writing ledge")):
+        panel(f"Church bell waymarker {face} flax", [(-.37,-.30), (.35,-.30),
+              (.38,-.25), (.37,.23), (.0,.38), (-.37,.23)], side*.146, side*.177, flax)
+        panel(f"Church bell waymarker {face} bell", [(-.23,-.15), (.23,-.15), (.16,-.07),
+              (.128,.084), (.07,.155), (-.07,.155), (-.128,.084), (-.16,-.07)],
+              side*.173, side*.198, iron)
+        panel(f"Church bell waymarker {face} clapper", [(-.054,-.115), (.054,-.115),
+              (.057,-.203), (0,-.235), (-.057,-.203)], side*.173, side*.198, iron)
     return parts
 
 
@@ -301,38 +478,55 @@ def main(root,baseline,graded,output):
     b04=next(b for b in survey["buildings"] if b["id"]=="B04")
     goods=runpy.run_path(str(HERE/"author-bellwether-market-work.py"))["author"](root,ground)
     house=household(layout,ground,b04["actualFloorY"])
+    church=church_bend(layout["churchReturnRail"],ground)
     trees,plants=beds_and_trees(layout,ground)
     plants.append(roadside_grasses(root,ground))
     facades=runpy.run_path(str(HERE/"author-bellwether-house-wall-variation.py"))["author"](root,ground)
-    solids=goods+house+trees+facades
+    signs=church_road_signs(root,ground)
+    solids=goods+house+trees+facades+church+signs
     normalise(solids)
     def faces(parts):
         return sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in parts)
-    groups={n:faces(v) for n,v in (("marketAndDelivery",goods),("houses",house),("wallPanels",facades),("treeWood",trees),("softPlanting",plants))}
+    groups={n:faces(v) for n,v in (("marketAndDelivery",goods),("houses",house),("wallPanels",facades),
+                                  ("treeWood",trees),("churchReturnRail",church),("churchRoadSigns",signs),("softPlanting",plants))}
     output.mkdir(parents=True)
+    cut_parent=output/"town-without-church-curb.glb"
+    apron,skirt,removed=church_apron(graded/"bellwether-tavern-v1.glb",cut_parent,layout["churchApron"],ground)
+    groups["churchApronWalkable"]=faces([apron])
+    groups["churchApronRetainingReplaced"]=removed
+    if faces([skirt])!=removed: raise ValueError("The new apron skirt must replace the original retaining spans")
     master=output/"village-life.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(master),compress=True)
     hard,soft=output/"street-work.glb",output/"village-planting.glb"
-    export(solids,"BellwetherStreetWork",hard)
+    export(solids+[skirt],"BellwetherStreetWork",hard)
     export(plants,"BellwetherVillagePlanting",soft)
     geometry=output/"bellwether-tavern-v1.glb"
-    added,_,_=town["join_town"](graded/geometry.name,hard,geometry)
+    added,_,_=town["join_town"](cut_parent,hard,geometry)
+    added-=removed
+    walkable=output/"church-apron.glb"
+    export([apron],"ChurchApron",walkable)
+    walked,_,_=town["join_town"](geometry,walkable,geometry,node_name="BellwetherWalkable")
+    if walked!=groups["churchApronWalkable"]: raise ValueError("Church apron export lost walkable faces")
+    cut_parent.unlink()
     garden=output/"garden-crops.glb"
     foliage,_,_=town["join_town"](baseline/garden.name,soft,garden,node_name="BellwetherGardenCrops")
-    if added!=sum(groups[k] for k in ("marketAndDelivery","houses","wallPanels","treeWood")) or foliage!=groups["softPlanting"]:
+    if added!=sum(groups[k] for k in ("marketAndDelivery","houses","wallPanels","treeWood","churchReturnRail","churchRoadSigns")) or foliage!=groups["softPlanting"]:
         raise ValueError("Exported face count differs from the editable components")
     solid_spec=manifest(graded/"asset.manifest.json",output/"asset.manifest.json",geometry)
     plant_spec=manifest(baseline/"garden-crops.manifest.json",output/"garden-crops.manifest.json",garden)
     header=output/"geometry.generated.h"
     header.write_text("#pragma once\n#include <cstddef>\n\nnamespace horde::gameplay::bellwether {\n"
                       f"inline constexpr std::size_t kVillageLifeSolidTriangles={added};\n"
+                      f"inline constexpr std::size_t kChurchApronGroundTriangles={walked};\n"
                       f"inline constexpr std::size_t kVillageLifePlantTriangles={foliage};\n}}\n",encoding="utf8",newline="\n")
     outputs=[master,header,geometry,garden,output/"asset.manifest.json",output/"garden-crops.manifest.json"]
-    dependencies=[Path(__file__),HERE/"author-bellwether-market-work.py",root/SOURCE/"layout.json",
+    dependencies=[Path(__file__),HERE/"author-bellwether-mill-crossing.py",HERE/"author-bellwether-market-work.py",root/SOURCE/"layout.json",
                   root/"assets/models/world/source/bellwether-market-work-v1/layout.json",
                   HERE/"author-bellwether-house-wall-variation.py",
                   root/"assets/models/world/source/bellwether-house-wall-variation-v1/layout.json",
-                  root/"assets/models/world/source/bellwether-route-joins-v1/layout.json"]
+                  root/"assets/models/world/source/bellwether-route-joins-v1/layout.json",
+                  HERE/"author-bellwether-square-waymarker.py",root/SQUARE_LAYOUT,
+                  root/FORK_SOURCE/"church-waymarker.blend",root/FORK_SOURCE/"authoring-receipt.json"]
     town["save_json"](output/"authoring-receipt.json",dict(blender=bpy.app.version_string,
            terrainSha256=town["sha"](terrain),gradedTownSha256=town["sha"](graded/geometry.name),
            gardenParentSha256=GARDEN_HASH,components=groups,town=solid_spec,garden=plant_spec,

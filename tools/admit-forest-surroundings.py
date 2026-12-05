@@ -3,11 +3,14 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'assets/models/world/source/forest-surroundings-v1'
 RUNTIME = ROOT / 'assets/models/world/runtime/forest-surroundings-v1'
+CROWN_RECIPE = SOURCE.parent / 'bellwether-woodland-v1/crown-v2.py'
 NAMES = ('pine-middle.glb', 'alder-middle.glb', 'pine-far.glb', 'alder-far.glb',
          'boundary-panel.glb', 'woodland-low-fern.glb')
 
@@ -20,6 +23,20 @@ def outputs():
         if (SOURCE / name).read_bytes() != data:
             raise ValueError('Stale authored source: ' + name)
     files = {name: (SOURCE / 'candidates' / name).read_bytes() for name in NAMES}
+    crown_spec = importlib.util.spec_from_file_location('woodland_crown_recipe', CROWN_RECIPE)
+    crown = importlib.util.module_from_spec(crown_spec)
+    crown_spec.loader.exec_module(crown)
+    for species in ('pine', 'alder'):
+        name = f'{species}-middle.glb'
+        original = files[name]
+        repaired, _ = crown.candidate(species, original)
+        old_stats, new_stats = author.inspect(original), author.inspect(repaired)
+        for key in ('triangles', 'vertices', 'rawNativeBytes', 'embeddedImageSha256'):
+            if old_stats[key] != new_stats[key]:
+                raise ValueError(f'{name} crown change exceeded the source {key} contract')
+        if author.root_tips(original) != author.root_tips(repaired):
+            raise ValueError(f'{name} crown change altered trunk grounding')
+        files[name] = repaired
     manifest = json.loads((SOURCE / 'candidates/asset.manifest.json').read_text())
     manifest.update(asset='forest-surroundings-v1-runtime', distribution='private-chapter-1.7')
     encode = lambda value: (json.dumps(value, indent=2) + '\n').encode()
@@ -49,6 +66,14 @@ if __name__ == '__main__':
         else:
             if path.is_symlink():
                 raise ValueError('Linked runtime destination')
+            if path.is_file() and path.read_bytes() == data:
+                continue
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
+            with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + '.', delete=False) as stage:
+                pending = Path(stage.name)
+                stage.write(data)
+            try:
+                os.replace(pending, path)
+            finally:
+                pending.unlink(missing_ok=True)
     print('Private forest runtime identity passed (8 fixed files).')

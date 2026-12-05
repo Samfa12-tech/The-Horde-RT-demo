@@ -1,5 +1,6 @@
 #include "gameplay/effects/FireEmitterState.h"
 #include "gameplay/effects/BellwetherHearth.h"
+#include "gameplay/effects/BellwetherRoomLights.h"
 #include "gameplay/simulation/GameSimulation.h"
 #include "gameplay/validation/BellwetherRoomFireContract.h"
 #include "vulkan/raytracing/FireEmitterBuffer.h"
@@ -219,12 +220,20 @@ bool TestAllFourEligibleEmittersRemainActive()
 bool TestBellwetherFiresUseTheOrdinaryFireBudget()
 {
     using namespace horde::gameplay::effects;
+    bool ok=true;
+    for(const auto& room:kBellwetherRoomLamps) {
+        const auto* atWick=NearbyBellwetherRoomLamp(room.flame[0],room.flame[2]);
+        ok &= Require(atWick && atWick->id==room.id,
+                      "each entered room admits its own authored wick at its physical holder");
+    }
+    ok &= Require(NearbyBellwetherRoomLamp(82.3f,131.7f)==nullptr,
+                  "interior lights leave the market and its original street light budget alone");
     const horde::gameplay::simulation::GameSimulation underground;
     const auto& undergroundSnapshot=underground.Snapshot();
     bool undergroundHasForkLamp=false;
     for(std::size_t i=0;i<undergroundSnapshot.fireEmitterCount;++i)
         undergroundHasForkLamp |= undergroundSnapshot.fireEmitters[i].stableId==kBellwetherRiverForkLampEmitterId;
-    bool ok=Require(undergroundSnapshot.fireEmitterCount==3u && !undergroundHasForkLamp,
+    ok &= Require(undergroundSnapshot.fireEmitterCount==3u && !undergroundHasForkLamp,
         "adding the exterior fork lamp preserves the original underground fire roster");
     std::array worldFires{MakeBellwetherHearthFireEmitter(),MakeBellwetherCandleFireEmitter(),
         MakeBellwetherRiverForkLampFireEmitter()};

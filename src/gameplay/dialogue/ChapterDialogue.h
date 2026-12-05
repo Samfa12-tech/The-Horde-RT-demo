@@ -22,14 +22,15 @@ enum class Line : std::uint32_t { None, KeeperSense, KeeperCloser, Grate, Rescue
     TavernLanternIdentity, TavernLanternSeals, KitVoiceReaction, KitVoiceListen, KitRoyalClaim, KitRoadHelp,
     RecordKeeperReward, TavernLanternFitting, RecordKeeperWardOffer, RecordKeeperWardLesson,
     SalvagerShoreTask, SalvagerShoreReminder, SalvagerShoreReturn, RelicDealerOrdinarySale,
-    PrivyRagRequest, PrivyRagThanks, GardenGrateTalk, KitTreasureRoof, KitTreasureKey };
+    PrivyRagRequest, PrivyRagThanks, GardenGrateTalk, KitTreasureRoof, KitTreasureKey, RelicDealerAfterSale,
+    KitGreeting, TavernKeeperGreeting, RecordKeeperGreeting, ArtificerGreeting, SalvagerGreeting, DealerGreeting };
 struct LineSpec { Line id; const char* stableId; const char* speaker; const char* text;
     const char* audio; float duration; unsigned priority; };
 inline constexpr char kExpeditionDirections[]=
     "You can take either road first. The Abbey lies downstream. The Foundry is east, across the gorge.";
 // The original thirteen Kit cuts retain their 11 October distribution grant.
 // The later two flask-guidance cuts are separately pinned in their manifest.
-inline constexpr std::array<LineSpec,61> kLines{{
+inline constexpr std::array<LineSpec,68> kLines{{
     {Line::None,"","","","",0,0},
     {Line::KeeperSense,"keeper.sense","Keeper","I sense you","assets/audio/pixabay/keeper_i_sense_you.wav",2.590000f,3},
     {Line::KeeperCloser,"keeper.closer","Keeper","Come closer","assets/audio/pixabay/keeper_come_closer.wav",2.868479f,3},
@@ -58,7 +59,7 @@ inline constexpr std::array<LineSpec,61> kLines{{
     {Line::TavernHordeArmy,"hub.horde_army","Tavern keeper","My grandfather called the Horde an army. You treasure hunters always hear the other word.","",133904.f/24000.f,1},
     {Line::TavernHoardAnswer,"hub.hoard_answer","Kit","Armies need paying. I'm hoping we're both right.","",3.939333f,1},
     {Line::TavernWelcome,"hub.arrival_chair","Tavern keeper","Easy. There's a chair just inside.","",88784.f/24000.f,1},
-    {Line::TavernDirections,"hub.record_keeper_lead","","Ask the record keeper by the northern church about the wayside shrine.","",7.0f,1},
+    {Line::TavernDirections,"hub.record_keeper_lead","","Follow the bell arrow from the well. Turn uphill at the CHURCH sign. Follow the rail to the lamp at the south door. Ask the record keeper there about the shrine.","",10.0f,1},
     {Line::LanternFirstHelp,"lantern.first_help","Lantern voice","The lower stone. Its hinge is hidden under the roots.","",4.6f,2},
     {Line::LanternFirstIdentity,"lantern.first_identity","Lantern voice","I was king here. My keepers sealed me away.","",4.5f,2},
     {Line::LanternKingName,"lantern.king_name","Lantern voice","Veyr. If the name still means anything.","",3.8f,2},
@@ -93,7 +94,15 @@ inline constexpr std::array<LineSpec,61> kLines{{
     {Line::KitTreasureRoof,"hub.kit_stake","Kit",
         "I'd like a roof that doesn't fall in. Treasure still seems a fair way to get one.","",136784.f/24000.f,1},
     {Line::KitTreasureKey,"kit.personal_stake.key","Kit",
-        "A door with my own key. I\xE2\x80\x99ve had worse reasons for going digging.","",113744.f/24000.f,1}
+        "A door with my own key. I\xE2\x80\x99ve had worse reasons for going digging.","",113744.f/24000.f,1},
+    {Line::RelicDealerAfterSale,"hub.dealer_after_sale","Relic dealer",
+        "That silver's weighed and paid for. Anything with an old mark on it, bring it here before you clean it.","",5.8f,1},
+    {Line::KitGreeting,"hub.greeting.kit","Kit","Give me a minute. It's easier on the ankle sitting here.","",3.8f,1},
+    {Line::TavernKeeperGreeting,"hub.greeting.tavern","Tavern keeper","Come in out of the draught. There's room by the fire.","",3.8f,1},
+    {Line::RecordKeeperGreeting,"hub.greeting.records","Record keeper","Mind the ink. It'll be a while before that page dries.","",4.0f,1},
+    {Line::ArtificerGreeting,"hub.greeting.mill","Mill artificer","Hear that knock? A wedge in the bearing ought to quiet it.","",4.1f,1},
+    {Line::SalvagerGreeting,"hub.greeting.salvager","Salvager","Watch your footing. The stones are slick below the wheel.","",3.8f,1},
+    {Line::DealerGreeting,"hub.greeting.dealer","Relic dealer","Come round to the scales. You can see the weights from there.","",4.2f,1}
 }};
 using RecordedVoiceLines = std::array<bool, kLines.size()>;
 inline constexpr std::array kHearthLines{Line::TavernSit,Line::TavernLimit,Line::TavernWork};
@@ -139,13 +148,19 @@ inline constexpr bool IsTavernLanternVoice(Line line) {
 inline constexpr bool IsSalvagerLine(Line line) {
     return line>=Line::SalvagerShoreTask && line<=Line::SalvagerShoreReturn;
 }
+inline constexpr bool IsRelicDealerLine(Line line) {
+    return line==Line::RelicDealerOrdinarySale || line==Line::RelicDealerAfterSale;
+}
+inline constexpr bool IsResidentGreeting(Line line) {
+    return line>=Line::KitGreeting && line<=Line::DealerGreeting;
+}
 inline constexpr bool IsBellwetherLine(Line line) {
     return IsHearthLine(line) || IsRoadLine(line) || IsTavernConversationLine(line) ||
         line==Line::TavernWelcome || IsGuidanceLine(line) || IsShrineLanternLine(line) ||
         IsRecordKeeperLine(line) || IsTavernLanternLine(line) || IsSalvagerLine(line) ||
-        line==Line::TavernLanternFitting || line==Line::RelicDealerOrdinarySale ||
+        line==Line::TavernLanternFitting || IsRelicDealerLine(line) ||
         line==Line::PrivyRagRequest || line==Line::PrivyRagThanks || line==Line::GardenGrateTalk ||
-        IsKitTreasureTalkLine(line);
+        IsKitTreasureTalkLine(line) || IsResidentGreeting(line);
 }
 inline const LineSpec& Spec(Line line) { const auto n=static_cast<unsigned>(line);
     return kLines[n<kLines.size()?n:0]; }
@@ -176,6 +191,8 @@ struct Context {
     std::optional<Tuple> recordKeeperSource;
     std::optional<Tuple> salvagerSource;
     std::optional<Tuple> relicDealerSource;
+    std::optional<Tuple> artificerSource;
+    Line greetingTarget=Line::None;
     std::optional<Tuple> tavernLanternSource;
     std::optional<Tuple> privySource;
     std::optional<Tuple> gardenGrateSource;
@@ -211,6 +228,19 @@ struct Progress {
 class Director {
 public:
     const Snapshot& State() const { return state_; }
+    Line AvailableGreeting(const Context& c) const {
+        if(state_.line!=Line::None || continuationCount_ || tavernConversationActive_ ||
+           (state_.hearthLinesResolved<kHearthLines.size() && c.tavernInReach) ||
+           !IsResidentGreeting(c.greetingTarget) || !CanHearResident(c,GreetingSource(c.greetingTarget,c)))
+            return Line::None;
+        return c.greetingTarget;
+    }
+    bool TryGreetResident(const Context& c) {
+        const auto line=AvailableGreeting(c);
+        if(line==Line::None)return false;
+        Start(line,*GreetingSource(line,c),c);
+        return true;
+    }
     bool CanOfferTavernLantern(const Context& c) const {
         return state_.hearthLinesResolved==kHearthLines.size() &&
             state_.tavernLanternLinesStarted<kTavernLanternExchange.size() &&
@@ -302,9 +332,9 @@ public:
             state_.line==Line::None && continuationCount_==0 &&
             state_.tavernConversationLinesResolved==kTavernConversation.size();
     }
-    bool TryStartRelicDealer(const Context& c) {
+    bool TryStartRelicDealer(const Context& c, bool afterSale=false) {
         if(!CanStartRelicDealer(c))return false;
-        Start(Line::RelicDealerOrdinarySale,*c.relicDealerSource,c);
+        Start(afterSale?Line::RelicDealerAfterSale:Line::RelicDealerOrdinarySale,*c.relicDealerSource,c);
         return true;
     }
     bool CanStartGardenGrateTalk(const Context& c) const {
@@ -539,6 +569,11 @@ public:
         state_.paused=c.paused; if(c.paused) return;
         const float dt=std::isfinite(seconds)?std::clamp(seconds,0.0f,0.05f):0;
         if(!c.alive) { Suspend(); return; }
+        if(IsResidentGreeting(state_.line)) {
+            const auto source=GreetingSource(state_.line,c);
+            if(!CanHearResident(c,source) || std::hypot(c.listener.x-source->x,c.listener.z-source->z)>4.f)
+                Cancel(false);
+        }
         const bool hearsHearth=c.tavernInReach && c.exterior && !c.traversing && !c.combat && c.companionSource.has_value();
         const bool hearsRoad=c.roadInReach && c.exterior && !c.traversing && !c.combat && c.companionSource.has_value();
         const bool hearsWelcome=c.tavernDoorInReach && c.exterior && !c.traversing && !c.combat &&
@@ -560,7 +595,7 @@ public:
         if(!hearsRecordKeeper && (IsRecordKeeperLine(state_.line) || !recordKeeperPending_.empty()))
             Cancel(false);
         if(IsSalvagerLine(state_.line) && !CanHearSalvager(c))Cancel(false);
-        if(state_.line==Line::RelicDealerOrdinarySale && !CanHearResident(c,c.relicDealerSource))Cancel(false);
+        if(IsRelicDealerLine(state_.line) && !CanHearResident(c,c.relicDealerSource))Cancel(false);
         if(tavernLanternActive_ && (!CanHearTavernLantern(c) || !c.lanternHigh))Cancel(false);
         if(tavernConversationActive_ && !CanHearTavernConversation(c)) {
             if(IsTavernConversationLine(state_.line))Cancel(false);
@@ -701,16 +736,28 @@ private:
         const auto line=kTavernConversation[state_.tavernConversationLinesResolved];
         Start(line,line==Line::TavernHordeArmy?*c.tavernKeeperSource:*c.companionSource,c);
     }
+    static std::optional<Tuple> GreetingSource(Line line,const Context& c) {
+        switch(line) {
+        case Line::KitGreeting: return c.companionSource;
+        case Line::TavernKeeperGreeting: return c.tavernKeeperSource;
+        case Line::RecordKeeperGreeting: return c.recordKeeperSource;
+        case Line::ArtificerGreeting: return c.artificerSource;
+        case Line::SalvagerGreeting: return c.salvagerSource;
+        case Line::DealerGreeting: return c.relicDealerSource;
+        default: return std::nullopt;
+        }
+    }
     void BindCompanionSpatial(const Context& c) {
         if(state_.line<Line::ReunionQuestion || (state_.line>Line::FlaskTopup && !IsBellwetherLine(state_.line))) return;
         const bool fromKeeper=state_.line==Line::TavernHordeArmy || state_.line==Line::TavernWelcome ||
             state_.line==Line::TavernLanternFitting;
-        const auto& source=IsShrineLanternLine(state_.line)?c.shrineLanternSource:
+        const auto& source=IsResidentGreeting(state_.line)?GreetingSource(state_.line,c):
+            IsShrineLanternLine(state_.line)?c.shrineLanternSource:
             IsTavernLanternVoice(state_.line)?c.tavernLanternSource:
             (state_.line==Line::PrivyRagRequest || state_.line==Line::PrivyRagThanks)?c.privySource:
             state_.line==Line::GardenGrateTalk?c.gardenGrateSource:
             IsSalvagerLine(state_.line)?c.salvagerSource:
-            state_.line==Line::RelicDealerOrdinarySale?c.relicDealerSource:
+            IsRelicDealerLine(state_.line)?c.relicDealerSource:
             IsRecordKeeperLine(state_.line)?c.recordKeeperSource:(fromKeeper?c.tavernKeeperSource:c.companionSource);
         if(!Finite(c.listener) || !std::isfinite(c.yaw) || (source && !Finite(*source))) return;
         state_.listener=c.listener;state_.listenerYaw=c.yaw;

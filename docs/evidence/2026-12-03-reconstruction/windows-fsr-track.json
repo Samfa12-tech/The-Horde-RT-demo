@@ -1,0 +1,258 @@
+{
+  "workload": "bellwether-track-v1, ordinary Windows client, hidden private Debug CPU build, Shipping/High shaders, one tavern keeper fixture, RTX 5050 Laptop GPU, driver 621.47. Windows performance samples describe GPU command durations, including tracing, reconstruction and swapchain transfer. CPU frame cycles and GPU clocks can vary during the route. No display-pacing or Radeon hardware inference.",
+  "order": [
+    "native-before",
+    "fsr-quality",
+    "fsr-balanced",
+    "native-after"
+  ],
+  "runs": {
+    "native-before": {
+      "mode": "off",
+      "input": [
+        1232,
+        803
+      ],
+      "output": [
+        1232,
+        803
+      ],
+      "routeSeconds": 164.797,
+      "simulationTicks": 9884,
+      "frames": 5245,
+      "sections": {
+        "gate": {
+          "samples": 1282,
+          "gpuMedianMs": 4.61,
+          "gpuP95Ms": 8.309,
+          "cpuCycleMedianMs": 25.749,
+          "cpuCycleP95Ms": 30.093
+        },
+        "market": {
+          "samples": 973,
+          "gpuMedianMs": 5.689,
+          "gpuP95Ms": 9.644,
+          "cpuCycleMedianMs": 26.587,
+          "cpuCycleP95Ms": 31.526
+        },
+        "threshold": {
+          "samples": 291,
+          "gpuMedianMs": 7.019,
+          "gpuP95Ms": 10.691,
+          "cpuCycleMedianMs": 27.934,
+          "cpuCycleP95Ms": 35.141
+        },
+        "staffed-interior": {
+          "samples": 174,
+          "gpuMedianMs": 7.037,
+          "gpuP95Ms": 9.751,
+          "cpuCycleMedianMs": 28.108,
+          "cpuCycleP95Ms": 33.943
+        }
+      },
+      "measuredShaderSha256s": [
+        "d1116bcf80cfcc0b906043e15deca8a09c6727ab65c1ff76ec4e09375a6d268e"
+      ],
+      "frameCsvSha256": "7ef6589edad2b36a45e6c19046d628de9a63ca712612007d62bb81c08e5357f9",
+      "captureSha256": "beb1434258c854375eeac300524077c3caf645d00fa23d46fedc1bfcd2241eef",
+      "runJsonSha256": "39c418dbd3bce075f6a1b306cca96a93f4cbe10ea87893f2a41ee1221ab65bec",
+      "gpuTemperatureRangeC": [
+        54.47,
+        59.84
+      ]
+    },
+    "fsr-quality": {
+      "mode": "fsr",
+      "fsrProvider": {
+        "version": "3.1.6",
+        "id": "17700776140660019206",
+        "firstPresentationVerified": true,
+        "stderrSha256": "e532ef84ef5171967e8262b7bc8badf54e4eb4ee9066a24939dd800c7163fcba"
+      },
+      "input": [
+        821,
+        535
+      ],
+      "output": [
+        1232,
+        803
+      ],
+      "routeSeconds": 164.782,
+      "simulationTicks": 9884,
+      "frames": 5397,
+      "sections": {
+        "gate": {
+          "samples": 1289,
+          "gpuMedianMs": 3.581,
+          "gpuP95Ms": 8.55,
+          "cpuCycleMedianMs": 25.328,
+          "cpuCycleP95Ms": 30.54
+        },
+        "market": {
+          "samples": 996,
+          "gpuMedianMs": 4.088,
+          "gpuP95Ms": 9.231,
+          "cpuCycleMedianMs": 25.781,
+          "cpuCycleP95Ms": 30.982
+        },
+        "threshold": {
+          "samples": 316,
+          "gpuMedianMs": 4.6,
+          "gpuP95Ms": 9.897,
+          "cpuCycleMedianMs": 26.238,
+          "cpuCycleP95Ms": 31.045
+        },
+        "staffed-interior": {
+          "samples": 184,
+          "gpuMedianMs": 4.532,
+          "gpuP95Ms": 8.765,
+          "cpuCycleMedianMs": 26.43,
+          "cpuCycleP95Ms": 30.64
+        }
+      },
+      "measuredShaderSha256s": [
+        "7fd4150591991b5941ba0d8196e8ed676268de919820238f6b5cd3465850a2b8"
+      ],
+      "frameCsvSha256": "087bac1a5bda259d32d7572fa30530611605609334cfb3b051ca544074a9e4bb",
+      "captureSha256": "d65fc77f86ce9b20dc794cce672383f27a5562c86c874af68bbc662b4b24ed8d",
+      "runJsonSha256": "7ef31d3cab476260c0c330567594f350a418184eeb48732d90655cc3adc5de35",
+      "gpuTemperatureRangeC": [
+        51.72,
+        57.44
+      ],
+      "provider": "3.1.6",
+      "preset": "Quality"
+    },
+    "fsr-balanced": {
+      "mode": "fsr",
+      "fsrProvider": {
+        "version": "3.1.6",
+        "id": "17700776140660019206",
+        "firstPresentationVerified": true,
+        "stderrSha256": "84b2b7b219959ae6e64ea79c5ed9bb3ec156117e3076e53f795d02a5b700e32a"
+      },
+      "input": [
+        724,
+        472
+      ],
+      "output": [
+        1232,
+        803
+      ],
+      "routeSeconds": 164.785,
+      "simulationTicks": 9884,
+      "frames": 5391,
+      "sections": {
+        "gate": {
+          "samples": 1301,
+          "gpuMedianMs": 3.244,
+          "gpuP95Ms": 7.979,
+          "cpuCycleMedianMs": 24.966,
+          "cpuCycleP95Ms": 30.007
+        },
+        "market": {
+          "samples": 987,
+          "gpuMedianMs": 3.723,
+          "gpuP95Ms": 8.55,
+          "cpuCycleMedianMs": 25.648,
+          "cpuCycleP95Ms": 32.219
+        },
+        "threshold": {
+          "samples": 319,
+          "gpuMedianMs": 4.096,
+          "gpuP95Ms": 8.98,
+          "cpuCycleMedianMs": 25.641,
+          "cpuCycleP95Ms": 30.974
+        },
+        "staffed-interior": {
+          "samples": 191,
+          "gpuMedianMs": 3.977,
+          "gpuP95Ms": 8.29,
+          "cpuCycleMedianMs": 25.302,
+          "cpuCycleP95Ms": 29.92
+        }
+      },
+      "measuredShaderSha256s": [
+        "7fd4150591991b5941ba0d8196e8ed676268de919820238f6b5cd3465850a2b8"
+      ],
+      "frameCsvSha256": "c58cd8b74d0c4d2f6050b57922f682ebe55a1358b3841f8bd6e17588068fe0dd",
+      "captureSha256": "54bd994010ef8ecea7b9d6c272bab36f7969de1e33eef614d39ad369aae58455",
+      "runJsonSha256": "1a5099924dc3f5bdd3396bd7be413d40a412b390561552f3d996c4c47171e1a4",
+      "gpuTemperatureRangeC": [
+        50.16,
+        56.66
+      ],
+      "provider": "3.1.6",
+      "preset": "Balanced"
+    },
+    "native-after": {
+      "mode": "off",
+      "input": [
+        1232,
+        803
+      ],
+      "output": [
+        1232,
+        803
+      ],
+      "routeSeconds": 164.783,
+      "simulationTicks": 9884,
+      "frames": 4894,
+      "sections": {
+        "gate": {
+          "samples": 1194,
+          "gpuMedianMs": 4.771,
+          "gpuP95Ms": 8.552,
+          "cpuCycleMedianMs": 27.764,
+          "cpuCycleP95Ms": 32.033
+        },
+        "market": {
+          "samples": 905,
+          "gpuMedianMs": 5.817,
+          "gpuP95Ms": 9.788,
+          "cpuCycleMedianMs": 28.549,
+          "cpuCycleP95Ms": 34.31
+        },
+        "threshold": {
+          "samples": 273,
+          "gpuMedianMs": 7.538,
+          "gpuP95Ms": 10.949,
+          "cpuCycleMedianMs": 30.097,
+          "cpuCycleP95Ms": 36.81
+        },
+        "staffed-interior": {
+          "samples": 164,
+          "gpuMedianMs": 7.669,
+          "gpuP95Ms": 9.451,
+          "cpuCycleMedianMs": 30.117,
+          "cpuCycleP95Ms": 34.282
+        }
+      },
+      "measuredShaderSha256s": [
+        "d1116bcf80cfcc0b906043e15deca8a09c6727ab65c1ff76ec4e09375a6d268e"
+      ],
+      "frameCsvSha256": "002a25f0bb6ae413e3e7fa9d693588d8a6f7ef521eaf69fc7534e087d3694658",
+      "captureSha256": "beb1434258c854375eeac300524077c3caf645d00fa23d46fedc1bfcd2241eef",
+      "runJsonSha256": "0ab14469629cd556df860da2223070c863961a4a507c44eaa5ab965c71349d4a",
+      "gpuTemperatureRangeC": [
+        49.69,
+        57.81
+      ]
+    }
+  },
+  "executableSha256": "9a25e9840a5254c954c4e9542686bda6a65bb1d447a93409d494ddb92dca87cc",
+  "fixtureHashes": {
+    "resident.glb": "61cb373e266f311d453f0f0d04262ab011e6b4e4c2ca46c355c3b73f448b9827",
+    "normal.windows.ktx2": "d00d3af09449b6edf2331d7fcf49b96fe1eca16607bd4a7264787946ff3d4050",
+    "base-color.windows.ktx2": "a6b150a54e3b5ae66513b104078960a96d4d7d6a45e0c95201407174bb574feb",
+    "asset.manifest.json": "e2c05da7ef2867a9d531c0b3b9bc115460d683f7f850debd154287580047a341",
+    "orm.windows.ktx2": "e66ba00bbb9669ec62d322549972b700bf9e8fe427dc48ec56348215052cbafd"
+  },
+  "startCamera": {
+    "x": 83.969872,
+    "z": 114.041489,
+    "yaw": -0.14,
+    "pitch": -0.11
+  },
+  "temperatureScope": "Sampled every five seconds with nvidia-smi from launch to process exit. Normal automatic GPU clocks and power management."
+}

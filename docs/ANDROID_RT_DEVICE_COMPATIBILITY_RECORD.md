@@ -1,5 +1,59 @@
 # Android RT Device Compatibility Record
 
+## 2026-12-04 - Quarter-scale Linear and Temporal on Galaxy S26 Ultra
+
+The Galaxy S26 Ultra (SM-S948B, Android 17/API 37) ran private ARM64 Debug APK
+`4b48cb12b659a2b2e6f3af95439c3c5fb7580e7447537b7e2e817a054163cc27`.
+The installed package matched the staged bytes. Shipping/Mobile hardware
+RayTracingPipeline completed the same private Bellwether route in Linear and
+Temporal at 320 × 180 into a 1280 × 720 swapchain. GPU timestamps and accepted
+presents matched their owning submissions in 5,233 Linear and 4,352 Temporal
+records. The observed thermal status remained 0 during both routes.
+
+| Section | GPU median, Linear / Temporal | Present API interval median, Linear / Temporal |
+| --- | ---: | ---: |
+| Gate | 14.77 / 19.95 ms | 23.00 / 29.17 ms |
+| Market | 23.03 / 28.66 ms | 32.33 / 38.33 ms |
+| Threshold | 32.49 / 39.71 ms | 42.35 / 50.08 ms |
+| Staffed interior | 27.42 / 34.52 ms | 35.87 / 43.82 ms |
+
+The ordinary portrait Graphics menu accepted 25%. The repeat-visit scene then
+presented 360 × 743 into 1440 × 2971 in both modes. At 149 completed frames,
+the latest whole-RT timestamps were 90.254 ms Linear and 136.397 ms Temporal.
+These are individual native-viewport samples. The moving Temporal hearth clip
+showed the fire and the surrounding stonework returning after a camera pan
+without a persistent visible trail. The private settings were restored and save
+fingerprints matched. This evidence applies to the first filtering candidate
+APK. The paired route intervals describe successful present API returns.
+[Device and artifact receipt](evidence/2026-12-04-quarter-scale/android.json)
+
+## 2026-12-03 - Bellwether ordinary first tavern visit baseline
+
+The Galaxy S26 Ultra (SM-S948B, Android 17/API 37, Adreno 840, Vulkan 1.4.295,
+driver `2150932499`) ran the private ARM64 APK from `15457174`, SHA-256
+`ed005f225504ce5cdc9409278a076ad7e30a5cf5feb3539c4a88bfbea29c163b`.
+Installed bytes matched. Shipping/Mobile hardware RayTracingPipeline presented
+475 × 980 into 1440 × 2971 in portrait. The physical display stayed 1440 × 3120.
+
+From an isolated copy of the historical lookout autosave, guided normal
+touchscreen input reached the market, south ramp, tavern door and hearth in
+one visit. Talk to Kit showed his opening line, the Tavern keeper's first
+Horde Army reply and Kit's answer. The developer pose overlay was used while
+steering and disabled before the exchange. The 720 × 1560 screen recording
+provides visual and caption evidence. The copied save and original reports were
+verified before the test namespace was removed. The baseline and restoration
+receipts are retained locally under `tavern-first-visit-polish/android`.
+The handset disconnected before the final combined candidate's ordinary replay.
+The interim live-link smoke captured the game surface and returned completion
+serial 1829 on APK `b5ee7e2c71746a9c8ee63d679ed02dabc0103119d3728f24213280d265c3c207`.
+The corrected full-roster study used APK
+`b9b2ff50d7f2f988a869957b463f198b633466e3f6d827e796c8af3cd733805a`.
+The revised gesture at `970a0eee` is private APK
+`6d47fabbf51891f9e9ea4024e9a534f5e45ede567d8bf490eba50c3766a4749e`.
+Only the ARM64 game library changed between those last two packages. The
+revised package passed signature and 16 KiB alignment checks.
+[First-visit build and capture evidence](evidence/2026-12-03-tavern-first-visit/receipt.json)
+
 ## 2026-11-21 - Bellwether three-actor Debug checkpoints
 
 Physical SM-S948B / Android 17 / Adreno 840, Vulkan 1.4.295 and driver
@@ -5277,3 +5331,20 @@ The Galaxy S26 Ultra (SM-S948B, Android 17/API 37, Adreno 840) ran the separate 
 Each of two fresh processes provided three completed, presented frames at the first staffed-hearth hold. At 33% scale the grid sampled 465 pixels per frame. The frames recorded 1,818, 1,821 and 1,818 admitted visibility calls respectively in each run. **Zero of the 10,914 calls met the additional rejection.** A single lighting call can issue multiple shadow samples. These observations cover the fixed grid and pose; they leave other locations and settings open. The shipping shader retains its existing path.
 
 The analyzer verifies the ticket, pixel, active shader, room state, completion and presentation serials against the raw records. Extract the witness archive to a fresh directory and pass its `first` and `repeat` subdirectories to `tools/analyze-chapter-route-measurement.py --android-bellwether-hearth-clock` after the opaque observer shader hash in the receipt. The observer was removed. The ordinary private APK and all three pre-existing campaign records retained their hashes. [Package identities and result](evidence/2026-12-02-bellwether-fire-response/receipt.json) · [Route rows and raw samples](evidence/2026-12-02-bellwether-fire-response/hearth-witnesses.zip)
+
+### 2 December 2026 — Short and long Home returns at Bellwether's hearth
+
+The Galaxy S26 Ultra (SM-S948B, Adreno 840) loaded two byte-identical copies of the earned hearth autosave in separate private test slots. Both runs used the same installed ARM64 APK, Shipping/Mobile shaders, the ordinary HUD and a 475 × 980 hardware RT dispatch into a 1440 × 2971 swapchain. The diagnostics overlay was off. The receipt retains the exact APK hash and the native worktree-build identity.
+
+| Time at Home | New surface request to first RT frame | New surface request to confirmed Pause tap | Compiled pipeline pair |
+| --- | ---: | ---: | --- |
+| 3.309 s | 1.698 s | 1.973 s | Reused |
+| 30.368 s | 18.598 s | 18.899 s | Rebuilt |
+
+The app process survived both returns. On the long return the retained device expired after 15.009 s. Rebuilding its two hardware pipelines took 17.393 s. The accepted tap establishes when control was available in each run. The game could have accepted an earlier tap. Both copied saves retained their starting hash. [Exact package, slot and timing evidence](evidence/2026-12-02-bellwether-acceptance/android-home.json)
+
+The owner reported clear speech for both Kit at the hearth and the Salvager near the mill. In the separate instrumented hearth run, ordinary Talk played line IDs 24–26 over the built-in speaker at media volume 4/15. [Handset routing and listening report](evidence/2026-12-02-bellwether-acceptance/android-dialogue.json)
+
+### 2 December 2026 — Bellwether wall bands and outdoor equipment
+
+On the Galaxy S26 Ultra (SM-S948B), the ordinary RayTracingPipeline presented the repaired tavern wall on private APK `a842e3de27406ec6e17ee3e2c3acc327b9244edcf533bf6bd0cce4cdf2f28dc9`. The diffuse shader repair removes the diagonal bands visible on the control APK while the sun still casts the ramp's rail shadow. The dispatch was 475 × 980 into a 1440 × 2971 swapchain. The earlier drawn/stowed/drawn comparison on the control APK reported 3.31, 3.38 and 3.21 FPS in the same view. The device warmed during the sequence. The lantern stayed lit in the low position. [Matched screenshots and exact package](evidence/2026-12-02-bellwether-wall-bands/android-package.json) · [Equipment states and frame evidence](evidence/2026-12-02-bellwether-wall-bands/handset-equipment.json)

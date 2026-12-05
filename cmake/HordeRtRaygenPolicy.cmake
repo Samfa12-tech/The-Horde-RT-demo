@@ -45,6 +45,9 @@ function(horde_rt_apply_raygen_policy target_name platform_name)
         target_compile_definitions(${target_name} PRIVATE
             HORDE_RT_SELECTED_INSTRUMENTATION=${_instrumentation}
             HORDE_RT_SELECTED_DIELECTRIC_QUALITY=${_quality})
+        set_target_properties(${target_name} PROPERTIES
+            HORDE_RT_GUIDE_INSTRUMENTATION "${_instrumentation}"
+            HORDE_RT_GUIDE_QUALITY "${_quality}")
         return()
     endif()
     if(platform_name STREQUAL "Android")
@@ -68,6 +71,9 @@ function(horde_rt_apply_raygen_policy target_name platform_name)
         target_compile_definitions(${target_name} PRIVATE
             HORDE_RT_SELECTED_INSTRUMENTATION=${_instrumentation}
             HORDE_RT_SELECTED_DIELECTRIC_QUALITY=${_quality})
+        set_target_properties(${target_name} PROPERTIES
+            HORDE_RT_GUIDE_INSTRUMENTATION "${_instrumentation}"
+            HORDE_RT_GUIDE_QUALITY "${_quality}")
         return()
     endif()
     target_compile_definitions(${target_name} PRIVATE
@@ -76,4 +82,7 @@ function(horde_rt_apply_raygen_policy target_name platform_name)
         "$<$<CONFIG:Release>:HORDE_RT_SELECTED_INSTRUMENTATION=0>"
         "$<$<CONFIG:Release>:HORDE_RT_SELECTED_DIELECTRIC_QUALITY=1>"
         "$<$<NOT:$<OR:$<CONFIG:Debug>,$<CONFIG:Release>>>:HORDE_RT_POLICY_UNSUPPORTED_CONFIGURATION=1>")
+    set_target_properties(${target_name} PROPERTIES
+        HORDE_RT_GUIDE_INSTRUMENTATION "$<IF:$<CONFIG:Debug>,1,0>"
+        HORDE_RT_GUIDE_QUALITY "1")
 endfunction()

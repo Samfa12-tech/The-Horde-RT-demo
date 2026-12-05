@@ -1,0 +1,25 @@
+{
+  "recipeSha256": "d31427d207cce4a0e80bd602c0953a0afc9ddc3397e4622c182f23679cf276e6",
+  "sourceTownSha256": "4eb34491c86d26ab0399a8549db9796239f2b477685fb9e843985f208e14da37",
+  "townSha256": "d877adc0d293934b40c310cd97c595e6c505898770f84edf4381d9400c411e66",
+  "sourceProxySha256": "a7587fe3a8424dde4953a00f129bc7a133a81470277c8c37ea745300dfcfd49c",
+  "proxySha256": "4ce5ec78c9b1feca0a8efc4c7e3a5f2e4566f831de81b32871f692af3029e531",
+  "oldCentreXZ": [
+    77.75,
+    128.15
+  ],
+  "newCentreXZ": [
+    76.0,
+    126.5
+  ],
+  "verticalDisplacement": 0.1368408203125,
+  "visualTriangles": 1460,
+  "contactTriangles": 748,
+  "rotation": "positive 90 degrees about world Y",
+  "minimumFootBurialMetres": {
+    "Water table | splayed foot 1/1": 0.012,
+    "Water table | splayed foot 1/-1": 0.012,
+    "Water table | splayed foot -1/1": 0.012,
+    "Water table | splayed foot -1/-1": 0.012
+  }
+}

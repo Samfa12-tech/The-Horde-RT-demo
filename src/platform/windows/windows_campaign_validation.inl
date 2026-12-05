@@ -1030,17 +1030,28 @@ int RunHiddenCampaignValidation(VulkanSurfaceContext& ctx)
     };
     const auto catalogueReady=[&]{for(const auto& entry:ctx.campaign->Catalogue())if(entry.status==campaign::CatalogueStatus::Checking)return false;return true;};
     const auto complete=[&]{return ctx.campaignBarrier.State().phase==campaign::CampaignLoadBarrier::Phase::Complete;};
+    const auto labelled=[&](int id,std::string_view expected){
+        const HWND control=GetDlgItem(ctx.windowHandle,id);
+        char label[64]{};
+        return control && (GetWindowLongPtrA(control,GWL_STYLE)&WS_VISIBLE)!=0 &&
+            GetWindowTextA(control,label,static_cast<int>(sizeof(label)))>0 && expected==label;
+    };
     bool proceed=check(ctx.campaign && ctx.campaignMenu && ctx.campaignIsolated && !IsWindowVisible(ctx.windowHandle),"isolated root and hidden owner");
     if(proceed){
         ApplyOverlayState(ctx);
-        click(kEntryMoreButtonId);click(kCampaignLoadButtonId);
-        proceed=check(ctx.campaignMenu->Visible() && until(catalogueReady,false),"entry More opens actual six-record load panel");
+        proceed=check(labelled(kCampaignLoadButtonId,"CONTINUE") && labelled(kResumeButtonId,"NEW GAME"),
+            "the title offers separate Continue and New Game actions");
+        click(kCampaignLoadButtonId);
+        proceed=check(proceed && ctx.campaignMenu->Visible() && until(catalogueReady,false) &&
+            labelled(CampaignMenu::TitleId,"LOAD GAME"),"title Continue opens the real load panel");
     }
     if(proceed){
         click(CampaignMenu::FirstChoiceId);click(CampaignMenu::BackId);PumpCampaign(ctx);
         check(!ctx.campaignMenu->Visible() && !ctx.campaign->State().activeSlot,
             "Choose then Back before owner pump revokes queued Load");
-        click(kCampaignLoadButtonId);proceed=until(catalogueReady,false);
+        click(kEntryMoreButtonId);
+        proceed=check(labelled(kCampaignLoadButtonId,"LOAD..."),"the More page retains its load shortcut");
+        click(kCampaignLoadButtonId);proceed=proceed && until(catalogueReady,false);
         // Queue stale desktop intent before load. The saved yaw, neutral held
         // controls and consumed sequence floors must survive the actual frame.
         ctx.cameraYaw=2.0f;ctx.cameraPitch=.2f;ctx.forwardHeld=ctx.runHeld=ctx.crouchHeld=true;
@@ -1162,6 +1173,32 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
         ~RestoreInputOwner() { context.chapterRoundTripCaptureActive = previouslyScripted; }
     } restoreInputOwner{ctx,ctx.chapterRoundTripCaptureActive};
     if (gBellwetherEarnTavernValidation) ctx.chapterRoundTripCaptureActive = true;
+    using TimingClock = std::chrono::steady_clock;
+    struct Metric {
+        double milliseconds = 0.0;
+        double longestMs = 0.0;
+        unsigned samples = 0;
+        void Add(double elapsedMs) {
+            milliseconds += elapsedMs;
+            longestMs = std::max(longestMs, elapsedMs);
+            ++samples;
+        }
+    };
+    struct Measure {
+        Metric& metric;
+        TimingClock::time_point start = TimingClock::now();
+        ~Measure() { metric.Add(std::chrono::duration<double, std::milli>(TimingClock::now() - start).count()); }
+    };
+    const auto timingStarted = TimingClock::now();
+    Metric movingStep, idleStep, periodicPresent, explicitPresent, gpuRtCompleted, campaignPump,
+        inputCommand, cataloguePoll, presentedPoll, pollSleep, readback, pngWrite, captureDrain,
+        walkingSpan, simulationWaitSpan;
+    Metric completedCpuFrameCycle, completedPlayerSkin, completedFrameFence;
+    const auto pump = [&] {
+        const Measure time{campaignPump};
+        PumpCampaign(ctx);
+    };
+    auto lastGpuCount = ctx.gpuRtTiming.sampleCount;
     std::ostringstream newGameReceipt;
     auto& receipt = gLookoutHiddenValidation ? gHiddenLookout.receipt : newGameReceipt;
     receipt << "{\"schema\":1,\"checks\":[";
@@ -1176,18 +1213,36 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
     const HWND foreground = GetForegroundWindow();
     const auto hidden = [&] { return GetForegroundWindow() == foreground && !IsWindowVisible(ctx.windowHandle); };
     const auto click = [&](int id) {
+        const Measure time{inputCommand};
         const auto control = GetDlgItem(ctx.windowHandle, id);
         if (!hidden() || !control || !IsWindowEnabled(control) || !(GetWindowLongPtrA(control, GWL_STYLE) & WS_VISIBLE)) return false;
         SendMessageA(ctx.windowHandle, WM_COMMAND, MAKEWPARAM(id, BN_CLICKED), reinterpret_cast<LPARAM>(control));
         return hidden();
     };
-    const auto frame = [&] {
+    const auto frame = [&](bool periodic = false) {
+        const Measure time{periodic ? periodicPresent : explicitPresent};
         const auto tick = ctx.simulation.Snapshot().tickIndex;
         bool presented = false;
         if (!RenderFrame(ctx, VkClearColorValue{{0,0,0,1}}, presented)) {
             std::cerr << "Bellwether render at tick " << tick << " failed: " << ctx.lastRtFrameError << '\n';
             return false;
         }
+        if (ctx.gpuRtTiming.valid && ctx.gpuRtTiming.sampleCount == lastGpuCount + 1u) {
+            gpuRtCompleted.Add(ctx.gpuRtTiming.latestMs);
+            using namespace horde::telemetry;
+            const auto publication = ctx.rtFrameEvidence.PublishedStateByValue();
+            if (publication.hasCompletedEvidence &&
+                publication.completedEvidence.scene.stages.status == RtSampleStatus::Valid) {
+                const auto add = [&](Metric& metric, RtStage stage) {
+                    const auto& item = publication.completedEvidence.scene.stages.values[RtStageIndex(stage)];
+                    if (!item.overflowed) metric.Add(item.durationNanoseconds / 1'000'000.0);
+                };
+                add(completedCpuFrameCycle, RtStage::WholeFrameCycle);
+                add(completedPlayerSkin, RtStage::PlayerSkin);
+                add(completedFrameFence, RtStage::FrameFenceWait);
+            }
+        }
+        lastGpuCount = ctx.gpuRtTiming.sampleCount;
         if (gBellwetherEarnTavernValidation && ctx.simulation.Snapshot().tickIndex != tick) {
             std::cerr << "Bellwether presentation advanced the scripted campaign tick.\n";
             return false;
@@ -1207,12 +1262,16 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
     const auto deadline = std::chrono::steady_clock::now() +
         std::chrono::seconds(baseTimeLimit + westernAllowance);
     const auto until = [&](auto done, bool render) {
+        const Measure time{render ? presentedPoll : cataloguePoll};
         while (std::chrono::steady_clock::now() < deadline && hidden()) {
-            PumpCampaign(ctx);
+            pump();
             if (ctx.campaignPhase == CampaignMenu::Phase::Failed || ctx.campaignRetirementUnproved) return false;
             if (done()) return true;
             if (render) { if (!frame()) return false; }
-            else std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            else {
+                const Measure sleeping{pollSleep};
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
         }
         return false;
     };
@@ -1270,7 +1329,10 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                     return false;
                 ctx.simulationInput = input;
                 ctx.inputPublicationSequence = std::max(ctx.inputPublicationSequence, state.inputPublicationSequence) + 1;
-                ctx.simulation.StepFixed(input, 1.f / 60.f, ctx.inputPublicationSequence);
+                {
+                    const Measure time{(input.moveForward != 0.f || input.moveStrafe != 0.f) ? movingStep : idleStep};
+                    ctx.simulation.StepFixed(input, 1.f / 60.f, ctx.inputPublicationSequence);
+                }
                 if (watchStockAudio) {
                     using namespace horde::gameplay::simulation;
                     for (const auto& event : ctx.simulation.Events().Events()) {
@@ -1313,10 +1375,11 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                 if (exchangeLines < kTavernConversation.size() &&
                     state.chapterDialogue.line == kTavernConversation[exchangeLines])
                     ++exchangeLines;
-                PumpCampaign(ctx);
-                return state.playerAlive && (++ticks % presentationInterval != 0 || frame());
+                pump();
+                return state.playerAlive && (++ticks % presentationInterval != 0 || frame(true));
             };
             const auto walkTo = [&](BellwetherStation target) {
+                const Measure time{walkingSpan};
                 input.runHeld = true;
                 for (unsigned tick = 0; tick < 1200; ++tick) {
                     const float dx = target.x - state.playerX, dz = target.z - state.playerZ;
@@ -1335,9 +1398,23 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                 return false;
             };
             const auto waitFor = [&](auto ready, unsigned maxTicks) {
+                const Measure time{simulationWaitSpan};
                 for (unsigned tick = 0; tick < maxTicks && !ready(); ++tick)
                     if (!step()) return false;
                 return ready();
+            };
+            const auto captureIdle = [&] {
+                const Measure time{captureDrain};
+                return CompleteRtEvidenceAfterDeviceIdle(ctx, vkDeviceWaitIdle(ctx.device));
+            };
+            const auto saveCapture = [&](const char* name, std::string& error) {
+                Scene::StorageImageCapture image;
+                {
+                    const Measure time{readback};
+                    if (!ctx.rtScene.CaptureStorageImage(image, error)) return false;
+                }
+                const Measure time{pngWrite};
+                return WriteRgbaPng(gCampaignValidationDirectory / name, image, error);
             };
             const auto requiredCaption = [&](Line line) {
                 const auto& spec = Spec(line);
@@ -1485,11 +1562,8 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                 input.pitchRadians = -.22f;
                 const auto& kit = state.chapterCompanion;
                 const auto captureKit = [&](const char* name) {
-                    Scene::StorageImageCapture image;
                     std::string error;
-                    if (frame() && CompleteRtEvidenceAfterDeviceIdle(ctx, vkDeviceWaitIdle(ctx.device)) &&
-                        ctx.rtScene.CaptureStorageImage(image, error) &&
-                        WriteRgbaPng(gCampaignValidationDirectory / name, image, error)) return true;
+                    if (frame() && captureIdle() && saveCapture(name, error)) return true;
                     std::cerr << "Bellwether seated capture failed for " << name << ": " << error << '\n';
                     return false;
                 };
@@ -1629,7 +1703,7 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                             gBellwetherCombinedRelicDealer ? kRelicDealerActorId : kSalvagerActorId});
                 };
                 const auto capture = [&](const char* name, bool requireResidents = true, bool saveFrameEvidence = false) {
-                    if (!CompleteRtEvidenceAfterDeviceIdle(ctx, vkDeviceWaitIdle(ctx.device))) return false;
+                    if (!captureIdle()) return false;
                     const auto publication = ctx.rtFrameEvidence.PublishedStateByValue();
                     const auto& completed = publication.completedEvidence;
                     const auto& identity = completed.identity.submitted;
@@ -1653,10 +1727,8 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                                   << '\n';
                         return false;
                     }
-                    Scene::StorageImageCapture image;
                     std::string error;
-                    const bool saved = ctx.rtScene.CaptureStorageImage(image, error) &&
-                        WriteRgbaPng(gCampaignValidationDirectory / name, image, error);
+                    const bool saved = saveCapture(name, error);
                     if (!saved) std::cerr << "Combined resident capture failed for " << name << ": " << error << '\n';
                     if (saved && saveFrameEvidence) {
                         std::string json;
@@ -1753,9 +1825,10 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                     return face(mark[0], mark[2]) && state.millAction == action && interact();
                 };
                 if (gBellwetherCombinedRelicDealer) {
-                    // Keep the renderer serviced throughout the shortened test
-                    // clock so that worker imports see more than the waypoints.
-                    presentationInterval = 10;
+                    // Service resident imports between waypoints. The long return replay
+                    // uses a quarter-second fixed-step cadence for these extra frames;
+                    // waypoint, checkpoint, and capture presentations are still explicit.
+                    presentationInterval = verifiesSilver && !gBellwetherPreparationsValidation ? 15 : 10;
                     const auto square = kBellwetherTavernRoute.begin() + kBellwetherWestJunction;
                     const auto westBranch = kBellwetherWestApproach.front();
                     const auto rampToe = kBellwetherTavernRoute.begin() + kBellwetherSouthDoorStation;
@@ -2192,8 +2265,9 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
                                 static_cast<int>(quote.size())) > 0 && std::string_view(quote.data()) == sellText &&
                             interact() && state.ordinarySilverAction == OrdinarySilverAction::Sold &&
                             ctx.rtScene.PrefetchedChapterResidentId(1) == kRecordKeeperActorId &&
-                            !state.HasChapterInteractPrompt() && frame() && !ctx.tavernInteractionPromptPresented &&
-                            interact() && state.treasurePurse.coins == price &&
+                            state.HasChapterInteractPrompt() && frame() && ctx.tavernInteractionPromptPresented &&
+                            interact() && state.chapterDialogue.line == horde::gameplay::dialogue::Line::RelicDealerAfterSale &&
+                            state.treasurePurse.coins == price &&
                             savedSilver(OrdinarySilverProgress::Sold, price, false) &&
                             reloadWithTownResidents() && state.treasurePurse.coins == price,
                             "the quoted sale credits the purse exactly once and survives the native checkpoint reload");
@@ -2885,6 +2959,37 @@ int RunHiddenBellwetherCampaignValidation(VulkanSurfaceContext& ctx, horde::vulk
     check(hidden(), "isolated hidden campaign retains foreground ownership");
     receipt << "],\"count\":" << checks << ",\"failures\":" << failures
         << ",\"stagesComplete\":" << (failures ? "false" : "true");
+    if (gBellwetherEarnTavernValidation) {
+        const auto elapsedMs = [](auto start, auto end) {
+            return std::chrono::duration<double, std::milli>(end - start).count();
+        };
+        receipt << ",\"validationTiming\":{\"scope\":\"hidden validation host wall times; inclusive spans and GPU samples overlap\","
+                << "\"ownerStartMs\":" << elapsedMs(gHiddenLookout.started, timingStarted)
+                << ",\"ownerRunMs\":" << elapsedMs(timingStarted, TimingClock::now());
+        const auto write = [&](std::string_view name, const Metric& item) {
+            receipt << ",\"" << name << "\":{\"count\":" << item.samples
+                    << ",\"ms\":" << item.milliseconds << ",\"longestMs\":" << item.longestMs << '}';
+        };
+        write("movingSimulationStep", movingStep);
+        write("stationarySimulationStep", idleStep);
+        write("periodicPresent", periodicPresent);
+        write("explicitPresent", explicitPresent);
+        write("gpuRtCompleted", gpuRtCompleted);
+        write("completedCpuFrameCycle", completedCpuFrameCycle);
+        write("completedPlayerSkin", completedPlayerSkin);
+        write("completedFrameFence", completedFrameFence);
+        write("campaignPumpMeasured", campaignPump);
+        write("menuCommand", inputCommand);
+        write("cataloguePollInclusive", cataloguePoll);
+        write("presentedPollInclusive", presentedPoll);
+        write("cataloguePollSleep", pollSleep);
+        write("captureDrain", captureDrain);
+        write("imageReadback", readback);
+        write("pngWrite", pngWrite);
+        write("walkInclusive", walkingSpan);
+        write("simulationWaitInclusive", simulationWaitSpan);
+        receipt << '}';
+    }
     if (!lookout) {
         receipt << "}\n";
         if (!WriteReportFile(gCampaignValidationDirectory / "windows-validation.json", receipt.str())) return 1;

@@ -17,6 +17,7 @@
 #include "../../../assets/models/world/source/bellwether-footway-lamp-v1/geometry.generated.h"
 #include "../../../assets/models/world/source/bellwether-house-frontages-v1/geometry.generated.h"
 #include "../../../assets/models/world/source/bellwether-tavern-frontage-v1/geometry.generated.h"
+#include "../../../assets/models/world/source/bellwether-store-room-v1/geometry.generated.h"
 
 namespace horde::gameplay::effects
 {
@@ -46,6 +47,7 @@ inline constexpr std::uint32_t kGardenWashLampEmitterId=0x4230334cu;
 inline constexpr std::size_t kGardenWashLampRosterIndex=15;
 inline constexpr std::uint32_t kTavernWindowLampEmitterId=0x4230574cu;
 inline constexpr std::size_t kTavernWindowLampRosterIndex=16;
+inline constexpr std::size_t kStorePackingLampRosterIndex=17;
 // The B01 west-wall recess spans x=79.72 to 80.85 and opens east.
 // Both anchors sit inside the masonry mouth, over the imported tavern floor.
 inline constexpr std::array<float,3> kBellwetherHearthFlame{{80.62f,-8.53f,109.90f}};
@@ -55,6 +57,8 @@ inline FireEmitterState MakeBellwetherHearthFireEmitter()
 {
     auto emitter=MakeWorldTorchFireEmitter(kBellwetherHearthEmitterId,0x48454152u);
     emitter.colourTemperatureKelvin=2125.f;
+    // A bank of burning logs lights the seating area through the open firebox.
+    emitter.authoredStrengthScale=3.2f;
     emitter.radius=.42f;
     emitter.height=.84f;
     emitter.coreRadius=.21f;
@@ -65,9 +69,9 @@ inline FireEmitterState MakeBellwetherHearthFireEmitter()
     return emitter;
 }
 
-inline FireEmitterState MakeBellwetherCandleFireEmitter()
+inline FireEmitterState MakeBellwetherWickEmitter(std::uint32_t id, std::uint32_t seed)
 {
-    auto emitter=MakeWorldTorchFireEmitter(kBellwetherCandleEmitterId,0x5749434bu);
+    auto emitter=MakeWorldTorchFireEmitter(id,seed);
     emitter.colourTemperatureKelvin=1950.f;
     emitter.radius=.044f;
     emitter.height=.158f;
@@ -75,6 +79,13 @@ inline FireEmitterState MakeBellwetherCandleFireEmitter()
     emitter.smokeDensity=.018f;
     emitter.emberRate=0.f;
     emitter.turbulence=.21f;
+    return emitter;
+}
+
+inline FireEmitterState MakeBellwetherCandleFireEmitter()
+{
+    auto emitter=MakeBellwetherWickEmitter(kBellwetherCandleEmitterId,0x5749434bu);
+    emitter.authoredStrengthScale=3.4f;
     return emitter;
 }
 
@@ -116,10 +127,7 @@ inline FireEmitterState MakeBellwetherSmithLampFireEmitter()
 
 inline FireEmitterState MakeBellwetherGrateLampFireEmitter()
 {
-    auto emitter=MakeBellwetherCandleFireEmitter();
-    emitter.stableId=kBellwetherGrateLampEmitterId;
-    emitter.seed=0x47524154u;
-    return emitter;
+    return MakeBellwetherWickEmitter(kBellwetherGrateLampEmitterId,0x47524154u);
 }
 
 inline FireEmitterState MakeBellwetherMillBenchLampFireEmitter()
@@ -201,9 +209,7 @@ inline FireEmitterState MakeBellwetherPorchLampFireEmitter()
 
 inline FireEmitterState MakeGardenHouseWindowEmitter()
 {
-    auto emitter=MakeBellwetherCandleFireEmitter();
-    emitter.stableId=kGardenHouseWindowEmitterId;
-    emitter.seed=0x57494e44u;
+    auto emitter=MakeBellwetherWickEmitter(kGardenHouseWindowEmitterId,0x57494e44u);
     emitter.colourTemperatureKelvin=2080.f;
     return emitter;
 }
@@ -273,6 +279,18 @@ inline FireEmitterFixedStepInput WorkingSquareStoreLampFireInput()
     return BellwetherFireInput(bellwether::kWorkingSquareStoreFlame,bellwether::kWorkingSquareStoreLight,1.f);
 }
 
+inline FireEmitterState MakeStorePackingLamp()
+{
+    auto emitter=MakeBellwetherOilLamp(0x42303749u,0x5041434bu);
+    emitter.authoredStrengthScale=3.2f;
+    return emitter;
+}
+
+inline FireEmitterFixedStepInput StorePackingLampInput()
+{
+    return BellwetherFireInput(bellwether::kStorePackingFlame,bellwether::kStorePackingLight,1.f);
+}
+
 inline FireEmitterState MakeFootwayLampEmitter()
 {
     auto emitter=MakeBellwetherOilLamp(kFootwayLampEmitterId,0x464f4f54u);
@@ -335,6 +353,7 @@ inline constexpr std::size_t SelectBellwetherExteriorLamp(float x, float z) noex
         LampZone{bellwether::kChurchRecordStationLight,13.f,kChurchRecordLampRosterIndex},
         LampZone{bellwether::kWorkingSquareLampLight,9.f,kWorkingSquareLampRosterIndex},
         LampZone{bellwether::kWorkingSquareStoreLight,11.5f,kWorkingSquareStoreLampRosterIndex},
+        LampZone{bellwether::kStorePackingLight,6.8f,kStorePackingLampRosterIndex},
         LampZone{bellwether::kFootwayLampLight,11.f,kFootwayLampRosterIndex},
         LampZone{bellwether::kGardenWashLampLight,10.f,kGardenWashLampRosterIndex},
     };

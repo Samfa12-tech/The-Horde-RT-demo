@@ -1,0 +1,87 @@
+{
+  "result": "The player walked clear of the lower side and regained the west path. The bounded attempt ended before reaching the writing ledge or triggering the record keeper interaction.",
+  "exeSha256": "3c50494671fc21666c31efe5ca5cf6d61390d4a9b54a47d19cc62c2413bc18ea",
+  "runtime": {
+    "configuration": "Final private Windows Release candidate",
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "driver": "621.47",
+    "backend": "RayTracingPipeline",
+    "rtPresented": true
+  },
+  "seed": {
+    "sha256": "ab26e866546f3e28dd8a9d405ea0fd1562d63b574e623d4c0d5a67b1c17f783e",
+    "schema": 22,
+    "registerRecovered": true,
+    "registerInterpreted": false,
+    "compassOwned": true
+  },
+  "input": "One ordinary Load at the hearth, followed by targeted foreground keyboard movement, mouse looks and the lantern control. The check used one game process and an isolated copy. No reload, warp, respawn or other save replacement took place after the initial load.",
+  "route": [
+    "Walked from the tavern through the square to the fork facing the wayside shrine spur.",
+    "Came back down the west side, walked east from the lower ground and reached the shadowed face below the writing ledge. The keeper was visible above the wall, but the interaction prompt did not appear.",
+    "Turned west and walked away from the lower wall, then turned north and rejoined the west-flank track on foot.",
+    "Tried the approach again from the west-flank path and from the marked fork. A turn toward the ledge still left the player below the raised paving or facing the shadowed church wall. The register remained uninterpreted."
+  ],
+  "readability": "The keeper and lamp make the destination visible from below. In the tested viewing direction the dark connecting surface and raised edge made the walkable turn difficult to identify. This was a route-aware controlled test.",
+  "ownerAndCandidateSlotsUnchanged": true,
+  "capture": {
+    "file": "church-recovery-attempt.jpg",
+    "sha256": "cc7a4830e130d62dd9a2db9d6f8b936d95642d975ac653da2776a78b7de555a0"
+  },
+  "physicalRouteContract": {
+    "test": "horde_rt_bellwether_shell_tests, Windows Debug",
+    "townSha256": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+    "scope": "Real town and terrain collision on the authored route. From the wayside spur the actor traversed the church fork, rounded the southwest bend, reached the keeper approach, then reversed continuously using the accepted foot height. All movements were at most 0.05 m. Each shoulder was offset 0.35 m. The same height was recovered on returning to the start for all three paths.",
+    "samples": [
+      {
+        "path": "rounded-center-shrine-to-keeper",
+        "accepted": 705,
+        "startY": -2.41179,
+        "endY": -2.58,
+        "minY": -3.89952,
+        "maxY": -2.41179
+      },
+      {
+        "path": "rounded-center-keeper-to-shrine",
+        "accepted": 705,
+        "startY": -2.58,
+        "endY": -2.41179,
+        "minY": -3.89952,
+        "maxY": -2.41179
+      },
+      {
+        "path": "rounded-left-shoulder",
+        "accepted": 733,
+        "startY": -2.41179,
+        "endY": -2.58047,
+        "minY": -3.8996,
+        "maxY": -2.41179
+      },
+      {
+        "path": "rounded-left-shoulder-reverse",
+        "accepted": 733,
+        "startY": -2.58047,
+        "endY": -2.41179,
+        "minY": -3.8996,
+        "maxY": -2.41179
+      },
+      {
+        "path": "rounded-right-shoulder",
+        "accepted": 733,
+        "startY": -2.41179,
+        "endY": -2.57997,
+        "minY": -3.89983,
+        "maxY": -2.41179
+      },
+      {
+        "path": "rounded-right-shoulder-reverse",
+        "accepted": 733,
+        "startY": -2.57997,
+        "endY": -2.41179,
+        "minY": -3.89983,
+        "maxY": -2.41179
+      }
+    ],
+    "limit": "These paths verify physical clearance. Finding this route from the dark lower edge in a player view remains open."
+  }
+}

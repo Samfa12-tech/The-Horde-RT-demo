@@ -1,0 +1,155 @@
+{
+  "parentTownSha256": "00af0dfcc7b0dd2ffabcb35d79a16e9948adc0445b3df370c53280c478a329b3",
+  "runtimeTownSha256": "d88c973e8f337ad6001bed95e3680b6150094f63a5b562156a7dca97fd6edead",
+  "parentManifestSha256": "abb7323e2a34f6ab1b32a33a055432d8498468ec0ff06cd06be00bae4e9eb0df",
+  "manifestSha256": "e8ef80243944b7f00920c6a036c7cf0165a723fd2223f6263c10e3a225330297",
+  "recipeSha256": "4d7a9803b6ac70d3addee64087a6d2921899da577c725ffcb9ce75f8ae18638b",
+  "removed": {
+    "B03 east household wall": 34,
+    "B03_front_step": 12,
+    "Dressed stoop tread": 28,
+    "Dressed stoop tread.001": 28,
+    "Closed oak door plank": 28,
+    "Closed oak door plank.001": 28,
+    "Closed oak door plank.002": 28,
+    "Closed oak door plank.003": 28,
+    "Closed oak door plank.004": 28,
+    "Closed oak door plank.005": 28,
+    "Closed oak door plank.006": 28,
+    "Forged strap": 12,
+    "Forged strap.001": 12,
+    "Hinge knuckle": 28,
+    "Hinge knuckle.001": 28,
+    "Latch plate": 28,
+    "Thumb latch": 12
+  },
+  "removedSolidTriangles": 418,
+  "addedSolidTriangles": 262,
+  "netSolidTriangles": -156,
+  "addedWalkableTriangles": 16,
+  "renderOnlyTriangles": 1852,
+  "renderOnlyByMaterial": {
+    "HordeTavernTimber": 740,
+    "HordeHearthChar": 340,
+    "HordeTownRoofClay": 772
+  },
+  "materialNames": [
+    "HordeHearthChar",
+    "HordeTavernTimber",
+    "HordeTownRoofClay",
+    "HordeTownStone"
+  ],
+  "dimensionsEngine": [
+    16,
+    12
+  ],
+  "floorY": -10.408525390625,
+  "eastWallX": 43.3,
+  "exteriorWindowsKept": [
+    [
+      113.94,
+      115.26,
+      114.6
+    ],
+    [
+      121.01,
+      122.57,
+      121.79
+    ]
+  ],
+  "eastDoorOpening": [
+    117.32,
+    119.08,
+    -10.408525390625,
+    -8.018525390625
+  ],
+  "interiorFloorXZ": [
+    27.619999999999997,
+    42.769999999999996,
+    112.52,
+    123.88000000000001
+  ],
+  "existingFlame": [
+    39.7799992,
+    -9.1585254,
+    123.64
+  ],
+  "existingLight": [
+    39.7549992,
+    -9.0685254,
+    123.675
+  ],
+  "vertices": 148151,
+  "indices": 196380,
+  "doorstepRampXZ": [
+    46.22,
+    43.32,
+    115.55,
+    120.85000000000001
+  ],
+  "doorstepRampToeY": [
+    -10.89924395751953,
+    -11.13647998046875
+  ],
+  "doorFloorY": -10.408525390625,
+  "retainedHouseholdDoorstepTriangles": 20,
+  "forwardWalkWitnesses": [
+    [
+      47.0,
+      120.05
+    ],
+    [
+      44.6,
+      118.2
+    ],
+    [
+      43.0,
+      118.2
+    ],
+    [
+      40.2,
+      118.2
+    ],
+    [
+      37.0,
+      118.2
+    ],
+    [
+      34.0,
+      118.2
+    ]
+  ],
+  "backwardWalkWitnesses": [
+    [
+      34.0,
+      118.2
+    ],
+    [
+      37.0,
+      118.2
+    ],
+    [
+      40.2,
+      118.2
+    ],
+    [
+      43.0,
+      118.2
+    ],
+    [
+      44.6,
+      118.2
+    ],
+    [
+      47.0,
+      120.05
+    ]
+  ],
+  "primitiveCount": 8,
+  "blender": "5.2.0 LTS",
+  "masters": {
+    "assets\\models\\world\\source\\bellwether-house-frontages-v1\\house-frontages.blend": "3a0b8beb44506d753f9d557cf8bd6a7208be2e5fb45eec32d0b48a7d924c6ae5",
+    "assets\\models\\world\\source\\bellwether-garden-house-v1\\garden-house.blend": "238caea9f451efae2b17fac98071bb3f6057f10bbafd9f7bea0945c398284765",
+    "assets\\models\\world\\source\\bellwether-house-b-v1\\house-b.blend": "441ccc01e39f21476d6b328086bf05ab7c316f2503bd938c65a5a3ada55cace5"
+  }
+}

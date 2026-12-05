@@ -8,11 +8,15 @@
     "houses": 308,
     "wallPanels": 112,
     "treeWood": 72,
-    "softPlanting": 20280
+    "churchReturnRail": 660,
+    "churchRoadSigns": 468,
+    "softPlanting": 20280,
+    "churchApronWalkable": 12,
+    "churchApronRetainingReplaced": 14
   },
   "town": {
-    "vertices": 124773,
-    "triangles": 58130,
+    "vertices": 127486,
+    "triangles": 59270,
     "primitives": 8,
     "materials": 7
   },
@@ -23,20 +27,25 @@
     "materials": 1
   },
   "sources": {
-    "tools/author-bellwether-village-life.py": "33fc67f8189bafd61a675883a1ec518dd65b2c6664166ab076a59e3aca7e2b51",
+    "tools/author-bellwether-village-life.py": "99cc458b4c2fda2dce0f9f18dc9f9ab90388b1eaed435b3393614a450999322f",
+    "tools/author-bellwether-mill-crossing.py": "96ca3aaa4c048de55724766bbf76744b2e3061d2d0afd27ed33bb6ca60f0c8fd",
     "tools/author-bellwether-market-work.py": "617cb3979d99636ca9efe0293e0d7d382aa873a3839b0ae7e70e0402b039d4a1",
-    "assets/models/world/source/bellwether-village-life-v1/layout.json": "b7ba0141a6c79a6cd89168094f72682af1775e604e77c0e3a6711e5ed00b947a",
+    "assets/models/world/source/bellwether-village-life-v1/layout.json": "03042f54f89c9e360c1386907d9410d6db1266ae87dfeab28a538e2bbff4808a",
     "assets/models/world/source/bellwether-market-work-v1/layout.json": "fd8b08a8542a4043461c4d68a7b0e942461b306c1162044f36fd1da2d3d9b07e",
     "tools/author-bellwether-house-wall-variation.py": "92d2624db00ef7f8b6b35249b9010b2f5945a8b833f4325ae36ad50c7980f8ae",
     "assets/models/world/source/bellwether-house-wall-variation-v1/layout.json": "7c36e3740544f73105c851a249ed55b7389d50ffc4feb077b716a92f694398ee",
-    "assets/models/world/source/bellwether-route-joins-v1/layout.json": "d722df386b771de78677dcfa388b32ad586ed340147d21b384468241f9465cfe"
+    "assets/models/world/source/bellwether-route-joins-v1/layout.json": "d722df386b771de78677dcfa388b32ad586ed340147d21b384468241f9465cfe",
+    "tools/author-bellwether-square-waymarker.py": "d21f277210f577e18ff1c35242118d9786312757720fb3b2620c192fec23bbec",
+    "assets/models/world/source/bellwether-square-waymarker-v1/layout.json": "7b7e9fda33d289c5e2e8cbe282317e7c2df94a91a29560acc9b083f8d5fac242",
+    "assets/models/world/source/bellwether-church-waymarker-v1/church-waymarker.blend": "34ea7434dc564ac58fb88aaec931d87be19eb657b8003f1bec007665b3ea3342",
+    "assets/models/world/source/bellwether-church-waymarker-v1/authoring-receipt.json": "50f4f10ae593174beb99a553a33ba5eea46adda70f21b9fdf9245c10286b862f"
   },
   "files": {
-    "village-life.blend": "d974c97c3febe69bc061daa0541f8126d52593c7e2f7fdd30018c828b2b97cd3",
-    "geometry.generated.h": "28a84e78826f45e89db3aed65f673ffd493f48ddb9baad57c70639091c74300b",
-    "bellwether-tavern-v1.glb": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+    "village-life.blend": "5a65e8ab3a0d34637158a7c2b2a6d78dbc38e34459969f46894a9851444c6dc9",
+    "geometry.generated.h": "864b9d73f2417cbc7aaecae91703ffd1a26b1378242200ca76de2565522034c6",
+    "bellwether-tavern-v1.glb": "64e2b88a620c8dc45443af8b9f0a4121ea4101a1f15b00b590d0d4ebbd4e2a8a",
     "garden-crops.glb": "449c22fde4b745df4ae555a8b626c55cf5ab52e0cc4f0f4535dcf2fefa1f7c03",
-    "asset.manifest.json": "551f4c3e8a13884ae60997ab2322c50fd41593a3bdcdc57a9a5e1698484772ed",
+    "asset.manifest.json": "8643ae03a098bd766e6aa5017a96e164e5b02ea7ee10cea99a93a4fe4a13ef77",
     "garden-crops.manifest.json": "4a61a13446f4a559b2598d3e4b4e46fa5210451b4b63dd0ac34fa84b1202a43c"
   }
 }

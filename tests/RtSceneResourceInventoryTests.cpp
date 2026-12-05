@@ -10,6 +10,7 @@
 #include "scene/FlaskRestBasins.h"
 #include "scene/assets/StaticPrimitiveGrouping.h"
 #include "scene/ForestSurroundings.h"
+#include "ForestSurroundingsTestContract.h"
 #include "vulkan/raytracing/RtWorldMaterialPalette.h"
 #include "vulkan/raytracing/RtStaticTextureSelection.h"
 #include "vulkan/raytracing/RtIndexedActorGeometry.h"
@@ -443,6 +444,26 @@ namespace horde::vulkan::raytracing
 
 struct PresentableTinyRtSceneObservationTestAccess
 {
+    static bool CheckPackagedFurnitureModesRetireTogether()
+    {
+        PresentableTinyRtScene packaged;
+        packaged.RequestPackagedBellwetherFurniture(true);
+        // Mirror the derived modes from a successful packaged Showcase admission.
+        packaged.bellwetherFurnitureTransitions_=true;
+        packaged.bellwetherFurnitureResidency_=true;
+        packaged.bellwetherFurnitureWarmStart_=true;
+        packaged.Destroy();
+        if (!packaged.bellwetherFurniturePackaged_ || packaged.bellwetherFurnitureTransitions_ ||
+            packaged.bellwetherFurnitureResidency_ || packaged.PackagedBellwetherFurnitureActive()) return false;
+
+        PresentableTinyRtScene diagnostic;
+        if (!diagnostic.SetBellwetherFurnitureTransitions(true) ||
+            !diagnostic.SetBellwetherFurnitureResidency(true)) return false;
+        diagnostic.Destroy();
+        return diagnostic.bellwetherFurnitureTransitions_ && diagnostic.bellwetherFurnitureResidency_ &&
+            !diagnostic.PackagedBellwetherFurnitureActive();
+    }
+
     static bool CheckChapterResidentPublication()
     {
         PresentableTinyRtScene scene;
@@ -495,6 +516,10 @@ struct PresentableTinyRtSceneObservationTestAccess
         frame.healingFlaskUpgradeWorldFromItem[12]=6.f;frame.healingFlaskUpgradeWorldFromItem[14]=-4.f;
         std::string error;
         const auto fail=[&](const char* stage){std::cerr<<"Flask alias fixture: "<<stage<<" diagnostic="<<error<<'\n';return false;};
+        const auto hasCarriedRayCoverage = [](std::uint32_t mask) {
+            return (mask & 0x21u) == 0u && (mask & 0x23u) != 0u &&
+                   (mask & 0x35u) != 0u && (mask & 0x37u) != 0u;
+        };
         for(bool carried:{false,true})for(bool pickup:{false,true}) {
             frame.healingFlaskVisible=carried;frame.healingFlaskUpgradeVisible=pickup;
             if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error))return fail("valid pair rejected");
@@ -503,7 +528,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             if(a.instanceCustomIndex!=29u || b.instanceCustomIndex!=29u ||
                a.accelerationStructureReference!=scene.healingFlaskBlas_.address ||
                b.accelerationStructureReference!=a.accelerationStructureReference ||
-               a.mask!=(carried?1u:0u) || b.mask!=(pickup?1u:0u) ||
+               (carried ? !hasCarriedRayCoverage(a.mask) : a.mask != 0u) || b.mask!=(pickup?1u:0u) ||
                a.transform.matrix[0][3]!=1.f || a.transform.matrix[1][3]!=2.f ||
                b.transform.matrix[0][3]!=6.f || b.transform.matrix[2][3]!=-4.f)return fail("pair identity/pose mismatch");
             for(std::size_t i=0;i<instances.size();++i)
@@ -513,9 +538,11 @@ struct PresentableTinyRtSceneObservationTestAccess
         }
         // Pickup removal and reset restoration never steal the in-use hand.
         frame.healingFlaskUpgradeVisible=false;
-        if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error) || instances[29].mask!=1u || instances[30].mask!=0u)return fail("pickup removal");
+        if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error) ||
+           !hasCarriedRayCoverage(instances[29].mask) || instances[30].mask!=0u)return fail("pickup removal");
         frame.healingFlaskUpgradeVisible=true;
-        if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error) || instances[29].mask!=1u || instances[30].mask!=1u)return fail("pickup restoration");
+        if(!scene.ApplyHealingFlaskInstances(instances,frame,hand,error) ||
+           !hasCarriedRayCoverage(instances[29].mask) || instances[30].mask!=1u)return fail("pickup restoration");
         const auto before=instances;
         auto bad=frame;bad.healingFlaskUpgradeWorldFromItem[12]=std::numeric_limits<float>::quiet_NaN();
         if(scene.ApplyHealingFlaskInstances(instances,bad,hand,error) ||
@@ -1753,7 +1780,10 @@ struct PresentableTinyRtSceneObservationTestAccess
         // in the existing bark primitive, without expanding either row capacity.
         // Eight original F03 kerbs and one marked waystone add 144 triangles
         // in the existing consolidated masonry owner, without a new row.
-        constexpr auto townTriangles=horde::scene::kBellwetherSolidTriangles+horde::scene::kBellwetherGroundTriangles;
+        constexpr auto townTriangles=horde::scene::kBellwetherSolidTriangles-
+            horde::gameplay::bellwether::kBellwetherTownPropContactProxyTriangles+
+            horde::gameplay::bellwether::kBellwetherTownPropVisualOnlyTriangles+
+            horde::scene::kBellwetherGroundTriangles;
         // The separate crop GLB is appended to the shared world owner after the town shell.
         constexpr auto cropTriangles=horde::scene::kBellwetherFoliageTriangles;
         constexpr std::size_t addedIndices = 46140u + (2u*664u + 960u + 12u + 323264u + 39266u + 656u + 6184u + 17712u + townTriangles + cropTriangles + 6168u + 11904u + 72u + 144u)*3u;
@@ -1769,7 +1799,11 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kBellwetherGraveyardGroundTriangles;
         constexpr auto smithTriangles=horde::gameplay::bellwether::kBellwetherSmithSolidTriangles+
             horde::gameplay::bellwether::kBellwetherSmithGroundTriangles;
-        constexpr auto expectedSupportTriangles=143304u+churchyardTriangles+smithTriangles+
+        constexpr auto woodlandTreeContactTriangles=horde::tests::kForestSurroundingsTreeContactTriangles+
+            horde::scene::bellwether_woodland::kTreeContactTriangles;
+        constexpr std::size_t baseSupportExcludingWoodlandTrees=132656u;
+        constexpr auto expectedSupportTriangles=baseSupportExcludingWoodlandTrees+woodlandTreeContactTriangles+
+            churchyardTriangles+smithTriangles+
             horde::gameplay::bellwether::kBellwetherGrateSolidTriangles+
             horde::gameplay::bellwether::kMillTallySolidTriangles+
             horde::gameplay::bellwether::kBellwetherStockSolidTriangles+
@@ -1783,6 +1817,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kWellApronSolidTriangles+
             horde::gameplay::bellwether::kWellApronGroundTriangles+
             horde::gameplay::bellwether::kTavernServiceSolidTriangles+
+            horde::gameplay::bellwether::kBellwetherHearthDressingContactTriangles+
             horde::gameplay::bellwether::kSquareWaymarkerSolidTriangles+
             horde::gameplay::bellwether::kVillageRoofAddedSolidTriangles+
             horde::gameplay::bellwether::kHouseBSolidTriangles+
@@ -1800,7 +1835,12 @@ struct PresentableTinyRtSceneObservationTestAccess
             horde::gameplay::bellwether::kMarketStallsSolidTriangles+
             horde::gameplay::bellwether::kTavernFrontageSolidTriangles+
             horde::gameplay::bellwether::kVillageLifeSolidTriangles+
-            horde::scene::bellwether_woodland::kTreeContactTriangles;
+            horde::gameplay::bellwether::kChurchApronGroundTriangles+
+            horde::gameplay::bellwether::kStoreRoomExtraGround+
+            horde::gameplay::bellwether::kStoreRoomExtraSolid-horde::gameplay::bellwether::kStoreRoomStockTriangles+
+            horde::gameplay::bellwether::kGardenInteriorFloor+horde::gameplay::bellwether::kGardenInteriorAddedNetContacts-
+            horde::gameplay::bellwether::kGardenInteriorRemovedNetContacts+
+            horde::scene::kCivicFloors+horde::scene::kCivicWallAdditions-horde::scene::kCivicWallRemovals;
         const bool supportFits=support && supportTriangles==expectedSupportTriangles &&
             support->NonWalkableTriangleCount()+horde::scene::kFlaskRestBasinsContactTriangles<=
                 support->NonWalkableCapacity(support->TriangleCount()+support->StepTriangleCount());
@@ -1811,6 +1851,7 @@ struct PresentableTinyRtSceneObservationTestAccess
             << " capacity=" << support->NonWalkableCapacity(support->TriangleCount()+support->StepTriangleCount())
             << " ground=" << support->TriangleCount() << " step=" << support->StepTriangleCount() << '\n';
         bool ok = supportFits && woodland && woodland->report.extraTrees==416u &&
+                  woodland->report.treeContactTriangles==woodlandTreeContactTriangles &&
                   woodland->report.bellwetherBackdropTrees==horde::scene::bellwether_woodland::kBellwetherCopses.size() &&
                   woodland->report.bellwetherUnderstoryClumps==horde::scene::bellwether_woodland::kSouthUnderstory.size() &&
                   woodland->report.addedIndices==woodlandIndices &&
@@ -2431,6 +2472,8 @@ int main(int argc, char** argv)
     std::cerr << "Resource integration: existing readback/mist/torch contracts\n";
     bool ok = playerUploadOk;
     ok &= CheckIndexedActorGeometry();
+    ok &= Require(PresentableTinyRtSceneObservationTestAccess::CheckPackagedFurnitureModesRetireTogether(),
+                  "retiring a packaged Showcase clears only its derived furniture modes before scene reuse");
     ok &= Require(PresentableTinyRtSceneObservationTestAccess::CheckChapterResidentPublication(),
         "chapter residents keep separate GPU references and retry an unsubmitted pose");
     ok &= Require(PresentableTinyRtSceneObservationTestAccess::CheckFlaskPhysicalAliases(),

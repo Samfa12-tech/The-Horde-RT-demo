@@ -19,6 +19,7 @@
 #include "gameplay/traversal/BellwetherWestRoute.h"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 
@@ -50,6 +51,8 @@ namespace horde::gameplay::simulation
 {
 
 inline constexpr std::size_t kSkeletonEnemyCapacity = 2u;
+
+enum class SpeakerBearing : std::uint8_t { Ahead, Left, Right, Behind };
 
 struct SkeletonEnemySnapshot
 {
@@ -114,19 +117,20 @@ struct SimulationSnapshot
     bool roadSilverInCache=false;
     campaign::OrdinarySilverAction ordinarySilverAction{};
     campaign::MillTallyAction millTallyAction{};
+    float villageDaylight = 0.f;
     bellwether::TavernDoor tavernDoor;
     bellwether::DoorAction tavernDoorAction=bellwether::DoorAction::None;
     bool gardenGrateTalkAvailable=false;
+    dialogue::Line residentGreeting=dialogue::Line::None;
     bellwether::PrivyRagState privyRag=bellwether::PrivyRagState::Available;
     bellwether::PrivyRagAction privyRagAction=bellwether::PrivyRagAction::None;
     [[nodiscard]] bool HasChapterInteractPrompt() const {
-        return tavernConversationAvailable || kitTreasureTalkAvailable || tavernDirectionsAvailable ||
+        return residentGreeting!=dialogue::Line::None || tavernConversationAvailable || kitTreasureTalkAvailable || tavernDirectionsAvailable ||
             localReadingTarget!=bellwether::LocalReading::None || tavernLanternFittingAvailable ||
             recordKeeperAction!=dialogue::RecordKeeperAction::None || waysideArchiveAction!=bellwether::ArchiveAction::None ||
             tavernDoorAction!=bellwether::DoorAction::None || millAction!=bellwether::MillAction::None ||
             salvagerAction!=bellwether::SalvagerAction::None || relicDealerTradeAvailable ||
-            ordinarySilverAction==campaign::OrdinarySilverAction::Take ||
-            ordinarySilverAction==campaign::OrdinarySilverAction::Sell ||
+            ordinarySilverAction!=campaign::OrdinarySilverAction::None ||
             millTallyAction!=campaign::MillTallyAction::None ||
             gardenGrateTalkAvailable || privyRagAction!=bellwether::PrivyRagAction::None;
     }
@@ -174,6 +178,21 @@ struct SimulationSnapshot
     float playerZ = 1.85f;
     float playerYawRadians = 0.0f;
     float playerPitchRadians = -0.05f;
+    [[nodiscard]] SpeakerBearing HearthKitBearing() const {
+        if (!tavernConversationAvailable) return SpeakerBearing::Ahead;
+        const float dx = chapterCompanion.x - playerX;
+        const float dz = chapterCompanion.z - playerZ;
+        const float sinYaw = std::sin(playerYawRadians);
+        const float cosYaw = std::cos(playerYawRadians);
+        const float forward = dx * sinYaw - dz * cosYaw;
+        const float right = dx * cosYaw + dz * sinYaw;
+        // Within 20 degrees of the centre line, say only "Talk to Kit".
+        // The same narrow cone to the rear avoids ambiguous left/right cues.
+        constexpr float tan20Degrees = 0.36397023f;
+        if (std::abs(right) <= std::abs(forward) * tan20Degrees)
+            return forward < 0.f ? SpeakerBearing::Behind : SpeakerBearing::Ahead;
+        return right < 0.f ? SpeakerBearing::Left : SpeakerBearing::Right;
+    }
     float playerTravelledThisTick = 0.0f;
     float movementForward = 0.0f;
     float movementStrafe = 0.0f;

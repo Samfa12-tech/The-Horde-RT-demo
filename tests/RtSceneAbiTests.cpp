@@ -1,6 +1,7 @@
 #include "scene/assets/StaticMeshAsset.h"
 #include "graphics/BoundedDynamicResolution.h"
 #include "graphics/TemporalGeometryHistory.h"
+#include "graphics/RtPresentationTransform.h"
 #include "vulkan/raytracing/RtSceneAbi.generated.h"
 #include "vulkan/raytracing/RtStaticMeshSlot.h"
 #include "vulkan/raytracing/RtTextureArrays.h"
@@ -764,6 +765,28 @@ void TestTemporalGeometryFoundation()
     const auto roundTrip = Project(walkingCamera,walkingCamera.origin+walkingRay*8);
     Check(roundTrip && close(roundTrip->u,expectedU) && close(roundTrip->v,expectedV),
           "walking yaw/pitch camera projects exact shader ray back to UV");
+
+    // The shader indexes a pre-rotated image, maps each pixel into upright
+    // camera UV, and computes aspect from that upright view. Project must map
+    // the world point back to the raw RT-image pixel coordinates.
+    for (std::uint32_t transform = 0; transform < 8; ++transform)
+    {
+        constexpr std::uint32_t width = 640, height = 360;
+        const auto mode = horde::graphics::RtPresentationTransformFromIndex(transform);
+        Camera camera = MakeHordeCamera(1.2f,-3.4f,0.63f,-0.17f,0.83f,0.74f,width,height,
+                                         0.41f,mode);
+        const float rawU = 0.19f, rawV = 0.73f;
+        const auto view = horde::graphics::RtViewUvFromImageUv({rawU,rawV},mode);
+        const float aspect = horde::graphics::RtViewAspectFromImageExtent(width,height,mode);
+        const Vec3 ray = Unit(camera.forward*1.22f + camera.right*((view.x*2-1)*aspect) +
+                             camera.up*((view.y*2-1)*-0.74f));
+        const auto projected = Project(camera,camera.origin+ray*17.0f);
+        Check(projected && close(projected->u,rawU) && close(projected->v,rawV),
+              "all Android rotation/mirror transforms round-trip an asymmetric 640x360 shader ray to raw image UV");
+        const float step = 0.83f*6.2f;
+        Check(close(camera.origin.y,0.70f+0.41f+std::abs(std::sin(step))*0.035f*0.74f),
+              "reference camera includes terrain-relative eye height and shader vertical walking bob");
+    }
     previous.objects.push_back({7,1,kIdentity,{{-1,0.70f,-4},{1,0.70f,-4},{0,1.70f,-4}}});
     Hit hit{7,{0,1,2},{0.5f,0.5f,0},false};
     GeometryHistory history;
@@ -781,6 +804,10 @@ void TestTemporalGeometryFoundation()
     current.camera = MakeHordeCamera(1,0,0,0.05f,0,0,1000,1000);
     motion = history.Reproject(current,hit);
     Check(motion && close(motion->toPreviousU,1.22f/8),"camera motion matches actual ray projection basis");
+    current = previous;
+    current.camera.presentationTransform = horde::graphics::RtPresentationTransform::HorizontalMirror;
+    Check(!history.Reproject(current,hit),
+          "same-size presentation transform changes invalidate previous image-coordinate history");
     current = previous;
     current.objects[0].vertices[0].x += 1;
     motion = history.Reproject(current,hit);
@@ -805,6 +832,25 @@ void TestTemporalGeometryFoundation()
     current = previous;
     current.camera.width = 500;
     Check(!history.Reproject(current,hit),"render dimension change requires history reset");
+    current = previous;
+    current.camera.presentationTransform = static_cast<horde::graphics::RtPresentationTransform>(8u);
+    Check(!Valid(current) && !history.Reproject(current,hit),
+          "out-of-range presentation transforms cannot enter reference history");
+
+    Frame rotatedPrevious = previous;
+    rotatedPrevious.camera = MakeHordeCamera(0,0,0,0,0,0,640,360,0,
+        horde::graphics::RtPresentationTransform::Rotate90);
+    GeometryHistory rotatedHistory;
+    Check(rotatedHistory.Commit(rotatedPrevious,1,true,true),
+          "rotated presentation geometry can own valid history");
+    Frame rotatedCurrent = rotatedPrevious;
+    rotatedCurrent.objects[0].transform[3] = 1;
+    const auto rotatedMotion = rotatedHistory.Reproject(rotatedCurrent,hit);
+    const float rotatedAspect = horde::graphics::RtViewAspectFromImageExtent(
+        640,360,horde::graphics::RtPresentationTransform::Rotate90);
+    Check(rotatedMotion && close(rotatedMotion->toPreviousU,0) &&
+          close(rotatedMotion->toPreviousV,-1.22f/(2*rotatedAspect*rotatedMotion->current.depth)),
+          "Rotate90 object motion is returned on raw RT-image V axis");
     Hit reactive = hit;
     reactive.reactive = true;
     Check(!history.Reproject(previous,reactive),"glass water volume or miss is explicit reactive invalid motion");

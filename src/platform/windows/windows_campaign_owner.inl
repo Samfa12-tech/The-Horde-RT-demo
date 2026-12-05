@@ -107,16 +107,23 @@ bool PrepareCampaignResources(VulkanSurfaceContext& ctx)
        !scene.SetPlayerUtilityCandidateAsset(utilityPath))
         return CampaignPreparationFailure(ctx,"flask-binding","Pinned flask binding unavailable for campaign scene.");
 #endif
+    VkExtent2D renderExtent{};
+    if (!PrepareWindowsReconstruction(ctx,ctx.renderScale,renderExtent,diagnostic)) {
+        ctx.campaignPreparedScene.reset();
+        return CampaignPreparationFailure(ctx,"reconstruction",diagnostic);
+    }
     const bool ready=scene.Initialise(ctx.instance,ctx.physicalDevice,ctx.device,ctx.graphicsQueue,
-        ctx.commandPool,ScaledRenderExtent(ctx.swapchainExtent,ctx.renderScale),ctx.swapchainFormat,
+        ctx.commandPool,renderExtent,ctx.swapchainFormat,
         skeletonPath,
         (root/"models/enemies/meshy/lich_placeholder_merged_animations_v01.glb").string(),
         (root/"textures/polyhaven/mobile_1k").string(),(root/"textures/meshy/lich_placeholder_v01").string(),
         diagnostic,{},root.string(),ctx.executionBackend,
-        horde::vulkan::raytracing::RtSceneProfile::Showcase,ctx.requestedGlassEnabled,ctx.pipelineCache,nullptr,bindings);
+        horde::vulkan::raytracing::RtSceneProfile::Showcase,ctx.requestedGlassEnabled,
+        ctx.pipelineCache,nullptr,bindings,gWindowsPathTracingRequested,WindowsReconstructionGuides());
     std::cerr<<"HORDE_WINDOWS_CAMPAIGN prepare ready="<<ready<<" previous_scene_retained=1 diagnostic="<<diagnostic<<'\n';
     if(!DrainCampaignResources(ctx))return false;
     if(!ready){ctx.campaignPreparedScene.reset();ctx.campaignMessage=diagnostic;return CampaignPreparationFailure(ctx,"scene-initialise",diagnostic);}
+    BindWindowsReconstruction(ctx,scene);
     return true;
 }
 
@@ -219,6 +226,7 @@ void FinishCampaignCommit(VulkanSurfaceContext& ctx)
     ctx.dialogueCompletionLine=0;ctx.dialogueCompletionGeneration=0;
     ctx.campaignPause=true;ctx.pauseMenuVisible=true;ctx.simulationPaused=true;
     ctx.simulation.ResetTiming();ctx.lastControlSteadyNs=0;
+    ctx.rtScene.InvalidateReconstructionHistory();
     MirrorSimulationSnapshot(ctx);
     const auto& loaded=ctx.simulation.Snapshot();
     ctx.campaignBarrier.CommitLoaded(ctx.campaignBarrier.State().request,ctx.campaignSurfaceGeneration,

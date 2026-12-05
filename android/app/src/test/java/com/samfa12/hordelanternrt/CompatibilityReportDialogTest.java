@@ -54,6 +54,28 @@ public final class CompatibilityReportDialogTest {
     }
     @Test @Config(qualifiers="port") public void portraitLocalConsentCopyAndClosedPickerOwnership() {localReviewAndClose();}
     @Test @Config(qualifiers="land") public void landscapeLocalConsentCopyAndClosedPickerOwnership() {localReviewAndClose();}
+    @Test public void unsupportedStartupOffersPrivateSendAfterReviewedPreviewAndSeparateConsent() {
+        Activity activity=Robolectric.buildActivity(Activity.class).setup().get();
+        CompatibilityReportDialog owner=new CompatibilityReportDialog(activity,Runnable::run,()->7L,
+            (attempt,id,utc,consent)->{
+                String text=new String(DeveloperReportFlowTest.prepared("Example model"),StandardCharsets.UTF_8)
+                    .replace(DeveloperReportFlowTest.ID,id).replace(DeveloperReportFlowTest.UTC,utc);
+                return text.getBytes(StandardCharsets.UTF_8);
+            });
+        owner.show();AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();View root=dialog.getWindow().getDecorView();
+        Button prepare=find(root,Button.class,"Prepare report"),review=find(root,Button.class,"Review private submission"),
+            send=find(root,Button.class,"Send to developer");
+        CheckBox localConsent=find(root,CheckBox.class,"Allow these details in a local report for review");
+        CheckBox sendConsent=find(root,CheckBox.class,"I agree to send this report privately to the developer.");
+        assertNotNull(prepare);assertNotNull(review);assertNotNull(send);assertNotNull(localConsent);assertNotNull(sendConsent);
+        assertFalse(prepare.isEnabled());assertFalse(review.isEnabled());assertFalse(sendConsent.isEnabled());assertFalse(send.isEnabled());
+        localConsent.setChecked(true);prepare.performClick();
+        assertTrue(sendConsent.isEnabled());assertFalse(review.isEnabled());assertFalse(send.isEnabled());
+        sendConsent.setChecked(true);assertTrue(review.isEnabled());assertFalse(send.isEnabled());
+        review.performClick();assertTrue(send.isEnabled());
+        // Keep validation local: do not request verification or send a report.
+        owner.close();assertFalse(dialog.isShowing());activity.finish();
+    }
     @Test public void unavailableNativeComponentStillOffersResponsiveClose() {
         Activity activity=Robolectric.buildActivity(Activity.class).setup().get();
         CompatibilityReportDialog owner=new CompatibilityReportDialog(activity,Runnable::run,()->{throw new UnsatisfiedLinkError();},

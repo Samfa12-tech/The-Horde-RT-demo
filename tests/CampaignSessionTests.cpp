@@ -190,8 +190,8 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
           "Kit starts responding to the nearby listener on the first resumed tick");
     ++resumedInput.commands.interact;
     resumed.StepFixed(resumedInput,1.f/60.f,47);
-    Check(!resumed.Snapshot().tavernConversationAvailable && resumed.Snapshot().chapterDialogue.line==Line::None,
-          "the real tavern remains quiet on Interact until a keeper is admitted");
+    Check(!resumed.Snapshot().tavernConversationAvailable && resumed.Snapshot().chapterDialogue.line==Line::KitGreeting,
+          "seated Kit can greet the player after reload while the keeper's conversation remains unavailable");
 
     // Model the same-boundary update published by the simulation after the hand-over.
     auto afterTalk=complete;
@@ -309,6 +309,20 @@ void CheckTavernRoundTrip(const std::shared_ptr<const sim::TriangleSupportSurfac
           keeper->foot[0]==horde::gameplay::bellwether::kKeeperHearth[0] &&
           staffed.Snapshot().tavernConversationAvailable && staffed.Snapshot().chapterDialogue.line==Line::None,
           "restored hearth offers Talk and waits for the player");
+    for (const auto& [yaw, bearing] : std::array{
+        std::pair{-1.40f, sim::SpeakerBearing::Ahead},   // Canonical hearth save
+        std::pair{-2.76f, sim::SpeakerBearing::Right},
+        std::pair{1.74f, sim::SpeakerBearing::Behind},
+        std::pair{0.06f, sim::SpeakerBearing::Left}}) {  // Shelf on the south-door approach
+        talk.yawRadians=yaw;
+        staffed.StepFixed(talk);
+        Check(staffed.Snapshot().tavernConversationAvailable &&
+              staffed.Snapshot().HearthKitBearing()==bearing &&
+              staffed.Snapshot().playerX==complete.position.x &&
+              staffed.Snapshot().playerZ==complete.position.z &&
+              staffed.Snapshot().chapterDialogue.line==Line::None,
+              "the hearth prompt locates seated Kit without consuming Talk or moving the player");
+    }
     ++talk.commands.interact;staffed.StepFixed(talk);
     Check(!staffed.Snapshot().tavernConversationAvailable && staffed.Snapshot().chapterDialogue.line==Line::TavernIntroduce,
           "normal fixed-step Interact starts Kit's introduction");

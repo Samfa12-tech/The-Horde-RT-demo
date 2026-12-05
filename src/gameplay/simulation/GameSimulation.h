@@ -350,6 +350,7 @@ private:
     void InteractWithClaimedChapter();
     bellwether::LocalReading CurrentLocalReading(const dialogue::Context&, float yaw) const;
     void RefreshSnapshot(const InputSnapshot& input);
+    void UpdateBellwetherResidentAttention(const dialogue::Context& context, float seconds);
     void UpdateChapterDialogue(const InputSnapshot& input,float fixedSeconds);
     dialogue::Context ChapterInteractionContext(bool paused,
         std::optional<float> facingYaw = std::nullopt) const;
@@ -499,7 +500,8 @@ private:
     std::array<horde::gameplay::effects::FireEmitterState,
                horde::gameplay::effects::kFireEmitterCapacity> fireEmitters_{{
         horde::gameplay::effects::MakeOpeningTorchFireEmitter()}};
-    std::array<horde::gameplay::effects::FireEmitterState, 17> bellwetherFireEmitters_{};
+    std::array<horde::gameplay::effects::FireEmitterState, 18> bellwetherFireEmitters_{};
+    std::optional<horde::gameplay::effects::FireEmitterState> nearbyRoomFire_;
     bool bellwetherFireReady_ = false;
     EnemyKind activeEnemyKind_ = EnemyKind::Skeleton;
 

@@ -2,6 +2,7 @@ package com.samfa12.hordelanternrt;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.animation.ValueAnimator;
 import android.content.ClipData;
@@ -149,6 +150,10 @@ public class MainActivity extends Activity {
     private static final String EXTRA_DEBUG_MOTION_ID = "horde.debug.motion_id";
     private static final String EXTRA_DEBUG_WATER = "horde.debug.water_quality";
     private static final String EXTRA_DEBUG_SCALE = "horde.debug.scale";
+    private static final String BELLWETHER_BENCHMARK_TRACK = "bellwether-track-v1";
+    private static final int BELLWETHER_BENCHMARK_CHECKPOINT = 360;
+    private static final String BELLWETHER_QUARTER_SCALE_TRACK = "bellwether-track-quarter-v1";
+    private static final int BELLWETHER_QUARTER_SCALE_CHECKPOINT = 399;
     private static final String EXTRA_DEBUG_DUST = "horde.debug.dust";
     private static final String EXTRA_DEBUG_AUTOSTART = "horde.debug.autostart";
     private static final String EXTRA_DEBUG_OVERLAY = "horde.debug.overlay";
@@ -357,6 +362,7 @@ public class MainActivity extends Activity {
 
     private SharedPreferences preferences;
     private SurfaceView surfaceView;
+    private LivePlaytestLink livePlaytestLink;
     private Surface currentSurface;
     private FrameLayout menuScrim;
     private ScrollView diagnosticsPanel;
@@ -404,6 +410,8 @@ public class MainActivity extends Activity {
     private boolean surfaceAvailable;
     private boolean surfaceStarted;
     private long surfaceRequestGeneration;
+    private boolean terminalIdlePipelineTrimSignalled;
+    private static volatile boolean diagnosticNativeSessionStarted;
     private boolean menuVisible = true;
     private boolean entryMenuEnabled;
     private boolean entryMenuSidePage;
@@ -430,6 +438,7 @@ public class MainActivity extends Activity {
     private boolean pendingDebugReplay;
     private String pendingDebugMotion, pendingDebugMotionId;
     private PerformanceProfileRequest.PresentationGate pendingDebugMotionGraphics;
+    private boolean bellwetherBenchmarkTrackLaunch;
     private boolean debugMotionActive;
     private boolean debugAutomationAutostart;
     private boolean developerOverlayVisible;
@@ -688,6 +697,10 @@ public class MainActivity extends Activity {
         hudRoot.requestApplyInsets();
         lastAppliedConfiguration = new Configuration(getResources().getConfiguration());
         preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (BuildConfig.TEMPORAL_UPSCALING) {
+            ProbeBridge.setTemporalReconstructionForLaunch(
+                    GraphicsPreferences.temporalForLaunch(preferences, getIntent(), BuildConfig.DEBUG));
+        }
         if (!openingBenchmarkRecoveryLaunch) {
             publishChapterVoicePreference();
             applyCombatTeachingOptions(CombatTeachingPreferences.read(preferences));
@@ -709,6 +722,7 @@ public class MainActivity extends Activity {
         }
 
         surfaceView = findViewById(R.id.scene_surface);
+        if (bellwetherBenchmarkTrackLaunch) surfaceView.getHolder().setFixedSize(1280, 720);
         surfaceView.setHapticFeedbackEnabled(true);
         menuScrim = findViewById(R.id.menu_scrim);
         diagnosticsPanel = findViewById(R.id.diagnostics_panel);
@@ -809,6 +823,7 @@ public class MainActivity extends Activity {
             catch (RuntimeException | LinkageError unavailable) { /* Report through the entry screen after views exist. */ }
         }
         configureSurface();
+        enableLivePlaytestLink(getIntent());
         openingBenchmarkRecoveryStoragePending=openingBenchmarkPending();
         if(!openingBenchmarkPending() && !openingBenchmarkRecoveryRejected)configureCampaignStorage();
         if(!openingBenchmarkRecoveryLaunch)collectInitialDiagnostics();
@@ -1144,6 +1159,8 @@ public class MainActivity extends Activity {
                     stageAsset("models/world/runtime/forest-rocks-v1/horde-rock-upright_crag.glb", "models/world/runtime/forest-rocks-v1/horde-rock-upright_crag.glb") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/asset.manifest.json", "models/world/runtime/bellwether-tavern-v1/asset.manifest.json") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb", "models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb") &&
+                    stageAsset("models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json", "models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json") &&
+                    stageAsset("models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb", "models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json", "models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/privy-rag.glb", "models/world/runtime/bellwether-tavern-v1/privy-rag.glb") &&
                     stageAsset("models/world/runtime/bellwether-tavern-v1/road-silver.manifest.json", "models/world/runtime/bellwether-tavern-v1/road-silver.manifest.json") &&
@@ -1379,6 +1396,7 @@ public class MainActivity extends Activity {
             }
             surfaceRequestGeneration = ProbeBridge.startDiagnosticSurface(currentSurface, getFilesDir().getAbsolutePath());
             surfaceStarted = false; // Accepted/pending is distinct from an RT-presented frame.
+            if (surfaceRequestGeneration > 0) diagnosticNativeSessionStarted = true;
             setGameplayPaused(menuVisible || diagnosticsVisible || openingBenchmarkCancelRequested);
             if (entryMenuEnabled) publishEntryMenuState();
             if (surfaceRequestGeneration == 0) {
@@ -1413,9 +1431,40 @@ public class MainActivity extends Activity {
         setBenchmarkStatusExpanded(false);
         if (musicPlayback != null) musicPlayback.setSuspended(true);
         final long generation = surfaceRequestGeneration;
+        final boolean terminal = shouldForceIdlePipelineTrim();
+        if (generation > 0) {
+            ProbeBridge.setIdlePipelineRetentionEligible(generation, !terminal && canRetainIdlePipelines());
+        }
         surfaceRequestGeneration = 0;
         surfaceStarted = false;
         if (generation != 0) ProbeBridge.stopDiagnosticSurface(generation); // Cancels pending starts too; no join.
+        if (terminal) signalTerminalIdlePipelineTrim();
+    }
+
+    private boolean canRetainIdlePipelines() {
+        try {
+            final ActivityManager manager = (ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null || manager.isLowRamDevice()) return false;
+            final ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+            manager.getMemoryInfo(memory);
+            return !memory.lowMemory;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    private boolean shouldForceIdlePipelineTrim() {
+        return isFinishing() && !isChangingConfigurations();
+    }
+
+    private void signalTerminalIdlePipelineTrim() {
+        if (terminalIdlePipelineTrimSignalled || !diagnosticNativeSessionStarted) return;
+        terminalIdlePipelineTrimSignalled = true;
+        ProbeBridge.trimIdlePipelineCache();
+    }
+
+    private void trimIdlePipelinesForMemoryPressure() {
+        if (diagnosticNativeSessionStarted) ProbeBridge.trimIdlePipelineCache();
     }
 
     private void suspendSurfaceForLifecycle() {
@@ -5065,6 +5114,13 @@ public class MainActivity extends Activity {
         graphicsTelemetry.setText("Checking RT settings");
         graphicsTelemetry.setPadding(dp(6), dp(2), dp(6), dp(2));
         addGraphicsSectionLabel(panel, "Resolution and scene");
+        if (BuildConfig.TEMPORAL_UPSCALING) {
+            final boolean temporal = preferences.getBoolean(GraphicsPreferences.TEMPORAL, false);
+            addGraphicsButton(panel, "Upscaling on next launch: " + (temporal ? "Temporal" : "Linear"), () -> {
+                preferences.edit().putBoolean(GraphicsPreferences.TEMPORAL, !temporal).apply();
+                showGraphicsPage();
+            });
+        }
         addSlider(panel, getString(R.string.render_scale),
                 GraphicsPreviewOptions.resolutionSliderPosition(graphicsDraft.scale, GraphicsPreferences.MIN_RENDER_SCALE_PERCENT),
                 0, GraphicsPreviewOptions.resolutionSliderMaximum(GraphicsPreferences.MIN_RENDER_SCALE_PERCENT), value -> {
@@ -7639,6 +7695,12 @@ public class MainActivity extends Activity {
             case "rescue-journey-start": return 192;
             case "bellwether-repeat-visit": return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE ? 329 : -1;
             case "bellwether-doorway-measurement": return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE ? 337 : -1;
+            case BELLWETHER_BENCHMARK_TRACK:
+                return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE ? BELLWETHER_BENCHMARK_CHECKPOINT : -1;
+            case BELLWETHER_QUARTER_SCALE_TRACK:
+                return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE && BuildConfig.TEMPORAL_UPSCALING &&
+                        GraphicsPreferences.validScale(25, GraphicsPreferences.MIN_RENDER_SCALE_PERCENT)
+                        ? BELLWETHER_QUARTER_SCALE_CHECKPOINT : -1;
             case "bellwether-resident-roundtrip-measurement":
                 return BuildConfig.BELLWETHER_RESIDENT_CANDIDATE &&
                         BuildConfig.BELLWETHER_COMBINED_RESIDENTS ? 347 : -1;
@@ -7650,6 +7712,7 @@ public class MainActivity extends Activity {
             case "bellwether-wayside-archive-open": return 332;
             case "bellwether-wayside-register-recovered": return 333;
             case "bellwether-church-approach": return 334;
+            case "bellwether-church-sign-from-square": return 362;
             case "bellwether-mill-yard": return 341;
             case "bellwether-river-landing": return 342;
             case "bellwether-rig-leak-trial": return 343;
@@ -7836,6 +7899,20 @@ public class MainActivity extends Activity {
         final boolean motionRequested = requestedMotion != null && requestedMotionId != null &&
                 requestedCheckpoint < 0 && !requestedReplay && !requestedCapture && !hasRtLabIntent &&
                 !intent.hasExtra(EXTRA_BENCHMARK_RUN_ID);
+        final boolean quarterScaleTrack = BELLWETHER_QUARTER_SCALE_TRACK.equals(requestedCheckpointName);
+        if (quarterScaleTrack || BELLWETHER_BENCHMARK_TRACK.equals(requestedCheckpointName)) {
+            final int trackCheckpoint = quarterScaleTrack ? BELLWETHER_QUARTER_SCALE_CHECKPOINT : BELLWETHER_BENCHMARK_CHECKPOINT;
+            if (requestedCheckpoint != trackCheckpoint || surfaceView != null ||
+                    requestedReplay || requestedCapture || requestedMotion != null || hasRtLabIntent ||
+                    !gpuTimingEnabled || intent.hasExtra(EXTRA_DEBUG_SCALE) || intent.hasExtra(EXTRA_DEBUG_DUST) ||
+                    intent.hasExtra(EXTRA_DEBUG_WATER) || intent.hasExtra(EXTRA_BENCHMARK_RUN_ID)) {
+                Log.w(TAG, "Bellwether track requires a fresh candidate launch with fixed graphics and GPU timing.");
+                return;
+            }
+            setNativeGraphics(new GraphicsPreferences.Values(quarterScaleTrack ? 25 : 50, WATER_QUALITY_MOBILE, GraphicsPreferences.FIRE_LOW,
+                    30, true, GraphicsPreferences.SHADOW_CURRENT, false, 0));
+            bellwetherBenchmarkTrackLaunch = true;
+        }
         if (requestedPractice >= 0 && (requestedCapture || requestedReplay || hasRtLabIntent ||
                 intent.hasExtra(EXTRA_BENCHMARK_RUN_ID) || motionRequested)) {
             Log.w(TAG, "Rejected combat practice combined with capture, benchmark, replay, RT lab, or motion work.");
@@ -9306,7 +9383,7 @@ public class MainActivity extends Activity {
                     case 63: return (state & CONTEXTUAL_INTERACT) != 0 ? R.string.pass_the_rag : 0;
                     default:
                         if (detail == 53) return R.string.take_ordinary_silver;
-                        if (detail == 54) return R.string.ordinary_silver_sold;
+                        if (detail == 54) return (state & CONTEXTUAL_INTERACT) != 0 ? R.string.talk_to_relic_dealer : 0;
                         if (detail >= 55 && detail <= 62) return R.string.sell_ordinary_silver;
                         if (detail >= 20 && detail <= 35) return R.string.salvager_enter_shallows_timed;
                         if (detail >= 36 && detail <= 51) return R.string.salvager_retreat_timed;
@@ -9316,7 +9393,7 @@ public class MainActivity extends Activity {
         }
         if ((state & CONTEXTUAL_BELLWETHER_OPTIONAL_ACTION) != 0) {
             switch ((state >>> 25) & 7) {
-                case 0: return R.string.talk_through_grate;
+                case 0: return (state & (1 << 28)) != 0 ? R.string.talk_to_resident : R.string.talk_through_grate;
                 case 1: return R.string.take_mill_tally;
                 case 2: return R.string.sell_mill_tally;
                 case 3: return R.string.record_mill_tally_claim;
@@ -9366,6 +9443,14 @@ public class MainActivity extends Activity {
     static String contextualInteractText(final Context context, final int state) {
         final int label = contextualInteractLabel(state);
         if (label == 0) return "";
+        if (label == R.string.talk_to_kit) {
+            switch ((state >>> 25) & 3) {
+                case 1: return context.getString(R.string.talk_to_kit_left);
+                case 2: return context.getString(R.string.talk_to_kit_right);
+                case 3: return context.getString(R.string.talk_to_kit_behind);
+                default: return context.getString(label);
+            }
+        }
         if (label == R.string.sell_mill_tally)
             return context.getString(label, (state >>> 28) & 7);
         if (label == R.string.fit_lantern_hinge)
@@ -9797,6 +9882,12 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void enableLivePlaytestLink(Intent intent) {
+        if (BuildConfig.DEBUG && livePlaytestLink == null && surfaceView != null &&
+                getPackageName().endsWith(".bellwether.playtest") && intent.getBooleanExtra("horde.playtest.link", false))
+            livePlaytestLink = new LivePlaytestLink(surfaceView);
+    }
+
     @Override
     protected void onNewIntent(final Intent intent) {
         super.onNewIntent(intent);
@@ -9811,6 +9902,7 @@ public class MainActivity extends Activity {
             return;
         }
         setIntent(intent);
+        enableLivePlaytestLink(intent);
         if (consumeBenchmarkAutomationIntent(intent, false)) {
             clearVerticalProofFeedbackSelection();
         } else {
@@ -9941,11 +10033,31 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
-        if (environmentSurveyMode) { stopEnvironmentSurveySurface(); super.onStop(); return; }
+        if (environmentSurveyMode) {
+            stopEnvironmentSurveySurface();
+            if (shouldForceIdlePipelineTrim()) signalTerminalIdlePipelineTrim();
+            super.onStop(); return;
+        }
         if(openingBenchmarkRecoveryRejected){super.onStop();return;}
         logSurfaceLifecycle("stop");
         stopSurface();
         super.onStop();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        // UI_HIDDEN is a routine Home transition, not a memory pressure signal.
+        if ((level >= TRIM_MEMORY_RUNNING_LOW && level < TRIM_MEMORY_UI_HIDDEN) ||
+                level >= TRIM_MEMORY_BACKGROUND) {
+            trimIdlePipelinesForMemoryPressure();
+        }
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        trimIdlePipelinesForMemoryPressure();
     }
 
     @Override
@@ -9958,18 +10070,21 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if(compatibilityReportDialog!=null)compatibilityReportDialog.close();
         if (environmentSurveyMode) {
             finishEnvironmentSurvey(3);
             stopEnvironmentSurveySurface();
+            if (shouldForceIdlePipelineTrim()) signalTerminalIdlePipelineTrim();
             reportExecutor.shutdownNow();
             updateExecutor.shutdownNow();
             super.onDestroy();
             return;
         }
+        if (livePlaytestLink != null) livePlaytestLink.close();
+        if(compatibilityReportDialog!=null)compatibilityReportDialog.close();
         if(campaignEndFailureDialog!=null)campaignEndFailureDialog.dismiss();
         retainOpeningBenchmarkClient(); // Includes finish/swipe paths with no Bundle callback.
         if(openingBenchmarkRecoveryRejected) {
+            if (shouldForceIdlePipelineTrim()) signalTerminalIdlePipelineTrim();
             handler.removeCallbacksAndMessages(null);
             if(inputManager!=null)inputManager.unregisterInputDeviceListener(controllerDevices);
             if(debugRetryReceiver!=null)unregisterReceiver(debugRetryReceiver);

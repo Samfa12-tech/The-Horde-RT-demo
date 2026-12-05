@@ -1,0 +1,77 @@
+{
+  "scope": "Independent route-naive visual agent, ordinary Windows keyboard and mouse from a copied tavern save; no maps, route assistance, source or reload during the visit.",
+  "outcome": "partial: reached CHURCH sign and bell-marked rail; did not reach record keeper, speak to them or return inside tavern.",
+  "directions": "Follow the bell arrow from the well. Turn uphill at the CHURCH sign. Follow the rail to the lamp at the south door. Ask the record keeper there about the shrine.",
+  "milestones": [
+    "Asked Kit about treasure.",
+    "Asked tavern resident for directions.",
+    "Read well fingerpost: bell is church road northwest; tankard is up the tavern ramp.",
+    "Reached CHURCH sign and followed uphill.",
+    "Reached bell-marked rail beside church but did not find lamp or keeper."
+  ],
+  "observations": [
+    "Tavern doorway was difficult to distinguish until closer.",
+    "Movement stopped near the church approach after attempts from the wall and paved ramp; player view does not establish cause.",
+    "Wall pair and ramp pair each show before and after holding W for five seconds."
+  ],
+  "evidenceClass": "ordinary rendered gameplay, agent observation; not human or handset acceptance",
+  "runtime": {
+    "townSha256": "6ba8b6930ad64ec4be2fe090746d8140337f9a08f336afb57e1246cc3a22b96b",
+    "exeSha256": "64741bc179cfb2b0c47e7dd00c14fb2df9e0df75bb3204acbd7249c746f34faf",
+    "migratedInputSha256": "edca7773f97115250102b7ed44165ab9ec8c6a7a750682a2af6c29ac51983868",
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "driver": "621.47",
+    "backend": "RayTracingPipeline",
+    "rtPresented": true,
+    "exitCode": 0,
+    "sourceUnchanged": true,
+    "ownerSlotsAndSettingsUnchanged": true,
+    "candidateSlotsUnchanged": true
+  },
+  "pilotReceipt": "C:\\Dev\\playtests\\horde-bellwether-current\\church-visit-final-20261203\\result.json",
+  "originalCaptures": {
+    "tavern-directions": {
+      "path": "C:\\Dev\\playtests\\horde-bellwether-current\\church-visit-final-20261203\\view-053502-329f.jpg",
+      "sha256": "d149212260f9cdd07abaa2ca05f0545af7cb5affee9ab391698dfd5819e1635a"
+    },
+    "well-fingerpost": {
+      "path": "C:\\Dev\\playtests\\horde-bellwether-current\\church-visit-final-20261203\\view-053735-2c13.jpg",
+      "sha256": "e09a3d716b3f38a549f7838c724a997c1e967d6547f4ec85dd46a2392c78a8a4"
+    },
+    "church-sign": {
+      "path": "C:\\Dev\\playtests\\horde-bellwether-current\\church-visit-final-20261203\\view-053918-5d89.jpg",
+      "sha256": "0cb72b0c629c3c61c7fb5d209999cefe1be8992bbdbfb75eca3b94e524e8a485"
+    },
+    "wall-before": {
+      "path": "C:\\Dev\\playtests\\horde-bellwether-current\\church-visit-final-20261203\\view-054625-a028.jpg",
+      "sha256": "3272b5aa6e56f8f2389e6146863089551c62604b5f6ecce8bd333b4b2835b13f"
+    },
+    "wall-after-w5": {
+      "path": "C:\\Dev\\playtests\\horde-bellwether-current\\church-visit-final-20261203\\view-054641-b49b.jpg",
+      "sha256": "b0943131443b65a58ee4754819765a57229ba816e5af626024427cbd14d75d23"
+    },
+    "ramp-before": {
+      "path": "C:\\Dev\\playtests\\horde-bellwether-current\\church-visit-final-20261203\\view-054719-b7b0.jpg",
+      "sha256": "650e8ed925c5612cc18b9f4a62efdf138b0070140dfa64470646dd38ad3d0242"
+    },
+    "ramp-after-w5": {
+      "path": "C:\\Dev\\playtests\\horde-bellwether-current\\church-visit-final-20261203\\view-054740-7e8c.jpg",
+      "sha256": "1a6ac27ca10654bdab59ea5bc6bab1d040b527f9414b1544a8914f6dbbc4b315"
+    }
+  },
+  "forwardInputComparison": {
+    "method": "Mean absolute RGB channel difference on the center third of the frame in each dimension before and after five seconds of forward input, 0 to 255 per channel. The pictures show negligible change at both sites. They identify neither the player coordinates nor the blocking surface.",
+    "rgbMeanAbsoluteDifference": {
+      "wall": [
+        0.282,
+        0.251,
+        0.275
+      ],
+      "ramp": [
+        0.413,
+        0.364,
+        0.418
+      ]
+    }
+  }
+}

@@ -1,0 +1,72 @@
+#version 460
+
+// Reconstruction works in linear light in raw RT-image coordinates. The UI is
+// composed at display resolution after presentation, outside the history.
+layout(local_size_x=8, local_size_y=8) in;
+layout(binding=0, rgba16f) uniform readonly image2D radiance;
+layout(binding=1, r32f) uniform readonly image2D viewDepth;
+layout(binding=2, rgba16f) uniform readonly image2D motion; // xy pixels, z reactive, w previous Z
+layout(binding=3, rgba16f) uniform readonly image2D history;
+layout(binding=4, rgba16f) uniform writeonly image2D nextHistory;
+layout(binding=5, rgba8) uniform writeonly image2D displayImage;
+layout(push_constant) uniform Controls {
+    vec2 jitter;
+    float exposure;
+    uint flags; // 1 reset, 2 vendor HDR result, 4 raw copy into BGRA
+} pc;
+
+vec3 encodeDisplay(vec3 color) {
+    vec3 x = max(color,vec3(0)) * pc.exposure;
+    x = clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);
+    return mix(x*12.92,1.055*pow(x,vec3(1.0/2.4))-0.055,step(vec3(0.0031308),x));
+}
+
+void main() {
+    ivec2 dst=ivec2(gl_GlobalInvocationID.xy), extent=imageSize(displayImage);
+    if (any(greaterThanEqual(dst,extent))) return;
+    vec3 color;
+    if ((pc.flags & 2u)!=0u) {
+        color=imageLoad(history,dst).rgb; // SDK output already at presentation size.
+    } else {
+        ivec2 source=imageSize(radiance);
+        vec2 uv=(vec2(dst)+0.5)/vec2(extent);
+        vec2 samplePos=uv*vec2(source)-pc.jitter-0.5;
+        ivec2 base=ivec2(floor(samplePos));
+        ivec2 centre=clamp(ivec2(floor(samplePos+0.5)),ivec2(0),source-1);
+        vec2 f=fract(samplePos);
+        float z=imageLoad(viewDepth,centre).r;
+        vec4 flow=imageLoad(motion,centre);
+        vec3 lo=vec3(65504.0),hi=vec3(0),sum=vec3(0);
+        float total=0.0;
+        for(int y=0;y<2;++y) for(int x=0;x<2;++x) {
+            ivec2 p=clamp(base+ivec2(x,y),ivec2(0),source-1);
+            float depth=imageLoad(viewDepth,p).r;
+            if(abs(depth-z)>max(0.04,0.025*z)) continue;
+            vec3 c=imageLoad(radiance,p).rgb;
+            lo=min(lo,c); hi=max(hi,c);
+            float weight=(x==0?1.0-f.x:f.x)*(y==0?1.0-f.y:f.y);
+            sum+=weight*c; total+=weight;
+        }
+        color=total>0.0001 ? sum/total : imageLoad(radiance,centre).rgb;
+        vec2 prev=uv+flow.xy/vec2(source);
+        if ((pc.flags&1u)==0u && flow.z<1.0 && flow.w>0.0 &&
+            all(greaterThanEqual(prev,vec2(0.0))) && all(lessThan(prev,vec2(1.0)))) {
+            vec2 histPos=prev*vec2(extent)-0.5;
+            ivec2 origin=ivec2(floor(histPos)); vec2 h=fract(histPos);
+            vec3 prior=vec3(0); float valid=0.0;
+            for(int y=0;y<2;++y) for(int x=0;x<2;++x) {
+                vec4 old=imageLoad(history,clamp(origin+ivec2(x,y),ivec2(0),extent-1));
+                if(abs(old.a-flow.w)>max(0.04,0.025*flow.w)) continue;
+                float w=(x==0?1.0-h.x:h.x)*(y==0?1.0-h.y:h.y);
+                prior+=old.rgb*w; valid+=w;
+            }
+            if(valid>0.001) {
+                vec3 limit=0.07*(hi-lo)+0.002;
+                color=mix(color,clamp(prior/valid,lo-limit,hi+limit),0.86*valid*(1.0-clamp(flow.z,0.0,1.0)));
+            }
+        }
+        imageStore(nextHistory,dst,vec4(color,z));
+    }
+    vec3 display=encodeDisplay(color);
+    imageStore(displayImage,dst,vec4((pc.flags&4u)!=0u ? display.bgr : display,1));
+}

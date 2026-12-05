@@ -1,0 +1,95 @@
+{
+  "sourceCommit": "0e23e16fbec8f7593e0c348392bbcf14ce11466e",
+  "platform": "private 1.8 playtest, no release",
+  "townSha256": "b987cc7175f1f2d91d5415e80aaae34759882b20acb687286542764d252ce09b",
+  "windowsReleaseSha256": "e92c9f583f30625ef00637c82d6ff5a268c7091494b3153ff82f359b901e16c9",
+  "apkSha256": "d2f85a716f117522b48c0af951accd3620ba8ee079e491e63a6414b3407cbbfd",
+  "privateResidentFiles": 25,
+  "privateVoiceCuts": 26,
+  "desktopSavesAndSettingsPreserved": true,
+  "ordinaryWindowsContinue": {
+    "backend": "RayTracingPipeline",
+    "rt_presented": true,
+    "player_xz": [
+      84.52,
+      107.68
+    ],
+    "yaw": -1.4,
+    "pitch": -0.22,
+    "render_size": [
+      1232,
+      803
+    ],
+    "output_size": [
+      1232,
+      803
+    ]
+  },
+  "civicViews": [
+    {
+      "location": "Church nave",
+      "backend": "RayTracingPipeline",
+      "camera": {
+        "x": 76.300003,
+        "z": 61.999317,
+        "yaw": 0.0,
+        "pitch": -0.04
+      },
+      "resolution": {
+        "renderScale": 1.0,
+        "dispatchWidth": 960,
+        "dispatchHeight": 540,
+        "swapchainWidth": 960,
+        "swapchainHeight": 540,
+        "swapchainFormat": 44
+      },
+      "rtImageSha256": "7ee3b898545c2b06b0d0cc0b4e34f2138ab23c0aa5dec419a744d7835dd011a3",
+      "settings": "debug daylight=100, player motor and normal RT, fixed checkpoint"
+    },
+    {
+      "location": "Smithy",
+      "backend": "RayTracingPipeline",
+      "camera": {
+        "x": 104.093346,
+        "z": 155.199997,
+        "yaw": 1.03,
+        "pitch": -0.1
+      },
+      "resolution": {
+        "renderScale": 1.0,
+        "dispatchWidth": 960,
+        "dispatchHeight": 540,
+        "swapchainWidth": 960,
+        "swapchainHeight": 540,
+        "swapchainFormat": 44
+      },
+      "rtImageSha256": "535db7c0432fc2f0e58bd4dff915209abaa075a2744464fc39ccc533ebb56457",
+      "settings": "debug daylight=100, player motor and normal RT, fixed checkpoint"
+    },
+    {
+      "location": "Mill grinding floor",
+      "backend": "RayTracingPipeline",
+      "camera": {
+        "x": 125.155945,
+        "z": 112.097626,
+        "yaw": 1.33,
+        "pitch": -0.07
+      },
+      "resolution": {
+        "renderScale": 1.0,
+        "dispatchWidth": 960,
+        "dispatchHeight": 540,
+        "swapchainWidth": 960,
+        "swapchainHeight": 540,
+        "swapchainFormat": 44
+      },
+      "rtImageSha256": "fedc3ab9b42ea43b39ca6955b33a525879c314ebbcc592a21e7b200cc6678878",
+      "settings": "debug daylight=100, player motor and normal RT, fixed checkpoint"
+    }
+  ],
+  "androidVerification": {
+    "earlierMeasuredBuild": "4b48cb12b659a2b2e6f3af95439c3c5fb7580e7447537b7e2e817a054163cc27",
+    "portraitAndMovingQuarterScale": true,
+    "finalPackageDeviceRun": "pending; handset disconnected before combined package"
+  }
+}

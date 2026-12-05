@@ -1,0 +1,7 @@
+run,cue,video_first_s,video_last_s,audio_source_start_s,waveform_match
+baseline,Kit introduction,37.766667,41.8,18.345917,0.9001
+baseline,Keeper reply,41.833333,47.4,22.435917,0.9169
+baseline,Kit answer,47.433333,51.333333,28.025917,0.9333
+candidate,Kit introduction,34.033333,38.066667,19.695917,0.9317
+candidate,Keeper reply,38.1,43.666667,23.775917,0.9192
+candidate,Kit answer,43.7,47.633333,29.355917,0.9512

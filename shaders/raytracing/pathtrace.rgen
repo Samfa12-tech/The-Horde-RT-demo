@@ -1,0 +1,16 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_ray_query : require
+#extension GL_GOOGLE_include_directive : require
+
+#define HORDE_RT_PIXEL_ID gl_LaunchIDEXT
+#define HORDE_RT_PIXEL_EXTENT gl_LaunchSizeEXT
+#define HORDE_RT_PATH_TRACE 1
+#define HORDE_RT_RECON_GUIDES 1
+#define HORDE_RT_DLSS_GUIDES 1
+#define HORDE_RT_VARIANT_INSTRUMENTATION 0
+#define HORDE_RT_VARIANT_QUALITY 1
+#define HORDE_RT_VARIANT_MATERIAL 1
+#include "include/rt_variant_config.glsl"
+#include "include/rt_frame.glsl"
+#include "include/rt_path_trace.glsl"

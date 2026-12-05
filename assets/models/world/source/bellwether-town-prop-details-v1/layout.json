@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "feature": "Bellwether well and market prop visual rebuild",
+  "coordinateSystem": "Horde world metres; X east, Y up, Z south",
+  "parentTownSha256": "1248c440855a7c35c96ce27278abdb1197007954464b66771d8a96dae3d6800d",
+  "replacedRegions": {
+    "wellLid": [77.45, 79.15, -10.68, -10.42, 125.4, 127.0],
+    "wellBucket": [78.18, 78.65, -10.52, -9.94, 126.0, 126.65],
+    "waterBenchAndPottery": [76.6, 79.2, -11.8, -9.95, 127.0, 129.25],
+    "marketPitchBounds": [69.15, 77.9, -12.55, -9.1, 135.3, 138.1],
+    "marketLampKeepoutXZ": [73.2, 73.7, 135.79, 136.29]
+  },
+  "well": {
+    "centre": [78.3, 126.2],
+    "tableCentre": [77.75, 128.15],
+    "tableSize": [1.78, 0.82],
+    "wares": ["turned water jar", "small bowl"]
+  },
+  "market": {
+    "stallIds": ["vegetable", "travelling-supply"],
+    "preserveLamp": [73.45, 136.04],
+    "merchantGoods": ["slatted vegetable crate", "flax bolts", "stoppered pots", "woven produce baskets"]
+  },
+  "contracts": {
+    "collision": "Removed coarse faces are copied byte-for-byte by position/index semantics into the support-only proxy. New visual-only triangles are never added to contact.",
+    "townGeometry": "New visual-only triangles are appended to the existing material primitive tails after every pre-existing suffix.",
+    "materials": ["HordeTownRoofClay", "HordeTownStone", "HordeTavernTimber", "HordeHearthChar", "HordePrivyLinen"]
+  }
+}

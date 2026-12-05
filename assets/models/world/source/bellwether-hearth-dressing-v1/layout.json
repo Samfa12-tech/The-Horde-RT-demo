@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "feature": "B01 hearth surround, cookpot and split firewood",
+  "coordinateSystem": "Horde world X/Y/Z in metres; +Y is vertical; fireplace opens east (+X)",
+  "parentTownSha256": "c768c4e0137912fd6e6fa6598425eda817cd10f1c4dcd48f493400b95a197fe5",
+  "parentManifestSha256": "8643ae03a098bd766e6aa5017a96e164e5b02ea7ee10cea99a93a4fe4a13ef77",
+  "parentInventory": {
+    "materials": 7,
+    "primitives": 8,
+    "materialRowsReused": [
+      "HordeTownStone",
+      "HordeHearthChar",
+      "HordeTavernTimber"
+    ]
+  },
+  "mouth": {
+    "centre": [
+      80.85,
+      -8.70955078125,
+      109.9
+    ],
+    "facing": [
+      1,
+      0,
+      0
+    ],
+    "recessBackX": 79.72,
+    "clearSpanZ": [
+      108.9,
+      110.9
+    ],
+    "clearHeight": 1.35,
+    "lintelTopY": -6.95955078125
+  },
+  "flame": {
+    "position": [
+      80.62,
+      -8.53,
+      109.9
+    ],
+    "radius": 0.42
+  },
+  "mantel": {
+    "xOffsets": [
+      -1.12,
+      0.28
+    ],
+    "zOffsets": [
+      -1.53,
+      1.53
+    ],
+    "yOffsets": [
+      1.72,
+      1.84
+    ]
+  },
+  "cookpot": {
+    "centreOffset": [
+      -0.42,
+      0.34,
+      0.76
+    ],
+    "radius": 0.225,
+    "profile": [
+      [0.0, 0.115],
+      [0.065, 0.19],
+      [0.19, 0.225],
+      [0.27, 0.19],
+      [0.31, 0.205],
+      [0.31, 0.17],
+      [0.1, 0.115]
+    ]
+  },
+  "splitWoodStack": {
+    "centreXZ": [
+      81.63,
+      111.77
+    ],
+    "logLength": 0.65,
+    "sectionRadius": 0.105,
+    "layers": [
+      {
+        "verticalOffset": 0.105,
+        "zOffsets": [
+          -0.22,
+          0.0,
+          0.22
+        ]
+      },
+      {
+        "verticalOffset": 0.257,
+        "zOffsets": [
+          -0.11,
+          0.11
+        ]
+      }
+    ]
+  },
+  "smoke": "Uses the separately authored faint interior wisp; no extra smoke emitter or smoke hood in this asset."
+}

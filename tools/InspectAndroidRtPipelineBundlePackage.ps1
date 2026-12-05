@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory = $true)][string]$ApkPath,
     [Parameter(Mandatory = $true)][ValidateSet('Shipping','Diagnostic')][string]$Instrumentation,
     [Parameter(Mandatory = $true)][ValidateSet('Mobile','High')][string]$Quality,
+    [string]$ReconstructionShaderDirectory,
     [switch]$SkipExternalValidation
 )
 
@@ -43,23 +44,17 @@ try {
     Assert-True ($strippedHash -ceq $packagedHash) `
         'The stripped ARM64 library and exact APK entry do not agree byte-for-byte.'
 
-    if ($SkipExternalValidation) {
-        $strippedSummary = (& $resolvedScanner -TargetPath $resolvedLibrary `
-            -TargetPlatform Android -Instrumentation $Instrumentation -Quality $Quality `
-            -SkipExternalValidation | Out-String).Trim()
-        $packagedSummary = (& $resolvedScanner -TargetPath $extractedPath `
-            -TargetPlatform Android -Instrumentation $Instrumentation -Quality $Quality `
-            -SkipExternalValidation | Out-String).Trim()
-    } else {
-        $strippedSummary = (& $resolvedScanner -TargetPath $resolvedLibrary `
-            -TargetPlatform Android -Instrumentation $Instrumentation -Quality $Quality |
-            Out-String).Trim()
-        $packagedSummary = (& $resolvedScanner -TargetPath $extractedPath `
-            -TargetPlatform Android -Instrumentation $Instrumentation -Quality $Quality |
-            Out-String).Trim()
+    $scanArgs = @{
+        TargetPlatform = 'Android'
+        Instrumentation = $Instrumentation
+        Quality = $Quality
+        SkipExternalValidation = $SkipExternalValidation
     }
-    $strippedResult = $strippedSummary | ConvertFrom-Json
-    $packagedResult = $packagedSummary | ConvertFrom-Json
+    if (-not [string]::IsNullOrWhiteSpace($ReconstructionShaderDirectory)) {
+        $scanArgs['ReconstructionShaderDirectory'] = $ReconstructionShaderDirectory
+    }
+    $strippedResult = (& $resolvedScanner -TargetPath $resolvedLibrary @scanArgs | Out-String) | ConvertFrom-Json
+    $packagedResult = (& $resolvedScanner -TargetPath $extractedPath @scanArgs | Out-String) | ConvertFrom-Json
     Assert-True ($strippedResult.targetSha256 -ceq $packagedResult.targetSha256 -and
                  $strippedResult.targetSha256 -ceq $strippedHash) `
         'Android containment summaries disagree with the byte-identical package subjects.'

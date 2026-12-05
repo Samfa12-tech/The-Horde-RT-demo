@@ -72,6 +72,9 @@
     <string name="read_stock_ledger">Read stock ledger</string>
     <string name="finish_reading_fingerpost">Finish reading</string>
     <string name="talk_to_kit">Talk to Kit</string>
+    <string name="talk_to_kit_left">Talk to Kit\n(on left)</string>
+    <string name="talk_to_kit_right">Talk to Kit\n(on right)</string>
+    <string name="talk_to_kit_behind">Talk to Kit\n(behind you)</string>
     <string name="directions">Directions</string>
     <string name="inspect_archive">Inspect archive</string>
     <string name="open_lower_stone">Open lower stone</string>
@@ -100,7 +103,8 @@
     <string name="salvager_report_back">Return to the salvager at the fork</string>
     <string name="ask_relic_dealer_trade">Ask about trade</string>
     <string name="take_ordinary_silver">Take ordinary silver</string>
-    <string name="ordinary_silver_sold">Ordinary silver sold</string>
+    <string name="talk_to_relic_dealer">Talk to the relic dealer</string>
+    <string name="talk_to_resident">Talk</string>
     <string name="sell_ordinary_silver">Sell ordinary silver (+%1$d coins)</string>
     <string name="take_clean_rag">Take a clean rag</string>
     <string name="pass_the_rag">Pass the rag</string>
@@ -392,6 +396,6 @@
     <string name="flask_rest_wait_hint">At the basin: stand close and still, release guard and wait for dialogue to finish.</string>
     <string name="flask_hearth_rest">Rest by the hearth</string>
     <string name="flask_hearth_rest_action">Rest</string>
-    <string name="flask_hearth_rest_wait">At the hearth: stand close and still, release guard and wait for dialogue to finish.</string>
+    <string name="flask_hearth_rest_wait">Stand still between Kit’s chair and the keeper. Lower your guard and let them finish speaking.</string>
     <string name="flask_refilled_hint">Flask refilled.</string>
 </resources>

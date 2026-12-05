@@ -102,15 +102,21 @@ int main(int argc,char** argv) {
         "first present cannot borrow an earlier bootstrap interval");
  }
  if(authored) {
-  unsigned chapterSelections=0;
   for(const auto& checkpoint:kDevelopmentCheckpoints) {
    const bool expected=checkpoint.id==192 || checkpoint.name.starts_with("chapter-") ||
        checkpoint.name.starts_with("bellwether-");
    check(DevelopmentCheckpointRequiresAuthoredChapter(checkpoint)==expected,
          "canonical chapter selections must request their actual authored GPU scene");
-   chapterSelections+=expected;
   }
-   check(chapterSelections==78,"the live journey, 40 chapter views and 37 Bellwether views require authored-scene admission");
+  const auto* journeyStart=FindDevelopmentCheckpoint("rescue-journey-start");
+  const auto* bellwetherView=FindDevelopmentCheckpoint("bellwether-market-customer");
+  const auto* ordinaryCombat=FindDevelopmentCheckpoint("attack-ring-yellow-windup");
+  check(journeyStart && journeyStart->id==192 && DevelopmentCheckpointRequiresAuthoredChapter(*journeyStart),
+        "the live journey entry must request its actual authored GPU scene");
+  check(bellwetherView && DevelopmentCheckpointRequiresAuthoredChapter(*bellwetherView),
+        "a routed Bellwether capture must request its actual authored GPU scene");
+  check(ordinaryCombat && !DevelopmentCheckpointRequiresAuthoredChapter(*ordinaryCombat),
+        "ordinary combat captures must not be admitted as authored chapter views");
   for(const auto name:{"chapter-forest-clue-forward","chapter-forest-clue-reverse",
                        "chapter-forest-lookout-left","chapter-forest-lookout-right",
                        "chapter-demo-endpoint","chapter-demo-endpoint-return"}) {

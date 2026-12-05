@@ -65,6 +65,10 @@ def bellwetherReleaseEnabled = bellwetherReleaseValue == 'true'
 if ([bellwetherCandidateEnabled, bellwetherPlaytest, bellwetherReleaseEnabled].count { it } > 1) {
     throw new GradleException('Select only one Bellwether package profile.')
 }
+def temporalUpscalingValue = providers.gradleProperty('hordeTemporalUpscaling').orNull
+if (temporalUpscalingValue != null && !(temporalUpscalingValue in ['true', 'false'])) {
+    throw new GradleException('hordeTemporalUpscaling must be true or false.')
+}
 def verifyBellwetherOverlay = { File root, Map pinned, String label ->
     if (!root.isDirectory()) throw new GradleException("Bellwether ${label} root is missing.")
     def actual = []
@@ -287,6 +291,10 @@ if (!hordeVersionMatcher.matches()) {
     throw new GradleException("VERSION must contain exactly one MAJOR.MINOR.PATCH line without whitespace.")
 }
 def hordeVersionName = hordeVersionMatcher.group(1)
+def bellwether18Profile = hordeVersionName == '1.8.0' &&
+    (bellwetherReleaseEnabled || bellwetherPlaytest || bellwetherCandidateEnabled)
+def temporalUpscaling = temporalUpscalingValue != null
+    ? temporalUpscalingValue == 'true' : bellwether18Profile
 def hordeVersionCodeMapRaw = readHordeUtf8Authority(hordeVersionCodeMapFile, 'Android version-code map')
 def hordeVersionCodeMap = new JsonSlurper().parseText(hordeVersionCodeMapRaw)
 if (!(hordeVersionCodeMap instanceof Map) || !(hordeVersionCodeMap.androidVersionCodes instanceof Map)) {
@@ -828,6 +836,8 @@ tasks.register('prepareRuntimeAssets', Sync) {
         include 'models/world/runtime/forest-road-clue-v1/horde-road-waystone.glb'
         include 'models/world/runtime/bellwether-tavern-v1/asset.manifest.json'
         include 'models/world/runtime/bellwether-tavern-v1/bellwether-tavern-v1.glb'
+        include 'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.manifest.json'
+        include 'models/world/runtime/bellwether-tavern-v1/town-prop-contact-proxies.glb'
         include 'models/world/runtime/bellwether-tavern-v1/privy-rag.manifest.json'
         include 'models/world/runtime/bellwether-tavern-v1/privy-rag.glb'
         include 'models/world/runtime/bellwether-tavern-v1/road-silver.manifest.json'
@@ -989,6 +999,7 @@ android {
         versionCode hordeVersionCode.intValue()
         versionName hordeVersionName
         buildConfigField 'boolean', 'PRIVATE_REVIVAL', 'false'
+        buildConfigField 'boolean', 'TEMPORAL_UPSCALING', temporalUpscaling.toString()
         buildConfigField 'boolean', 'FLASK_CANDIDATE', 'false'
         buildConfigField 'boolean', 'BELLWETHER_RESIDENT_CANDIDATE', 'false'
         buildConfigField 'boolean', 'BELLWETHER_ARTIFICER_CANDIDATE', 'false'
@@ -1014,6 +1025,7 @@ android {
             cmake {
                 cppFlags '-std=c++20'
                 arguments '-DANDROID_STL=c++_static'
+                arguments "-DHORDE_RT_ANDROID_TEMPORAL=${temporalUpscaling ? 'ON' : 'OFF'}"
                 arguments '-DHORDE_RT_ANDROID_BENCHMARK_VALIDATION=OFF', '-DHORDE_RT_MIN_RENDER_SCALE_PERCENT=25'
             }
         }
@@ -1098,6 +1110,17 @@ android {
                 signingConfig signingConfigs.release
             }
         }
+        if (bellwetherReleaseEnabled) {
+            bellwetherPreview {
+                initWith release
+                applicationIdSuffix '.debug'
+                versionNameSuffix '-debug'
+                debuggable false
+                jniDebuggable false
+                signingConfig signingConfigs.debug
+                resValue 'string', 'app_name', 'Horde RT Bellwether 1.8 Preview'
+            }
+        }
         if (bellwetherCandidateEnabled) {
             bellwetherCandidate {
                 applicationIdSuffix '.bellwether.candidate'
@@ -1156,8 +1179,11 @@ android {
         if (privateRevivalDirectory) debug.assets.srcDir(file(privateRevivalDirectory))
         if (flaskCandidateDirectory) debug.assets.srcDir(file(flaskCandidateDirectory))
         if (bellwetherReleaseEnabled) {
-            release.assets.srcDir(bellwetherResidentDirectory)
-            if (bellwetherVoiceDirectory) release.assets.srcDir(bellwetherVoiceDirectory)
+            [release, getByName('bellwetherPreview')].each { packageSource ->
+                packageSource.assets.srcDir(bellwetherResidentDirectory)
+                if (bellwetherVoiceDirectory) packageSource.assets.srcDir(bellwetherVoiceDirectory)
+                if (hordeShipping17AssetDirectory) packageSource.assets.srcDir(file(hordeShipping17AssetDirectory))
+            }
         } else {
             if (bellwetherResidentDirectory) debug.assets.srcDir(bellwetherResidentDirectory)
             if (bellwetherVoiceDirectory) debug.assets.srcDir(bellwetherVoiceDirectory)
@@ -1167,7 +1193,7 @@ android {
                 file(flaskCandidateDirectory), file(privateRevivalDirectory)]
             if (bellwetherVoiceDirectory) bellwetherCandidate.assets.srcDir(bellwetherVoiceDirectory)
         }
-        if (hordeShipping17AssetDirectory) release.assets.srcDir(file(hordeShipping17AssetDirectory))
+        if (hordeShipping17AssetDirectory && !bellwetherReleaseEnabled) release.assets.srcDir(file(hordeShipping17AssetDirectory))
     }
 }
 
@@ -1219,6 +1245,10 @@ tasks.register('printHordeRtPolicyForTest') {
         println("debugMinRenderScale=25|releaseMinRenderScale=25|benchmarkMinRenderScale=${hordeBenchmarkMinRenderScale}")
         println("ordinaryPresentTiming=OFF|benchmarkPresentTiming=${hordePresentTimingValidation ? 'ON' : 'OFF'}")
         println("benchmarkMotionValidation=${hordeBenchmarkMotionValidation ? 'ON' : 'OFF'}")
+        println("bellwether18Profile=${bellwether18Profile}")
+        println("temporalUpscaling=${temporalUpscaling}")
+        println("temporalBuildConfig=TEMPORAL_UPSCALING=${temporalUpscaling}")
+        println("temporalNative=-DHORDE_RT_ANDROID_TEMPORAL=${temporalUpscaling ? 'ON' : 'OFF'}")
         println("stagedPrimaryDebugValidation=${hordeStagedPrimaryDebugValidation}")
         println("stagedPrimaryShaderDir=${hordeStagedPrimaryShaderDir ?: ''}")
     }

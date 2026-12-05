@@ -1,0 +1,81 @@
+{
+  "platform": "Private Windows Release on the RTX 5050 Laptop GPU, driver 621.47. Native hardware RT with the ordinary game HUD.",
+  "method": "A route-naive vision agent operated the normal controls and read game-window captures, subtitles and visible UI labels. An isolated launcher loaded a copy of the 1.7 lookout fixture. The operator received objectives and control mechanics only. No route hints, coordinates, save-state inspection, external map, checkpoints or steering scripts were provided to the operator.",
+  "executableSha256": "7559023a19697e75b87064c755eef574ff953826dac3286129b0faaa1a1706fc",
+  "townSha256": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+  "backend": "RayTracingPipeline",
+  "rtPresented": true,
+  "start": {
+    "origin": "Archived 1.7 exporter-seeded ForestEndpoint recovery save, not an independently earned 1.7 playthrough.",
+    "schema": 1,
+    "contentRevision": 2,
+    "sha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea"
+  },
+  "observations": [
+    "The fence appeared to cross the entrance from the lookout. The pilot went around it and continued. The road was hard to read before daylight. The player opened F1 Controls and raised the lantern.",
+    "The pilot read the fingerpost and circled the well to find the foot of the tavern ramp, spoke to Kit and the keeper and received the compass.",
+    "The keeper directed the pilot north. They found the church and graveyard using the compass but missed the record keeper on their approach. Back in the village, the pilot found and delivered the clean rag.",
+    "The first manual save was outside by the privy. Its normal reload placed the player at the tavern checkpoint. The reload supplied this last leg.",
+    "The pilot used the hearth when the J prompt appeared. Vitality went from 2 to 3 and the flask from 0 to 2 charges. They walked from the hearth to the market stalls and back inside without opening a menu or reloading during either leg.",
+    "Slot 3 was saved after the service. Loading it restored the hearth, three hearts, two flask charges and the compass."
+  ],
+  "persisted": [
+    {
+      "record": "slot-2-manual.hrd",
+      "schema": 22,
+      "checkpoint": 4,
+      "vitality": 2,
+      "flaskCharges": 0,
+      "hearthLines": 3,
+      "ragDelivered": true,
+      "compass": true,
+      "sha256": "edca7773f97115250102b7ed44165ab9ec8c6a7a750682a2af6c29ac51983868"
+    },
+    {
+      "record": "slot-3-manual.hrd",
+      "schema": 22,
+      "checkpoint": 4,
+      "vitality": 3,
+      "flaskCharges": 2,
+      "hearthLines": 3,
+      "ragDelivered": true,
+      "compass": true,
+      "sha256": "ef53ed63569337090700519bd6bf2836702ab4426639603f2208ffa3d94cec12"
+    }
+  ],
+  "captures": [
+    {
+      "caption": "Road before sunrise",
+      "capture": "view-033355-ad3d.jpg",
+      "sha256": "4e7d65f2173c4f31e302870a58f10fa12b5f7d78776375fe9e3c85d24b8b58be"
+    },
+    {
+      "caption": "Reading the village fingerpost",
+      "capture": "view-033855-38aa.jpg",
+      "sha256": "1f7fa37b1aadbe5f0754c87f33d0d196a6c803bc3fb47793f654aeab37b464b0"
+    },
+    {
+      "caption": "Looking for the church keeper",
+      "capture": "view-034619-b214.jpg",
+      "sha256": "f7d94a2adf7e8d9f1cac6c60ba13e488c9c8bf5c4574233eb9eed5f2097e3137"
+    },
+    {
+      "caption": "Market stalls on the return walk",
+      "capture": "view-035028-315c.jpg",
+      "sha256": "c0d5a5bf8d51176c3605af2d4e9ac79e51eb8879a43f07faa7f3d2a90078a96e"
+    },
+    {
+      "caption": "Back inside on foot",
+      "capture": "view-035122-17d4.jpg",
+      "sha256": "a1346666575a96eee6c779f1e1b4becc3e3565c0906db6d81d58b1e3c34b4468"
+    },
+    {
+      "caption": "Hearth after loading slot 3",
+      "capture": "view-035210-d96c.jpg",
+      "sha256": "3bd3940a375dbfc453d7e02e4eaae1bf1673b8de64d5c40ab63f8871b0a51cbc"
+    }
+  ],
+  "ownerSlotsAndSettingsUnchanged": true,
+  "sourceAndPlaytestSlotsUnchanged": true,
+  "limits": "This was a first-time agent using still frames and visible text on Windows. No frame pacing, subjective audio or first-time human/phone acceptance was measured. The church-to-hearth leg was not completed on foot on that excursion."
+}

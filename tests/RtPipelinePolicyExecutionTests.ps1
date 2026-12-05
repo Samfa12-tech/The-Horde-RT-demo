@@ -54,17 +54,23 @@ file(GENERATE OUTPUT "`$`{CMAKE_BINARY_DIR}/treewide-definitions-`$<CONFIG>.txt"
     Write-Utf8NoBom (Join-Path $temporaryRoot 'fixture.cpp') $fixtureSource
     Write-Utf8NoBom (Join-Path $temporaryRoot 'CMakeLists.txt') $fixtureCmake
 
-    $generatorArguments = if ($env:OS -eq 'Windows_NT') { @('-G', 'Visual Studio 17 2022', '-A', 'x64') } else { @('-G', 'Ninja') }
-    function Invoke-PolicyCase([string]$name, [string]$platform, [string]$configuration, [string[]]$cmakeArguments,
-        [string[]]$expectedDefinitions, [bool]$expectConfigureFailure = $false, [bool]$expectBuildFailure = $false) {
+    $generatorArguments = if ($env:OS -eq 'Windows_NT') { @('-G', 'Visual Studio 17 2022', '-A', 'x64') } else { @('-G', 'Ninja Multi-Config') }
+    function Initialize-PolicyCase([string]$name, [string]$platform, [string[]]$cmakeArguments,
+        [switch]$ExpectFailure) {
+        Write-Host "Configuring CMake policy $name"
         $buildDirectory = Join-Path $temporaryRoot $name
         $arguments = @('-S', $temporaryRoot, '-B', $buildDirectory) + $generatorArguments + @("-DHORDE_RT_POLICY_PLATFORM=$platform") + $cmakeArguments
         $result = Invoke-Native $CmakeExecutable $arguments $temporaryRoot
-        if ($expectConfigureFailure) {
+        if ($ExpectFailure) {
             Assert-True ($result[0] -ne 0) "Policy case $name unexpectedly configured."
             return
         }
         Assert-True ($result[0] -eq 0) "Policy case $name failed to configure: $($result[1])"
+        return $buildDirectory
+    }
+    function Assert-PolicyBuild([string]$buildDirectory, [string]$configuration,
+        [string[]]$expectedDefinitions, [switch]$ExpectFailure) {
+        $name = "$(Split-Path -Leaf $buildDirectory)/$configuration"
         $definitions = @((Get-Content -LiteralPath (Join-Path $buildDirectory "definitions-$configuration.txt") -Raw), (Get-Content -LiteralPath (Join-Path $buildDirectory "treewide-definitions-$configuration.txt") -Raw))
         foreach ($definition in $expectedDefinitions) {
             foreach ($targetDefinitions in $definitions) {
@@ -72,56 +78,47 @@ file(GENERATE OUTPUT "`$`{CMAKE_BINARY_DIR}/treewide-definitions-`$<CONFIG>.txt"
             }
         }
         $build = Invoke-Native $CmakeExecutable @('--build', $buildDirectory, '--config', $configuration) $temporaryRoot
-        if ($expectBuildFailure) {
+        if ($ExpectFailure) {
             Assert-True ($build[0] -ne 0) "Policy case $name unexpectedly built."
         }
         else {
             Assert-True ($build[0] -eq 0) "Policy case $name failed to build: $($build[1])"
         }
     }
-    function Invoke-WindowsOverrideTreewideCase {
-        $name = 'windows-override-treewide'
-        $buildDirectory = Join-Path $temporaryRoot $name
-        $arguments = @('-S', $temporaryRoot, '-B', $buildDirectory) + $generatorArguments + @(
-            '-DHORDE_RT_POLICY_PLATFORM=Windows',
-            '-DHORDE_RT_INSTRUMENTATION_OVERRIDE=Diagnostic',
-            '-DHORDE_RT_DIELECTRIC_QUALITY_OVERRIDE=Mobile')
-        $result = Invoke-Native $CmakeExecutable $arguments $temporaryRoot
-        Assert-True ($result[0] -eq 0) "Policy case $name failed to configure: $($result[1])"
-        foreach ($configuration in @('Debug', 'Release')) {
-            $definitions = @(
-                (Get-Content -LiteralPath (Join-Path $buildDirectory "definitions-$configuration.txt") -Raw),
-                (Get-Content -LiteralPath (Join-Path $buildDirectory "treewide-definitions-$configuration.txt") -Raw))
-            foreach ($targetDefinitions in $definitions) {
-                Assert-True ($targetDefinitions.Contains('HORDE_RT_SELECTED_INSTRUMENTATION=1')) "Policy case $name missed Debug/Release tree-wide Diagnostic override."
-                Assert-True ($targetDefinitions.Contains('HORDE_RT_SELECTED_DIELECTRIC_QUALITY=0')) "Policy case $name missed Debug/Release tree-wide Mobile override."
-            }
-            $build = Invoke-Native $CmakeExecutable @('--build', $buildDirectory, '--config', $configuration) $temporaryRoot
-            Assert-True ($build[0] -eq 0) "Policy case $name failed to build ${configuration}: $($build[1])"
-        }
+    function Invoke-AndroidPolicyCase([string]$name, [string]$configuration,
+        [string[]]$cmakeArguments, [string[]]$expectedDefinitions) {
+        $buildDirectory = Initialize-PolicyCase $name Android $cmakeArguments
+        Assert-PolicyBuild $buildDirectory $configuration $expectedDefinitions
     }
 
-    Invoke-PolicyCase 'windows-debug' 'Windows' 'Debug' @() @('HORDE_RT_SELECTED_INSTRUMENTATION=1', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=1')
-    Invoke-PolicyCase 'windows-release' 'Windows' 'Release' @() @('HORDE_RT_SELECTED_INSTRUMENTATION=0', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=1')
-    Invoke-PolicyCase 'windows-unsupported' 'Windows' 'RelWithDebInfo' @() @('HORDE_RT_POLICY_UNSUPPORTED_CONFIGURATION=1') $false $true
-    Invoke-PolicyCase 'android-debug-default' 'Android' 'Debug' @('-DHORDE_RT_ANDROID_DEFAULT_INSTRUMENTATION=Diagnostic', '-DHORDE_RT_ANDROID_DEFAULT_DIELECTRIC_QUALITY=Mobile') @('HORDE_RT_SELECTED_INSTRUMENTATION=1', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=0')
-    Invoke-PolicyCase 'android-release-default' 'Android' 'Release' @('-DHORDE_RT_ANDROID_DEFAULT_INSTRUMENTATION=Shipping', '-DHORDE_RT_ANDROID_DEFAULT_DIELECTRIC_QUALITY=Mobile') @('HORDE_RT_SELECTED_INSTRUMENTATION=0', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=0')
-    Invoke-PolicyCase 'android-override-precedence' 'Android' 'Release' @('-DHORDE_RT_ANDROID_DEFAULT_INSTRUMENTATION=Shipping', '-DHORDE_RT_ANDROID_DEFAULT_DIELECTRIC_QUALITY=Mobile', '-DHORDE_RT_INSTRUMENTATION_OVERRIDE=Diagnostic', '-DHORDE_RT_DIELECTRIC_QUALITY_OVERRIDE=High') @('HORDE_RT_SELECTED_INSTRUMENTATION=1', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=1')
-    Invoke-WindowsOverrideTreewideCase
-    Invoke-PolicyCase 'partial-override' 'Windows' 'Debug' @('-DHORDE_RT_INSTRUMENTATION_OVERRIDE=Shipping') @() $true
-    Invoke-PolicyCase 'invalid-override-case' 'Windows' 'Debug' @('-DHORDE_RT_INSTRUMENTATION_OVERRIDE=shipping', '-DHORDE_RT_DIELECTRIC_QUALITY_OVERRIDE=Mobile') @() $true
-    Invoke-PolicyCase 'invalid-quality' 'Windows' 'Debug' @('-DHORDE_RT_INSTRUMENTATION_OVERRIDE=Shipping', '-DHORDE_RT_DIELECTRIC_QUALITY_OVERRIDE=mobile') @() $true
-    Invoke-PolicyCase 'missing-android-defaults' 'Android' 'Debug' @() @() $true
-    Invoke-PolicyCase 'unknown-platform' 'Unknown' 'Debug' @() @() $true
+    $windowsDefault = Initialize-PolicyCase 'windows-default' Windows @()
+    Assert-PolicyBuild $windowsDefault Debug @('HORDE_RT_SELECTED_INSTRUMENTATION=1', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=1')
+    Assert-PolicyBuild $windowsDefault Release @('HORDE_RT_SELECTED_INSTRUMENTATION=0', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=1')
+    Assert-PolicyBuild $windowsDefault RelWithDebInfo @('HORDE_RT_POLICY_UNSUPPORTED_CONFIGURATION=1') -ExpectFailure
+    Invoke-AndroidPolicyCase 'android-debug-default' Debug @('-DHORDE_RT_ANDROID_DEFAULT_INSTRUMENTATION=Diagnostic', '-DHORDE_RT_ANDROID_DEFAULT_DIELECTRIC_QUALITY=Mobile') @('HORDE_RT_SELECTED_INSTRUMENTATION=1', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=0')
+    Invoke-AndroidPolicyCase 'android-release-default' Release @('-DHORDE_RT_ANDROID_DEFAULT_INSTRUMENTATION=Shipping', '-DHORDE_RT_ANDROID_DEFAULT_DIELECTRIC_QUALITY=Mobile') @('HORDE_RT_SELECTED_INSTRUMENTATION=0', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=0')
+    Invoke-AndroidPolicyCase 'android-override-precedence' Release @('-DHORDE_RT_ANDROID_DEFAULT_INSTRUMENTATION=Shipping', '-DHORDE_RT_ANDROID_DEFAULT_DIELECTRIC_QUALITY=Mobile', '-DHORDE_RT_INSTRUMENTATION_OVERRIDE=Diagnostic', '-DHORDE_RT_DIELECTRIC_QUALITY_OVERRIDE=High') @('HORDE_RT_SELECTED_INSTRUMENTATION=1', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=1')
+    $windowsOverride = Initialize-PolicyCase 'windows-override-treewide' Windows @(
+        '-DHORDE_RT_INSTRUMENTATION_OVERRIDE=Diagnostic', '-DHORDE_RT_DIELECTRIC_QUALITY_OVERRIDE=Mobile')
+    foreach ($configuration in @('Debug', 'Release')) {
+        Assert-PolicyBuild $windowsOverride $configuration @('HORDE_RT_SELECTED_INSTRUMENTATION=1', 'HORDE_RT_SELECTED_DIELECTRIC_QUALITY=0')
+    }
+    Initialize-PolicyCase 'partial-override' Windows @('-DHORDE_RT_INSTRUMENTATION_OVERRIDE=Shipping') -ExpectFailure
+    Initialize-PolicyCase 'invalid-override-case' Windows @('-DHORDE_RT_INSTRUMENTATION_OVERRIDE=shipping', '-DHORDE_RT_DIELECTRIC_QUALITY_OVERRIDE=Mobile') -ExpectFailure
+    Initialize-PolicyCase 'invalid-quality' Windows @('-DHORDE_RT_INSTRUMENTATION_OVERRIDE=Shipping', '-DHORDE_RT_DIELECTRIC_QUALITY_OVERRIDE=mobile') -ExpectFailure
+    Initialize-PolicyCase 'missing-android-defaults' Android @() -ExpectFailure
+    Initialize-PolicyCase 'unknown-platform' Unknown @() -ExpectFailure
 
     function Invoke-GradlePolicyCase([string]$name, [string[]]$properties, [bool]$expectFailure = $false,
         [string]$expectedDiagnostic = '') {
+        Write-Host "Checking Gradle policy $name"
         # Explicit empty CLI properties defeat any developer-local gradle.properties
         # values while retaining the established dependency cache (no network lane).
         $neutralProperties = @()
         if (@($properties | Where-Object { $_ -like '-PhordeRtInstrumentationOverride=*' }).Count -eq 0) { $neutralProperties += '-PhordeRtInstrumentationOverride=' }
         if (@($properties | Where-Object { $_ -like '-PhordeRtDielectricQualityOverride=*' }).Count -eq 0) { $neutralProperties += '-PhordeRtDielectricQualityOverride=' }
-        $arguments = @('--offline', '--no-daemon', '--console=plain', '-q', ':app:printHordeRtPolicyForTest') + $neutralProperties + $properties
+        # Reuse the JVM while forcing Gradle to configure the project for every case.
+        $arguments = @('--offline', '--daemon', '--no-configuration-cache', '--console=plain', '-q', ':app:printHordeRtPolicyForTest') + $neutralProperties + $properties
         $result = Invoke-Native $GradleExecutable $arguments (Join-Path $repoRoot 'android')
         if ($expectFailure) {
             Assert-True ($result[0] -ne 0) "Gradle policy case $name unexpectedly succeeded."

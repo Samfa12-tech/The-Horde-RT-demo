@@ -1,5 +1,6 @@
 #include "reporting/PlaytestSubmission.h"
 #include "reporting/BenchmarkSummarySubmission.h"
+#include "graphics/BoundedReadback.h"
 
 #include <iostream>
 #include <vector>
@@ -192,6 +193,21 @@ int main(const int argc, char** argv)
         return prepared.IsReady() ? 0 : 1;
     }
     PlaytestScreenshotPixels pixels;
+    std::uint64_t readbackBytes = 0u;
+    Check(horde::graphics::BoundedRgba8ReadbackSize(1920u,1080u,
+            kPlaytestScreenshotMaxSourcePixels,readbackBytes) && readbackBytes == 1920u*1080u*4u,
+        "native in-cap RT extent admitted with exact RGBA8 allocation size");
+    Check(!horde::graphics::BoundedRgba8ReadbackSize(0xffffffffu,0xffffffffu,
+            std::numeric_limits<std::uint64_t>::max(),readbackBytes) && readbackBytes == 0u,
+        "unrestricted diagnostic readback still rejects RGBA byte-count overflow");
+    Check(!horde::graphics::BoundedRgba8ReadbackSize(4096u,2304u,
+            kPlaytestScreenshotMaxSourcePixels,readbackBytes) && readbackBytes == 0u,
+        "reconstructed upscale crossing the source cap is rejected even when dispatch extent fits");
+    Check(horde::graphics::BoundedRgba8ReadbackSize(4096u,2048u,
+            kPlaytestScreenshotMaxSourcePixels,readbackBytes) && readbackBytes == 4096u*2048u*4u &&
+        !horde::graphics::BoundedRgba8ReadbackSize(4096u,2049u,
+            kPlaytestScreenshotMaxSourcePixels,readbackBytes),
+        "source-pixel cap admits exact boundary and rejects the next row");
     const std::vector<std::uint8_t> warm{127u,63u,31u,255u};
     Check(ResizePlaytestScreenshotRgba(1u,1u,warm,pixels) && pixels.rgba == warm &&
         pixels.width == 1u && pixels.height == 1u, "capture RGB order and small pixels preserved");

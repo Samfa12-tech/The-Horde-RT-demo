@@ -1,0 +1,90 @@
+{
+  "beforeApkSha256": "d6c301bd34aadd2d793dd61d3951887ae2bbb0dd14c4809243bc7b996242ad0a",
+  "afterApkSha256": "a842e3de27406ec6e17ee3e2c3acc327b9244edcf533bf6bd0cce4cdf2f28dc9",
+  "sizeBytes": 289404343,
+  "embeddedNativeIdentity": "g:5ad9cc0c41d68d0e8a24d8612f12148b64f24ea9;i:7f9b36e99aaaa84e2cc26b246890d5cea36936d430666daa6dd945f5c44ac15b;c:D;s:D",
+  "changedAssetEntries": [
+    "assets/ASSET_LICENSES.md",
+    "assets/models/world/runtime/forest-surroundings-v1/alder-middle.glb",
+    "assets/models/world/runtime/forest-surroundings-v1/pine-middle.glb",
+    "assets/models/world/runtime/forest-surroundings-v1/runtime-roster.json"
+  ],
+  "embeddedShaderWords": {
+    "shipping_mobile_generic_dielectric": {
+      "sha256": "13d1a423e29fe689d3b2cdad52443a12878c8a5da1c7aa986b5f0be2e234545c",
+      "bytes": 246320,
+      "hardwareQuerySites": 2
+    },
+    "shipping_mobile_opaque_fast": {
+      "sha256": "b7ef63c8982d89cae245a14342a2f886761ba92d61c54d1ab2b5c4eef0bf6af7",
+      "bytes": 535908,
+      "hardwareQuerySites": 24
+    },
+    "rayquery_compute_shipping_mobile_generic_dielectric": {
+      "sha256": "825b95857210967d116ed20a0572d826011285dc8f281df31f834ff0790d46d0",
+      "bytes": 246568,
+      "hardwareQuerySites": 2
+    },
+    "rayquery_compute_shipping_mobile_opaque_fast": {
+      "sha256": "abded8eff3f21c433fdcc4f865b7b1ec025a05c93ef66d9a68fd5b10f88491d4",
+      "bytes": 537216,
+      "hardwareQuerySites": 24
+    }
+  },
+  "crossBuildAssetNote": "The handset candidate also contains the previously approved pine/alder crown revision. Both Windows A/B views used identical asset rosters. The handset comparison judges the tavern wall.",
+  "handset": "Samsung Galaxy S26 Ultra (SM-S948B), Adreno 840",
+  "handsetBackend": "RayTracingPipeline",
+  "handsetPresented": true,
+  "handsetDispatch": [
+    475,
+    980
+  ],
+  "handsetOutput": [
+    1440,
+    2971
+  ],
+  "station": "bellwether-square-frontage",
+  "comparison": {
+    "sourceImages": [
+      {
+        "rawSha256": "38421fe1db9c88bb98c362e640d0bd4f91f41e13f1b27ebbb6ab1da84a9d6c92",
+        "cropXYXY": [
+          79,
+          561,
+          1432,
+          1918
+        ],
+        "screen": [
+          1440,
+          3120
+        ]
+      },
+      {
+        "rawSha256": "4c8d08e3a9f38dc7f1bf878843130f6567faac69a196696f076332b4089ff468",
+        "cropXYXY": [
+          79,
+          561,
+          1432,
+          1918
+        ],
+        "screen": [
+          1440,
+          3120
+        ]
+      }
+    ],
+    "image": "phone-tavern-wall.jpg",
+    "presentation": "Identical pixel crop and resize on both device screenshots, with no colour or exposure changes."
+  },
+  "returnedToAndroidHome": true,
+  "checkpointCamera": {
+    "id": 350,
+    "x": 82.3,
+    "supportY": -11.8317,
+    "z": 131.7,
+    "yaw": -0.35,
+    "pitch": 0.02
+  },
+  "captureState": "Stationary square-frontage checkpoint; selected comparison screenshots show the stowed sword and low lantern. This is a visual witness rather than a repaired-build gameplay timing run.",
+  "phoneControlAppData": "Test copy retained its SHA-256, and the default campaign slot listing was unchanged across the private APK update."
+}

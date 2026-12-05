@@ -1,5 +1,6 @@
 #include "vulkan/raytracing/SimulationFrameAdapter.h"
 #include "scene/CompanionPose.h"
+#include "scene/TavernKeeperReplyPose.h"
 
 #include <algorithm>
 #include <cmath>
@@ -313,10 +314,14 @@ RtSceneFrameInputs BuildRtSceneFrameInputs(
         using namespace horde::gameplay::dialogue;
         const auto& keeper = *simulation.tavernKeeper;
         const bool moving = keeper.stage == TavernKeeperStage::Walking && keeper.travelled > 0;
+        const auto& dialogue = simulation.chapterDialogue;
+        const float replySeconds = keeper.stage == TavernKeeperStage::AtHearth &&
+            dialogue.line == Line::TavernHordeArmy && dialogue.elapsed > 0.f &&
+            dialogue.elapsed < horde::scene::kTavernKeeperReplyMotionEnd ? dialogue.elapsed : 0.f;
         addResident({kTavernKeeperActorId, keeper.foot,
             horde::scene::CompanionModelYaw(keeper.yaw),
             moving ? horde::scene::SkinnedClip::Walking : horde::scene::SkinnedClip::Idle,
-            moving ? keeper.walkSeconds : 0.f,keeper.headAttention});
+            moving ? keeper.walkSeconds : 0.f, keeper.headAttention, replySeconds});
     }
     if (simulation.recordKeeper) {
         const auto& keeper = *simulation.recordKeeper;
@@ -350,6 +355,7 @@ RtSceneFrameInputs BuildRtSceneFrameInputs(
     frame.playerCrouchDropMetres=simulation.playerCrouchDropMetres;
     frame.cameraX = simulation.playerX;
     frame.cameraZ = simulation.playerZ;
+    frame.villageDaylight = std::clamp(tuning.villageDaylightOverride.value_or(simulation.villageDaylight),0.f,1.f);
     frame.walkAmount = simulation.walkAmount;
     frame.outputExposure = outputExposure;
     frame.waterQuality = waterQuality;

@@ -1,0 +1,436 @@
+{
+  "schema": 1,
+  "configuration": "Windows Debug, hidden private route",
+  "nativeBackend": "RayTracingPipeline",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "driver": "621.47",
+  "dispatchExtent": [
+    1232,
+    803
+  ],
+  "outputExtent": [
+    1232,
+    803
+  ],
+  "timeLimitSeconds": 315,
+  "sourceBaseCommit": "f7f6a1a95b8ff77aa3eefec403f5ca92fe849480",
+  "sourceOverlay": "Windows harness timing and optional replay-frame cadence; private QA asset roster pinned separately",
+  "historicalControl": {
+    "sourceCommit": "308f75db14f08394505260c4df98b57e5a70db6e",
+    "exeSha256": "42532b306504683522c18c10e0c236bbbc3cff633ae0f26d0de547115b9dcc2e",
+    "exporterSha256": "41d238985b97ef2e4ee11f4b38a350188ac7ceaae9e5418414af3ed22ae5a594",
+    "seedSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "wallSeconds": 335.359,
+    "exitCode": 1,
+    "count": 39,
+    "failures": 0,
+    "foregroundContinuous": true,
+    "withinTimeLimit": false,
+    "captureCount": 41
+  },
+  "timingControl": {
+    "periodicTicksBeforeReturn": 60,
+    "periodicTicksDuringReturn": 10,
+    "wallSeconds": 336.0779999999977,
+    "exitCode": 1,
+    "executableSha256": "17d790d0b4a3413736f06bef158fd8cd65789e0074c63daad70cf5152c3a6f78",
+    "exporterSha256": "0441dfe954420bfd54c2b0c130ab81cfb358865c25a8814d6dfbaf87c3c9b1ae",
+    "seedSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "runtimeRosterSha256": "b5284c6e60ad9fb91a76f1d050241c6513a6e644fd6f74676a1049398e25ffec",
+    "count": 39,
+    "failures": 0,
+    "stagesComplete": true,
+    "timeLimitSeconds": 315,
+    "withinTimeLimit": false,
+    "foregroundContinuous": true,
+    "complete": false,
+    "reportSha256": "87bf9df8eb2242fe46a331d994bad8efe50b4adf67f04dfe04c535d4cba1297c",
+    "captures": 41,
+    "foregroundOwnerShown": false,
+    "foregroundOwnerObserved": false,
+    "timing": {
+      "scope": "hidden validation host wall times; inclusive spans and GPU samples overlap",
+      "ownerStartMs": 36800,
+      "ownerRunMs": 293392,
+      "movingSimulationStep": {
+        "count": 38789,
+        "ms": 86261.4,
+        "longestMs": 32.1619
+      },
+      "stationarySimulationStep": {
+        "count": 8783,
+        "ms": 57967.1,
+        "longestMs": 29.3871
+      },
+      "periodicPresent": {
+        "count": 3922,
+        "ms": 107113,
+        "longestMs": 92.6271
+      },
+      "explicitPresent": {
+        "count": 401,
+        "ms": 12650.8,
+        "longestMs": 129.288
+      },
+      "gpuRtCompleted": {
+        "count": 4310,
+        "ms": 52794.6,
+        "longestMs": 31.3413
+      },
+      "completedCpuFrameCycle": {
+        "count": 4310,
+        "ms": 119338,
+        "longestMs": 129.277
+      },
+      "completedPlayerSkin": {
+        "count": 4310,
+        "ms": 92403.5,
+        "longestMs": 34.1443
+      },
+      "completedFrameFence": {
+        "count": 4310,
+        "ms": 3185.51,
+        "longestMs": 31.1838
+      },
+      "campaignPumpMeasured": {
+        "count": 47790,
+        "ms": 24039.3,
+        "longestMs": 17961.6
+      },
+      "menuCommand": {
+        "count": 46,
+        "ms": 354.513,
+        "longestMs": 52.5308
+      },
+      "cataloguePollInclusive": {
+        "count": 22,
+        "ms": 337.488,
+        "longestMs": 26.5516
+      },
+      "presentedPollInclusive": {
+        "count": 12,
+        "ms": 19872.3,
+        "longestMs": 18024.7
+      },
+      "cataloguePollSleep": {
+        "count": 160,
+        "ms": 279.47,
+        "longestMs": 3.2343
+      },
+      "captureDrain": {
+        "count": 41,
+        "ms": 462.572,
+        "longestMs": 19.3677
+      },
+      "imageReadback": {
+        "count": 41,
+        "ms": 901.384,
+        "longestMs": 27.4501
+      },
+      "pngWrite": {
+        "count": 41,
+        "ms": 3052.77,
+        "longestMs": 113.511
+      },
+      "walkInclusive": {
+        "count": 288,
+        "ms": 196212,
+        "longestMs": 3429.65
+      },
+      "simulationWaitInclusive": {
+        "count": 27,
+        "ms": 68082.6,
+        "longestMs": 17278.4
+      }
+    }
+  },
+  "cadenceCandidate": {
+    "periodicTicksBeforeReturn": 60,
+    "periodicTicksDuringReturn": 15,
+    "wallSeconds": 300.125,
+    "exitCode": 0,
+    "executableSha256": "5421b3662a9abb4794011553443105e0acbc90bdcf3fc0f74fb003db0b752110",
+    "exporterSha256": "0441dfe954420bfd54c2b0c130ab81cfb358865c25a8814d6dfbaf87c3c9b1ae",
+    "seedSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+    "runtimeRosterSha256": "b5284c6e60ad9fb91a76f1d050241c6513a6e644fd6f74676a1049398e25ffec",
+    "count": 39,
+    "failures": 0,
+    "stagesComplete": true,
+    "timeLimitSeconds": 315,
+    "withinTimeLimit": true,
+    "foregroundContinuous": true,
+    "complete": true,
+    "reportSha256": "287869ae7ae0bcf27773bc1136f3699fe45c6cf149dae273f4c038e76ba348ba",
+    "captures": 41,
+    "foregroundOwnerShown": false,
+    "foregroundOwnerObserved": false,
+    "timing": {
+      "scope": "hidden validation host wall times; inclusive spans and GPU samples overlap",
+      "ownerStartMs": 35982.4,
+      "ownerRunMs": 259226,
+      "movingSimulationStep": {
+        "count": 38789,
+        "ms": 84876.1,
+        "longestMs": 32.5381
+      },
+      "stationarySimulationStep": {
+        "count": 8783,
+        "ms": 56647.7,
+        "longestMs": 28.6331
+      },
+      "periodicPresent": {
+        "count": 2670,
+        "ms": 75681.8,
+        "longestMs": 94.4272
+      },
+      "explicitPresent": {
+        "count": 407,
+        "ms": 12949.7,
+        "longestMs": 132.831
+      },
+      "gpuRtCompleted": {
+        "count": 3064,
+        "ms": 38174.9,
+        "longestMs": 28.4953
+      },
+      "completedCpuFrameCycle": {
+        "count": 3064,
+        "ms": 88237.2,
+        "longestMs": 132.82
+      },
+      "completedPlayerSkin": {
+        "count": 3064,
+        "ms": 66640.1,
+        "longestMs": 42.8079
+      },
+      "completedFrameFence": {
+        "count": 3064,
+        "ms": 2313.42,
+        "longestMs": 20.9508
+      },
+      "campaignPumpMeasured": {
+        "count": 47791,
+        "ms": 23660,
+        "longestMs": 17656.9
+      },
+      "menuCommand": {
+        "count": 46,
+        "ms": 351.892,
+        "longestMs": 51.6276
+      },
+      "cataloguePollInclusive": {
+        "count": 22,
+        "ms": 337.947,
+        "longestMs": 24.4754
+      },
+      "presentedPollInclusive": {
+        "count": 12,
+        "ms": 19569.4,
+        "longestMs": 17716.3
+      },
+      "cataloguePollSleep": {
+        "count": 161,
+        "ms": 279.731,
+        "longestMs": 2.5212
+      },
+      "captureDrain": {
+        "count": 41,
+        "ms": 485.321,
+        "longestMs": 19.3112
+      },
+      "imageReadback": {
+        "count": 41,
+        "ms": 931.536,
+        "longestMs": 38.1849
+      },
+      "pngWrite": {
+        "count": 41,
+        "ms": 3058.98,
+        "longestMs": 100.254
+      },
+      "walkInclusive": {
+        "count": 288,
+        "ms": 164837,
+        "longestMs": 3117.67
+      },
+      "simulationWaitInclusive": {
+        "count": 27,
+        "ms": 65483.7,
+        "longestMs": 16740.8
+      }
+    }
+  },
+  "excludedAttempts": {
+    "final-input-return": {
+      "count": 21,
+      "failures": 3,
+      "wallSeconds": 182.9,
+      "foregroundContinuous": false,
+      "complete": false
+    },
+    "isolated-input-return": {
+      "count": 6,
+      "failures": 3,
+      "wallSeconds": 85.2,
+      "foregroundContinuous": false,
+      "complete": false
+    },
+    "baseline-20261202": {
+      "wallSeconds": 256.8129999999983,
+      "exitCode": 1,
+      "executableSha256": "32d8cb0b03de195e16bcd974b0fe0a7de384193125d2164223d883f40e456fde",
+      "exporterSha256": "0441dfe954420bfd54c2b0c130ab81cfb358865c25a8814d6dfbaf87c3c9b1ae",
+      "seedSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+      "runtimeRosterSha256": "b5284c6e60ad9fb91a76f1d050241c6513a6e644fd6f74676a1049398e25ffec",
+      "count": 31,
+      "failures": 2,
+      "stagesComplete": false,
+      "timeLimitSeconds": 315,
+      "withinTimeLimit": true,
+      "foregroundContinuous": false,
+      "complete": false,
+      "reportSha256": "662b41931a7ebff785519e46d4d349c7d930f235d24a0d75e7fcc9cc22d3f79b",
+      "captures": 34,
+      "foregroundOwnerShown": false,
+      "foregroundOwnerObserved": false
+    }
+  },
+  "equivalence": {
+    "checkNamesOrderAndResultsIdentical": true,
+    "checkNamesOrderMatchHistorical": true,
+    "allImagesByteIdentical": true,
+    "pngFiles": 41,
+    "uniquePNGHashes": 40,
+    "commonPNGSha256": {
+      "windows-combined-empty-cache.png": "b3e4c37e500ebc132ee8cd7f78337c2830e0e0648e257690388b4ce21e58a5b7",
+      "windows-combined-garden-grate.png": "155e737a0b9abb72724744ae8ebf5d06515742068a540ba20225fbe1f4b26910",
+      "windows-combined-garden.png": "6038a986c1bc7163863caae787177449bc1b37fd35bc155179965ef0c34a766b",
+      "windows-combined-graveyard-gateway.png": "bedea8dd141ef9a31b588e0b305d8da348bf01e09a553497c9156f425e3544f6",
+      "windows-combined-graveyard-plots.png": "4b2e146dbdd6dfaeefeda6e58e1855adfe0b785568843afcd041627165c2f31e",
+      "windows-combined-house-b-approach.png": "223d763fc52d26d173185930eb8427fd0b36a189e7e2a646d2a940dd70a3b499",
+      "windows-combined-house-b-lamp.png": "692e42fd81d0dc909a0a348d4a475f2ada93c1a2c08f5be87449502fe70dbac0",
+      "windows-combined-house-b-room.png": "e75802cc4c89aec240220fa1be4cdd9649dfc6e194f08502753cb9015cf234c9",
+      "windows-combined-house-b-stock-ledger.png": "6d3d375e00fb85ed1451e35ddbf4ac1c6044514efe1dbd7205c3e95386e3851d",
+      "windows-combined-house-door.png": "a10b8caddd2c724b0259138ddb93535a24c4aba6081022168059d13bb55919a3",
+      "windows-combined-house-lane.png": "ac18a291510bb459d0d1dcc0b8b9daa7e9e6dd642a081e7e7593765f31074543",
+      "windows-combined-house-wash.png": "791af5e92195228a74360771718ba03f92dc7efea4b4c4d65c5b9f51c69a0266",
+      "windows-combined-house-window.png": "a2bc9595b0bc57d5598586506bafdffbf8811c06a84b8e691f0057540f254afe",
+      "windows-combined-keeper-fitting.png": "41728117bee5026e85a0cd950865c81a9d445206b3f4f825312abee3348156d3",
+      "windows-combined-kit-before-table-glance.png": "f89d80a51aeb777c4b6e1bed3d7344f9c27602d47713345e343999d07b758cea",
+      "windows-combined-kit-table-glance.png": "265c7590198f2f128bf6f854d8573e99f7a2d0207c5d55c6b545eeb0e576f50b",
+      "windows-combined-mill.png": "e3c32032157c37cf6f407bd734442bc509c689cd536f5dd95bad22bcc1aef0a0",
+      "windows-combined-outbuilding-eave.png": "92658b0350f8a82d193dfdd73afa2a0d4820382b5d9909220d0b25ca81cdce23",
+      "windows-combined-outbuilding-roof.png": "0ae109c952a15df519844974ba0df6f549c3f6cde6179c14eae42c677c797f41",
+      "windows-combined-rag-basket.png": "1ad732e46dc7d7f9f2a41875413d60927f9a28d60053834b991955fc0fec58d3",
+      "windows-combined-rag-shelf.png": "552dc61a238e9c0e256c7dd4be48f7097179f3799deced20d0eabfa18d46ae97",
+      "windows-combined-return.png": "afad63abcec1852d97cf30196b96345deb16451cec5875bcf6d5996978768102",
+      "windows-combined-road-silver.png": "fdd11502f1c6b61e1a539803b77d7d01d5bda69d75baede8a3ebca6625aa966a",
+      "windows-combined-service-yard.png": "630729fcce7b6aadf0dbd78d3f7a5f25b883110ec103b5f89b3d3f8c35386a6b",
+      "windows-combined-shore.png": "8a3bcb31662768488885a15d0ed545f041ea69376677780f5ef73dc281107be5",
+      "windows-combined-smith-approach.png": "42757348a0ef0ff1eccc4eacb2798b0b9e42ad56b0411bc55746facbfddebe4f",
+      "windows-combined-smith-yard.png": "2cf0d0f3aae488a65bc811df7c14f15976cc9e08069bee1aa4a0aeafb27f2937",
+      "windows-combined-square-waymarker.png": "5dfd7cabd1841e580548aeebea90f6f5d1e4fad8fdd50fd5469500d85f841552",
+      "windows-combined-stock-hen-alert.png": "2fbb15d5788456c7aebd9238312ac13e1c2d2d43b036ff566e027adf4675967d",
+      "windows-combined-stock-hen.png": "742c9c6645ab0ae6f32e0f9c2189c6852851b79fcd6ef111735e312602a6fe84",
+      "windows-combined-stock-pig-alert.png": "ffb25df59ac84dfdf1b97c4d3db241d14653f045f301662fc66e1e5a4be849bf",
+      "windows-combined-stock-pig.png": "5e96609f41f8c6055ebf26d847346b3a0b6bba9a709e1989ee117a9a0dd139a0",
+      "windows-combined-stock-roost-alert.png": "742c9c6645ab0ae6f32e0f9c2189c6852851b79fcd6ef111735e312602a6fe84",
+      "windows-combined-stock-roost.png": "952be25472383f351a87135d7f4d1120f49b99abd030e81438f61bc784a64aa9",
+      "windows-combined-well-apron.png": "5977a093f3496825c06cce52be48081c75c1feede5185205800b74862dc2111b",
+      "windows-combined-well.png": "c5dd2092a7bd5106c4b300c529dd524fe1e95aebdc16cb2dbefd5685994a638c",
+      "windows-combined-west-stall-entry.png": "2b3e8bdf87170a1ece75a656f1b14c051ec03fdf31c8b314e305292625df9387",
+      "windows-combined-west-trade.png": "82d676746b36b2f202c7b94acc7759fe3573daf5034fb1f4276cdb8d236308fc",
+      "windows-tally-board.png": "f2ce9ffdd49f8500e8cbc87e61386a5040e25e7a13906a3cc17a14c625a8dc84",
+      "windows-tally-case.png": "2cc889c596299e31260dcfdacdfb591339acf66a3e2ec851c4c8280db74471d2",
+      "windows-tally-tray.png": "3432b1497cc0bd4425c9dff2d42a2750fe90c0c8f1c83ae7a1c1edf18c52338d"
+    },
+    "joinedFrameProofs": {
+      "windows-combined-empty-cache.png": {
+        "simulationTick": 29152,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-house-b-approach.png": {
+        "simulationTick": 18303,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-house-b-lamp.png": {
+        "simulationTick": 18567,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-house-b-room.png": {
+        "simulationTick": 18566,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-house-b-stock-ledger.png": {
+        "simulationTick": 18637,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-house-lane.png": {
+        "simulationTick": 13087,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-house-window.png": {
+        "simulationTick": 13210,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-keeper-fitting.png": {
+        "simulationTick": 30873,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-outbuilding-eave.png": {
+        "simulationTick": 20767,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-outbuilding-roof.png": {
+        "simulationTick": 20454,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-road-silver.png": {
+        "simulationTick": 29151,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-square-waymarker.png": {
+        "simulationTick": 17000,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      },
+      "windows-combined-well-apron.png": {
+        "simulationTick": 16726,
+        "tlasInstances": 45,
+        "skinCadenceHz": 60
+      }
+    },
+    "allJoinedExtentsTickAndPoseMetricsMatchExceptSkinUploadCount": true,
+    "residentHandoffCount": 45,
+    "residentOrderAndPrefetchIdentical": true,
+    "allResidentHandoffsPrefetched": true,
+    "swapTiming": {
+      "timingControl": {
+        "medianMs": 7.9394,
+        "p95Ms": 19.0691,
+        "maxMs": 23.9182
+      },
+      "cadenceCandidate": {
+        "medianMs": 8.6998,
+        "p95Ms": 23.081960000000002,
+        "maxMs": 39.1605
+      }
+    }
+  },
+  "hostChecks": {
+    "gitDiffCheck": "pass",
+    "windowsCampaignMenu": "67 checks, 0 failures",
+    "bellwetherShellAfterRebuild": "passed native placement/material/rollback"
+  }
+}

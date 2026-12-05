@@ -1,0 +1,28 @@
+{
+  "candidate": "Bellwether pail remnants support transfer",
+  "townCandidate": "0e23e16f",
+  "recipeSha256": "8628897F7A368E6C0FBBCE6AB04CA54F07A6A35B6D4971D0B9D0D4B36737830D",
+  "liveTownInputSha256": "B987CC7175F1F2D91D5415E80AAAE34759882B20ACB687286542764D252CE09B",
+  "liveContactProxyInputSha256": "7A2B60F3447405AB183D8E891CBBBAD7AA6985E6BF223D9384A6FD703132BA34",
+  "ownerTemplate": "assets/models/world/source/bellwether-square-frontage-v1/square-frontage.blend",
+  "ownerTemplateSha256": "F46C5B5680A23BB7A6C606475F32AE1CBEB38093E542E96F93795F060C37DF2C",
+  "owners": {
+    "Open coopered pail": 48,
+    "Pail bail": 12,
+    "Pail bail.001": 12
+  },
+  "transferredMaterial": "HordeHearthChar",
+  "transferredTriangles": 72,
+  "renderedOwnerTrianglesAfterRepair": 0,
+  "preexistingContactTrianglesPreservedAsPrefix": 4092,
+  "contactProxyTriangleCountAfterRepair": 4164,
+  "townTriangleCountAfterRepair": 70836,
+  "geometry": "The remaining render index stream preserves source order; proxy indices and attribute rows retain their old prefix and append the source pail face corners in source order.",
+  "files": {
+    "bellwether-tavern-v1.glb": "4EB34491C86D26AB0399A8549DB9796239F2B477685FB9E843985F208E14DA37",
+    "town-prop-contact-proxies.glb": "A7587FE3A8424DDE4953A00F129BC7A133A81470277C8C37EA745300DFCFD49C",
+    "asset.manifest.json": "4B0BD31FE7FBE468D81FE29BBAD3986D046F1E94C640994C843F2BD868BB755B",
+    "town-prop-contact-proxies.manifest.json": "6DEB5B8497C770503D18F57471ACDE610884022DA97C655DA2C8D0FEBBFC12F3",
+    "geometry.generated.h": "71B3EFFC32F20B6618AEA6A66092E26D180CD6BD704D8DE3575C109E473E8C41"
+  }
+}

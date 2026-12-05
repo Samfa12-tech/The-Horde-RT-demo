@@ -9,6 +9,7 @@
 #include "platform/windows/WindowsCaptureContracts.h"
 #include "KeeperLowerBodyWitnesses.h"
 #include "scene/TriangleDissolve.h"
+#include "scene/TavernKeeperReplyPose.h"
 #include "CompiledShaderContracts.h"
 #include "gameplay/effects/KeeperCastPresentation.h"
 
@@ -670,6 +671,17 @@ int main()
         const auto moving = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
         staffed.tavernKeeper->travelled = 0.f;
         const auto stopped = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
+        staffed.chapterDialogue.line = Line::TavernHordeArmy;
+        staffed.chapterDialogue.elapsed = .62f;
+        const auto walkingReply = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
+        staffed.tavernKeeper->stage = TavernKeeperStage::AtHearth;
+        const auto speaking = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
+        staffed.chapterDialogue.paused = true;
+        const auto paused = BuildRtSceneFrameInputs(staffed, 1.75f).chapterResidents.front();
+        staffed.chapterDialogue.line = Line::TavernWelcome;
+        const auto welcome = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
+        staffed.chapterDialogue.line = Line::None;
+        const auto quiet = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
         staffed.tavernKeeper.reset();
         const auto vacant = BuildRtSceneFrameInputs(staffed, .75f).chapterResidents.front();
         ok &= Require(moving.stableId == kTavernKeeperActorId && moving.foot == std::array{85.65f,-8.70955f,111.f} &&
@@ -677,6 +689,21 @@ int main()
                 Near(moving.time, .8f) && stopped.stableId == moving.stableId &&
                 stopped.clip == horde::scene::SkinnedClip::Idle && stopped.time == 0.f && !vacant.stableId,
             "keeper presentation uses the immutable foot, facing and admitted walk clock");
+        ok &= Require(walkingReply.tavernKeeperReplySeconds == 0.f && speaking.foot == stopped.foot &&
+                speaking.yaw == stopped.yaw && Near(speaking.tavernKeeperReplySeconds, .62f) &&
+                speaking.tavernKeeperReplySeconds == paused.tavernKeeperReplySeconds &&
+                welcome.tavernKeeperReplySeconds == 0.f && quiet.tavernKeeperReplySeconds == 0.f,
+            "the keeper acknowledgment uses only the spoken hearth reply clock, retains foot contact, and holds on pause");
+        const HeadNeckAttentionPose visitor{.31f,-.08f};
+        const auto start = horde::scene::SampleTavernKeeperReply(0.f, visitor);
+        const auto beat = horde::scene::SampleTavernKeeperReply(.72f, visitor);
+        const auto settled = horde::scene::SampleTavernKeeperReply(horde::scene::kTavernKeeperReplyMotionEnd, visitor);
+        ok &= Require(start.attention == visitor && settled.attention == visitor &&
+                beat.attention.yaw == visitor.yaw && beat.attention.pitch > .12f &&
+                beat.rotations[2].nodeName == "RightForeArm" && beat.rotations[2].rotation[3] < .7071f &&
+                std::ranges::all_of(settled.rotations, [](const auto& joint) {
+                    return joint.rotation == std::array{0.f,0.f,0.f,1.f};
+                }), "the authored phrase lifts the forearm, owns the nod, and settles back to the existing attention");
     }
     ok &= Require(Near(chapterInteriorFrame.tuning.fogDensityScale, 0.f) &&
                   chapterInteriorFrame.lich.roomMistDensityScale == chapterInterior.lich.roomMistDensityScale,
@@ -1091,7 +1118,7 @@ int main()
                           "        heldTransformToInstanceTransform(worldFromBodyStow);") != std::string::npos &&
                       sceneSource.find(
                           "instances[kPlayerSwordScabbardInstanceIndex].mask =\n"
-                          "        !usesSkinnedPlayer || productionVisibility.swordMask == 0u ? 0u : 0x36u;") != std::string::npos,
+                          "        !usesSkinnedPlayer || productionVisibility.swordMask == 0u ? 0u : kPlayerScabbardMask;") != std::string::npos,
                       "the single held sword TLAS transform and its animated Hips sheath must share the final render pose, with the sheath contributing standard shadow/reflection masks only when sword visibility is enabled");
         const std::string simulationSource =
             ReadTextFile(root / "src/gameplay/simulation/GameSimulation.cpp");
@@ -1354,15 +1381,12 @@ int main()
                           std::string::npos,
                       "zero staff intensity must zero the complete partial-glow lich emissive radiance");
         ok &= Require(raygenSource.find("bool leanWorkload = controls.workloadPreset < 0.5;") != std::string::npos &&
-                      raygenSource.find("bool dualVisibility = primaryReceiver && primaryLocalShadowSamples() > 1;") != std::string::npos &&
-                      raygenSource.find("bool dualSkyVisibility = primaryReceiver && primarySkyShadowSamples() > 1;") != std::string::npos &&
-                      raygenSource.find("if (!leanWorkload)") != std::string::npos &&
-                      raygenSource.find("if (dualVisibility && localStrength > 0.001)") != std::string::npos &&
-                      raygenSource.find("const float sampleCount = 2.0;") != std::string::npos &&
-                      raygenSource.find("const float sampleCount = 6.0;") != std::string::npos &&
-                      raygenSource.find("const float sampleCount = 8.0;") != std::string::npos &&
-                      raygenSource.find("stepLength * 7.5") != std::string::npos,
-                      "Lean/Authored/Max must retain no-bounce 2, authored 6 and Max 8 mist work while primary visibility follows independent quality controls");
+                      raygenSource.find("if (!leanWorkload && (wantsPlayerReflection || ambientVisibility || diffuseTransport))") != std::string::npos &&
+                      lightingSource.find("int primaryLocalShadowSamples()") != std::string::npos &&
+                      lightingSource.find("int primarySkyShadowSamples()") != std::string::npos &&
+                      lightingSource.find("return clamp(int(rtQualityControls.value.controls.y), 1, 4);") != std::string::npos &&
+                      lightingSource.find("return clamp(int(rtQualityControls.value.controls.z), 1, 2);") != std::string::npos,
+                      "Lean must skip the bounded indirect bounce while primary visibility retains independent Graphics quality controls");
         const std::size_t areaLightBegin = lightingSource.find("vec3 areaLightTransmittance(");
         const std::size_t areaLightEnd = lightingSource.find("vec3 fireEmitterDirectLighting(", areaLightBegin);
         const std::string areaLight = areaLightBegin != std::string::npos && areaLightEnd != std::string::npos
@@ -1392,17 +1416,21 @@ int main()
         ok &= Require(raygenSource.find("void activeLocalLight(") != std::string::npos &&
                       raygenSource.find("controls.guidanceLightStrength > 0.001") != std::string::npos &&
                       raygenSource.find("vec3(1.0, 0.48, 0.12)") != std::string::npos &&
-                      raygenSource.find("void activeSkyLight(") != std::string::npos &&
+                      raygenSource.find("bool activeSkyLight(") != std::string::npos &&
                       raygenSource.find("vec3 shadeOpaqueDirect(") != std::string::npos &&
                       raygenSource.find("vec3 shadeOpaqueSecondary(") != std::string::npos,
                       "opaque and water paths must share active local/sky light selection and direct RT shading");
         ok &= Require(raygenSource.find(
-                          "direction = finaleActive ? toSky / max(distance, 0.001) : kMoonDirection;") !=
-                          std::string::npos &&
+                          "direction = sunlight ? morningSunDirection(day) : kMoonDirection;") != std::string::npos &&
+                      raygenSource.find("direction = toSky / max(distance, 0.001);") != std::string::npos &&
                       raygenSource.find("bool physicalAperture = inSkylightChamber") == std::string::npos &&
                       sceneSource.find("constexpr float waterSlotMinX = -2.90f;") != std::string::npos &&
                       sceneSource.find("constexpr float waterSlotMinZ = -16.10f;") != std::string::npos,
                       "ordinary moon lighting must traverse real roof geometry and reach the water-slot footprint");
+        ok &= Require(raygenSource.find("probeSky ? skyProbeDirection : skyDirection") != std::string::npos &&
+                      raygenSource.find("probeSky || (dualSkyVisibility && skyContributes)") != std::string::npos &&
+                      raygenSource.find("environmentRadiance(skySample,false)*diffuseSkyVisibility") != std::string::npos,
+                      "diffuse daylight must test its sampled sky direction even while the direct emitter is dark");
         ok &= Require(raygenSource.find("return visibilityMask(origin, direction, maxDistance, 0x35u);") !=
                           std::string::npos &&
                       raygenSource.find("gl_LaunchIDEXT.y * 100u") == std::string::npos,
@@ -1670,6 +1698,7 @@ int main()
                       opaqueDirect.find("bvec4(localContributes") !=
                           std::string::npos &&
                       opaqueDirect.find("mat4 transmittanceSamples = transparentTransmittanceBatch(") != std::string::npos &&
+                      opaqueDirect.find("mix(0x35u, kDiffuseIrradianceMask, probeSky)") != std::string::npos &&
                       !opaquePrimary.empty() &&
                       opaqueDirect.find("bool dualVisibility = primaryReceiver && primaryLocalShadowSamples() > 1;") != std::string::npos &&
                       opaqueDirect.find("bool dualSkyVisibility = primaryReceiver && primarySkyShadowSamples() > 1;") != std::string::npos &&
@@ -1677,6 +1706,7 @@ int main()
                       opaquePrimary.find("shadeOpaqueDirect(h, rayDirection, true, !fireRayReflectionOwned") !=
                           std::string::npos &&
                       opaquePrimary.find("HitInfo bounceHit = traceScene(") != std::string::npos &&
+                      opaquePrimary.find("mix(kDiffuseIrradianceMask, 0x37u, wantsPlayerReflection)") != std::string::npos &&
                       !primaryDispatch.empty() &&
                       primaryDispatch.find("return shadeThinWater(h, rayDirection);") !=
                           std::string::npos &&
@@ -1709,7 +1739,7 @@ int main()
             "vec3 fireEmitterDirectLighting(HitInfo h, vec3 rayDirection, bool primaryReceiver,\n"
             "                               bool allowAnalyticSpecular)\n{");
         const std::size_t fireDirectEnd =
-            raygenSource.find("void activeSkyLight(", fireDirectBegin);
+            raygenSource.find("bool activeSkyLight(", fireDirectBegin);
         const std::string fireDirect =
             fireDirectBegin != std::string::npos && fireDirectEnd != std::string::npos
                 ? raygenSource.substr(fireDirectBegin, fireDirectEnd - fireDirectBegin)
@@ -1788,7 +1818,7 @@ int main()
                       sceneSource.find("BuildProductionSceneVisibility") != std::string::npos &&
                       sceneSource.find("ComposeClaimedRewardLanternVisuals") != std::string::npos &&
                       sceneSource.find("FinalWorldFromLeftGrip") != std::string::npos &&
-                      sceneSource.find("productionLanternVisible ? 0x01u : 0u") != std::string::npos &&
+                      sceneSource.find("productionLanternVisible ? (lanternClaimed ? kCarriedPropMask : 0x01u) : 0u") != std::string::npos &&
                       sceneSource.find("lanternEmitter.worldFromFlame = productionLanternWorldFromFlame") != std::string::npos &&
                       sceneSource.find("lanternEmitter.worldFromLight = productionLanternWorldFromLight") != std::string::npos,
                       "claimed ring must be hand-rigid while lantern body, glass, flame, and light consume the shared pendulum transform");

@@ -1,0 +1,129 @@
+{
+  "feature": "Private B01 hearth dressing candidate",
+  "parentTownSha256": "c768c4e0137912fd6e6fa6598425eda817cd10f1c4dcd48f493400b95a197fe5",
+  "parentManifestSha256": "8643ae03a098bd766e6aa5017a96e164e5b02ea7ee10cea99a93a4fe4a13ef77",
+  "candidateTownSha256": "1248c440855a7c35c96ce27278abdb1197007954464b66771d8a96dae3d6800d",
+  "candidateManifestSha256": "7c207e3a958bb601729a126404cb86276cd106768b84508a013600414b7ebee2",
+  "layoutSha256": "1d0badcdf94e7eb2f33c35031d9a47bec89c451345658730feba6d517d5121c9",
+  "recipeSha256": "cc435a80d5c9491ee69ac32c9bdb4e6833e68c082dc601a19963396a6d46bb52",
+  "millWorksHelperSha256": "4b73a337912cd51686dfd47ee91250bc5aae3d64bbcb6ebc830a5ec1ffe3fbfa",
+  "geometryHelperSha256": "96ca3aaa4c048de55724766bbf76744b2e3061d2d0afd27ed33bb6ca60f0c8fd",
+  "serviceHelperSha256": "97dafd147a1b8c2ce40ee0b7149a0ac68507803a76a885afa37576321d45d615",
+  "blender": "5.2.0 LTS",
+  "authoredRenderTriangles": 520,
+  "addedRenderTriangles": 520,
+  "renderOnlyTriangles": 392,
+  "contactTriangles": 128,
+  "materialCollisionSpans": [
+    {
+      "material": "HordeTownStone",
+      "visualOnly": 212,
+      "contactTail": 28
+    },
+    {
+      "material": "HordeHearthChar",
+      "visualOnly": 180,
+      "contactTail": 0
+    },
+    {
+      "material": "HordeTavernTimber",
+      "visualOnly": 0,
+      "contactTail": 100
+    }
+  ],
+  "vertices": 128499,
+  "indices": 179370,
+  "primitives": 8,
+  "materials": [
+    "HordeTownRoofClay",
+    "HordeTownStone",
+    "HordeTavernTimber",
+    "HordeHearthChar",
+    "HordeVillageRoofTiles",
+    "HordePrivyLinen",
+    "ChapterTrailDampSand"
+  ],
+  "indexWidthAudit": {
+    "uint16VertexLimit": 65536,
+    "maximumLocalVertices": 45480,
+    "maximumLocalIndex": 45479,
+    "maximumUtilization": 0.69397,
+    "primitives": [
+      {
+        "material": "HordeTownRoofClay",
+        "vertices": 24046,
+        "triangles": 11588,
+        "indexComponentType": 5123,
+        "maxLocalIndex": 24045
+      },
+      {
+        "material": "HordeTownStone",
+        "vertices": 29320,
+        "triangles": 13665,
+        "indexComponentType": 5123,
+        "maxLocalIndex": 29319
+      },
+      {
+        "material": "HordeTavernTimber",
+        "vertices": 45480,
+        "triangles": 21244,
+        "indexComponentType": 5123,
+        "maxLocalIndex": 45479
+      },
+      {
+        "material": "HordeHearthChar",
+        "vertices": 15446,
+        "triangles": 7168,
+        "indexComponentType": 5123,
+        "maxLocalIndex": 15445
+      },
+      {
+        "material": "HordeVillageRoofTiles",
+        "vertices": 96,
+        "triangles": 32,
+        "indexComponentType": 5123,
+        "maxLocalIndex": 95
+      },
+      {
+        "material": "HordePrivyLinen",
+        "vertices": 2873,
+        "triangles": 1146,
+        "indexComponentType": 5123,
+        "maxLocalIndex": 2872
+      },
+      {
+        "material": "HordeTownStone",
+        "vertices": 8116,
+        "triangles": 2890,
+        "indexComponentType": 5123,
+        "maxLocalIndex": 8115
+      },
+      {
+        "material": "ChapterTrailDampSand",
+        "vertices": 3122,
+        "triangles": 2057,
+        "indexComponentType": 5123,
+        "maxLocalIndex": 3121
+      }
+    ]
+  },
+  "materialCapacityNote": "Reuses seven source material rows; combined kRtMaterialCapacity remains 59.",
+  "cookpotFlameHorizontalCentreDistance": 0.78339,
+  "cookpotFlameHorizontalSurfaceClearance": 0.13839,
+  "originalRenderPrefix": "All original POSITION, NORMAL, TANGENT, TEXCOORD_0 and index prefixes are byte-identical.",
+  "trackedSourceFiles": {
+    "hearth-dressing.blend": "a0783730855e5081eafd85e45f66c56c5427e5c33fae6f9c184a6432c274ec5e",
+    "hearth-dressing.patch.glb": "61ccf436ecaca05f34f3e06935a6661c4259ac2e1aef73c9774c8172694d8b71",
+    "hearth-dressing.visual.patch.glb": "b3eaf04503ee62e191cf6b1eb8d9963dd3cf26a261954a4e6ac9f798579d89ac",
+    "hearth-dressing.contact.patch.glb": "996da35b37141eae52728150598b73457eb6eb6cc64f58c4d3ada287e51fa1c6",
+    "geometry.generated.h": "d65635a51fde77a864aa41444be0e0e83ca400fa227e92523740f416c02d5f95"
+  },
+  "files": {
+    "hearth-dressing.blend": "a0783730855e5081eafd85e45f66c56c5427e5c33fae6f9c184a6432c274ec5e",
+    "hearth-dressing.patch.glb": "61ccf436ecaca05f34f3e06935a6661c4259ac2e1aef73c9774c8172694d8b71",
+    "hearth-dressing.visual.patch.glb": "b3eaf04503ee62e191cf6b1eb8d9963dd3cf26a261954a4e6ac9f798579d89ac",
+    "hearth-dressing.contact.patch.glb": "996da35b37141eae52728150598b73457eb6eb6cc64f58c4d3ada287e51fa1c6",
+    "bellwether-tavern-v1.glb": "1248c440855a7c35c96ce27278abdb1197007954464b66771d8a96dae3d6800d",
+    "asset.manifest.json": "7c207e3a958bb601729a126404cb86276cd106768b84508a013600414b7ebee2"
+  }
+}

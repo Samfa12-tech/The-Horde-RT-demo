@@ -194,6 +194,9 @@ vec3 shadeThinWater(HitInfo h, vec3 rayDirection)
         HitInfo reflectedHit = traceScene(h.position + geometricNormal * 0.006,
                                           reflectionDirection, 12.0, 0x37u,
                                           0.002, false, false);
+#ifdef HORDE_RT_DLSS_GUIDES
+        recordReconstructionReflection(h, reflectedHit);
+#endif
         float reflectedLocalDistance = reflectedHit.hit ? reflectedHit.t : 12.0;
         reflectedHit.t += h.t;
         reflected = shadeOpaqueSecondary(reflectedHit, reflectionDirection);
@@ -332,25 +335,66 @@ vec3 shadeOpaquePrimary(HitInfo h, vec3 rayDirection)
     bool wantsPlayerReflection = reflective > 0.38 ||
         (h.instance == 0 && h.material == kMaterialWetCobble && puddleMask(h.position) > 0.05);
     bool fireRayReflectionOwned = !leanWorkload && wantsPlayerReflection;
+    bool diffuseTransport = rtHeldLight.value.playerTransform.w > 0.5;
+    vec3 skySample = normalize(vec3(h.geometricNormal.x, 1.0, h.geometricNormal.z));
+    bool needsSkyProbe = diffuseTransport && !leanWorkload && !wantsPlayerReflection &&
+                         villageDaylight() > 0.0 && h.geometricNormal.y > -1.0;
+    vec3 diffuseSkyVisibility;
     float localVisibility;
     float skyVisibility;
     float skyDiffuse;
     vec3 localLightColor;
     float localLightStrength;
     vec3 color = shadeOpaqueDirect(h, rayDirection, true, !fireRayReflectionOwned,
+                                   needsSkyProbe ? skySample : vec3(0.0), diffuseSkyVisibility,
                                    localVisibility, skyVisibility, skyDiffuse,
                                    localLightColor, localLightStrength);
     // Keep the one RT bounce deterministic. The previous time-varying hemisphere sample was the main source of shimmer.
     vec3 bounce = vec3(0.0);
-    if (!leanWorkload)
+    bool ambientVisibility = rtHeldLight.value.playerTransform.z > 0.5;
+    if (!leanWorkload && (wantsPlayerReflection || ambientVisibility || diffuseTransport))
     {
-        vec3 bounceDirection = reflective > 0.38
-            ? reflect(rayDirection, h.normal)
-            : normalize(h.normal + vec3(0.18, 0.58, -0.34));
-        uint bounceMask = wantsPlayerReflection ? 0x37u : 0x23u;
+        // The sky is a broad source. Probe nearby surfaces towards the
+        // ground-facing half of the diffuse lobe to collect local colour bleed.
+        // Coplanar receivers share their basis as the camera and player move.
+        vec3 bounceDirection = wantsPlayerReflection ? reflect(rayDirection, h.normal) :
+            normalize(h.geometricNormal - vec3(0.0,0.55,0.0));
+        uint bounceMask = mix(kDiffuseIrradianceMask, 0x37u, wantsPlayerReflection);
         HitInfo bounceHit = traceScene(offsetRayOrigin(h, bounceDirection), bounceDirection,
-                                       12.0, bounceMask, 0.002, false, false);
-        bounce = bounceSample(bounceHit, bounceDirection, wantsPlayerReflection);
+                                       wantsPlayerReflection ? 12.0 : 4.0, bounceMask, 0.002, false, false);
+        if (wantsPlayerReflection)
+        {
+#ifdef HORDE_RT_DLSS_GUIDES
+            recordReconstructionReflection(h, bounceHit);
+#endif
+            bounce = bounceSample(bounceHit, bounceDirection, true);
+        }
+        else
+        {
+            // This is the same closest hardware intersection for both effects.
+            // Local occlusion only attenuates the unresolved ambient term.
+            if (ambientVisibility && bounceHit.hit)
+                color -= h.base*h.occlusion*vec3(0.025,0.028,0.032)*(1.0-smoothstep(0.03,1.25,bounceHit.t));
+            if (diffuseTransport)
+            {
+                // For a uniform upper sky this is its cosine-weighted share of
+                // the receiver hemisphere. Daylight tests the sampled sky
+                // direction independently of shadows cast by the rising sun.
+                float skyFraction=0.5+0.5*h.geometricNormal.y;
+                vec3 incident=environmentRadiance(skySample,false)*diffuseSkyVisibility*skyFraction;
+                if (bounceHit.hit)
+                {
+                    // A finite patch subtends progressively less solid angle.
+                    // One remote triangle cannot stand in for an entire hemisphere.
+                    // Fade to zero at the query boundary to keep the cutoff continuous.
+                    float distanceSquared=bounceHit.t*bounceHit.t;
+                    float patchWeight=0.64/(0.64+distanceSquared) *
+                        (1.0-smoothstep(2.0,4.0,bounceHit.t));
+                    incident=mix(incident,shadeOpaqueSecondary(bounceHit,bounceDirection),patchWeight);
+                }
+                color += h.base*(1.0-h.metallic)*h.occlusion*incident;
+            }
+        }
         if (wantsPlayerReflection)
         {
             vec4 reflectedFire = integrateFireEmitters(

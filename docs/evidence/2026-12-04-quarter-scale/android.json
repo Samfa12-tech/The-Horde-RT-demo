@@ -1,0 +1,159 @@
+{
+  "date": "2026-12-04",
+  "device": {
+    "model": "Galaxy S26 Ultra",
+    "reportedModel": "SM-S948B",
+    "android": "17",
+    "api": 37
+  },
+  "build": {
+    "kind": "private ARM64 Debug 1.8.0, Shipping/Mobile shaders, first terrain filtering candidate",
+    "apkSha256": "4b48cb12b659a2b2e6f3af95439c3c5fb7580e7447537b7e2e817a054163cc27",
+    "installedSha256Matched": true
+  },
+  "track": {
+    "name": "bellwether-track-quarter-v1",
+    "pairedRuns": [
+      {
+        "reconstruction": "off",
+        "backend": "RayTracingPipeline",
+        "observedInternal": [
+          320,
+          180
+        ],
+        "observedSwapchain": [
+          1280,
+          720
+        ],
+        "completedFrames": 5233,
+        "warmupFrames": 2340,
+        "thermalStatus": [
+          0
+        ],
+        "shaderSha256": [
+          "f092f1c3d6d515d2dd64772955507e7528269a936da3e1188e651c54ce899bd1"
+        ],
+        "csvSha256": "1d512de039af6741cbea98f74702bac07715761b474ec75cf94e1d382300a3fc",
+        "finalImageSha256": "61f403bd1162fe7cf655d201c12d50cff259cd240c27de4b92a4cb027a1cb228",
+        "sections": {
+          "gate": {
+            "completedFrames": 1628,
+            "gpuMedianMs": 14.768,
+            "gpuP95Ms": 23.836,
+            "presentReturnMedianMs": 23.001,
+            "presentReturnP95Ms": 33.047
+          },
+          "market": {
+            "completedFrames": 882,
+            "gpuMedianMs": 23.03,
+            "gpuP95Ms": 35.929,
+            "presentReturnMedianMs": 32.33,
+            "presentReturnP95Ms": 45.749
+          },
+          "threshold": {
+            "completedFrames": 221,
+            "gpuMedianMs": 32.493,
+            "gpuP95Ms": 46.822,
+            "presentReturnMedianMs": 42.347,
+            "presentReturnP95Ms": 57.1
+          },
+          "staffed-interior": {
+            "completedFrames": 161,
+            "gpuMedianMs": 27.418,
+            "gpuP95Ms": 29.191,
+            "presentReturnMedianMs": 35.871,
+            "presentReturnP95Ms": 39.2
+          }
+        }
+      },
+      {
+        "reconstruction": "temporal",
+        "backend": "RayTracingPipeline",
+        "observedInternal": [
+          320,
+          180
+        ],
+        "observedSwapchain": [
+          1280,
+          720
+        ],
+        "completedFrames": 4352,
+        "warmupFrames": 1977,
+        "thermalStatus": [
+          0
+        ],
+        "shaderSha256": [
+          "9dabbd711024a58570c1f088ae67cebf3482a56ee85be8a001a6b97989169b7a"
+        ],
+        "csvSha256": "7f09e6706404962487deeb6f9c8bb37b9ecabedba608f64d95403d67db6b6df7",
+        "finalImageSha256": "f0243dc037f6ec2f5eb5a34081c6514af35c3c24a56c9ca89f520cba264c4bfa",
+        "sections": {
+          "gate": {
+            "completedFrames": 1294,
+            "gpuMedianMs": 19.954,
+            "gpuP95Ms": 29.014,
+            "presentReturnMedianMs": 29.171,
+            "presentReturnP95Ms": 39.11
+          },
+          "market": {
+            "completedFrames": 758,
+            "gpuMedianMs": 28.665,
+            "gpuP95Ms": 41.491,
+            "presentReturnMedianMs": 38.334,
+            "presentReturnP95Ms": 51.824
+          },
+          "threshold": {
+            "completedFrames": 191,
+            "gpuMedianMs": 39.71,
+            "gpuP95Ms": 53.028,
+            "presentReturnMedianMs": 50.084,
+            "presentReturnP95Ms": 64.513
+          },
+          "staffed-interior": {
+            "completedFrames": 131,
+            "gpuMedianMs": 34.517,
+            "gpuP95Ms": 36.295,
+            "presentReturnMedianMs": 43.818,
+            "presentReturnP95Ms": 46.948
+          }
+        }
+      }
+    ],
+    "finalComparisonSha256": "68b063baf0d9c40ed45039f31be1189e54f83ea6c1aff0dc4e6da5c4ccea921a",
+    "pacingScope": "time between successful Vulkan present API returns"
+  },
+  "ordinaryPortrait": {
+    "selection": "Graphics Render resolution 25% and Apply",
+    "checkpoint": "bellwether-repeat-visit",
+    "physicalDisplay": [
+      1440,
+      3120
+    ],
+    "observedInternal": [
+      360,
+      743
+    ],
+    "observedSwapchain": [
+      1440,
+      2971
+    ],
+    "validatedModes": [
+      "off",
+      "temporal"
+    ],
+    "latestGpuAt149SamplesMs": {
+      "linear": 90.254,
+      "temporal": 136.397
+    },
+    "gpuTimingScope": "latest timestamp in a stationary checkpoint, one sample per mode",
+    "motionClipSha256": "fa14bbd2fb364546032043b3e2fcbe5da32046aa98ace357506e51333bd1f99f",
+    "motionObservation": "A brief touchscreen pan revealed and occluded the fire. No persistent visible trails in the reviewed clip.",
+    "linearScreenshotSha256": "298a088516ef24cf13addeb5c84eb86e5958f6aeea1164497c9a12a283da09a5",
+    "temporalScreenshotSha256": "715c4a951776a628982d532d6d7585c40a35f0b377a2d932b596e69d3abee1f3"
+  },
+  "stateRestoration": {
+    "ownerSaveAndSettingsFingerprintMatch": true,
+    "filesFingerprinted": 8,
+    "priorPrivateGraphicsPreferencesRestored": true
+  }
+}

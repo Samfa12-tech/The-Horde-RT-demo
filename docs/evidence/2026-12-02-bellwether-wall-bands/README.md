@@ -1,0 +1,11 @@
+# Diagonal bands on Bellwether walls
+
+In the original ordinary renderer, a flat wall changed its diffuse-ray direction with world position. Neighbouring pixels alternated between a bright sky miss and a shaded surface hit in long diagonal bands. A matched night view retained the pattern. Disabling diffuse indirect light removed it, while disabling ambient occlusion had little effect. The optional Windows path tracer was inactive.
+
+The repaired sampler separates the broad sky contribution from the light reflected by nearby objects. The sky contribution uses the receiver orientation and the existing RT visibility result. The same secondary hardware ray samples local surface colour. Its finite-patch weight falls with distance and reaches zero at four metres. An intermediate attempt using parallel rays over the original 96 metres projected foliage silhouettes onto the plaster and was discarded.
+
+On the RTX 5050 Laptop GPU, the same market-wall patch went from 3.383 to 0.077 luminance levels of variation along the old bands. With the repair, enabling indirect lighting still added 12.6 out of 255 luminance levels there on average. The sunlit rail shadows and the awning's painted stripes remain. The shaded lower tavern wall is darker. Fine grain in the grass and rooftops also remained with GI switched off. No sustained gameplay performance claim follows from the fixed-view samples. [Matched player views](tavern-and-market.jpg) · [GPU and image receipts](windows.json)
+
+On the original S26 Ultra APK, the same outdoor view reported 3.31 FPS drawn, 3.38 stowed, then 3.21 drawn. The phone warmed during the sequence. The acceleration structure kept 45 instances and 37 BLAS in all three states. The four active fire emitters included the lowered lantern. The available lantern control changes its carrying pose. [Handset equipment comparison](handset-equipment.json) · [Repaired Android shader package](android-package.json)
+
+The updated private APK also presented the square on the Galaxy S26 Ultra through the hardware RT pipeline. The same porch panel lost its diagonal bands. The sun, roof, posts and the shadow of the real ramp rail are visible in both views. [Phone comparison](phone-tavern-wall.jpg)

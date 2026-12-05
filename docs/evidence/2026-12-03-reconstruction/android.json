@@ -1,0 +1,27 @@
+{
+  "evidence": "Private ARM64 APK built with the Shipping/Mobile RT shader profile, benchmark route instrumentation and opt-in temporal reconstruction. Payload and host verification; handset unavailable.",
+  "package": "com.samfa12.hordelanternrt.debug.bellwether.playtest",
+  "apkSha256": "ab0000b367aaa18a619d40edfdba7046844722f3b557e1ab60f6c69207cb56e3",
+  "nativeSha256": "fdcba69572ab8016a2f7a0b5baaecc4f0b1f727e3ee6dbe3614e669ab92cb02f",
+  "guideSpirvSha256": {
+    "rgen": "a51e902829865f6a4942359b45f20340f546bf586ed60107c17e2c98940d18e2",
+    "comp": "ceb5104a0f72247c152ace624aff015c36bc43188e19f18f1307cde0fcd52bbb"
+  },
+  "resolveSpirvSha256": "b99cf03ed8a14ae57b6f8b699e4f3189441eddf1b8db1b24d74bbc09fcfb46bf",
+  "nativeLibraries": [
+    "lib/arm64-v8a/libhorde_rt_probe_android.so"
+  ],
+  "hostTests": {
+    "GraphicsMenuLifecycleTest": 3,
+    "GraphicsPreferencesTest": 22,
+    "OpeningBenchmarkMenuLifecycleTest": 21
+  },
+  "scope": "The ordinary game and campaign replacement scenes both select the mobile guide path. The standard opening benchmark requests its original graphics path. The private Bellwether track records the actual reconstruction mode per completed frame.",
+  "pending": "Paired 640x360 to 1280x720 Bellwether route with temporal off/on on the same physical handset. Record pacing, actual GPU time, power/thermal conditions, scene edges, disocclusion and flame trails.",
+  "updatedPrivatePlaytest": {
+    "apkSha256": "0bee9f00184da9640fc8541b892aa6f97c40e361765472eb82b5e97e3a91ae88",
+    "nativeSha256": "9e4dc6ca032ebbe7a20360e1dac60290e529b71775a1935954e997754a73eb00",
+    "checked": "ARM64 Shipping/Mobile shaders, both guided RT backends, the embedded temporal resolve, and the recovered-register Directions copy verified inside the APK. The active source includes the bounded report capture.",
+    "handsetRun": false
+  }
+}

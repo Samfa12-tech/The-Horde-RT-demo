@@ -14,6 +14,7 @@
 #include "gameplay/ShowcaseGameplay.h"
 #include "gameplay/ShowcaseCheckpoints.h"
 #include "gameplay/effects/BellwetherHearth.h"
+#include "gameplay/effects/BellwetherRoomLights.h"
 #include "gameplay/effects/KeeperTorchLighting.h"
 
 namespace horde::gameplay::simulation
@@ -107,7 +108,9 @@ GameSimulation::GameSimulation(GameSimulationConfig config)
                            effects::MakeWorkingSquareStoreLampEmitter(),
                            effects::MakeFootwayLampEmitter(),
                            effects::MakeGardenWashLampEmitter(),
-                           effects::MakeTavernWindowLampEmitter()};
+                           effects::MakeTavernWindowLampEmitter(),
+                           effects::MakeStorePackingLamp()};
+    nearbyRoomFire_.reset();
     combatTeaching_.Reset(config_.combatFoundation1_7);
     skeletonRevival_.Reset(config_.skeletonRevival1_7 && config_.combatFoundation1_7 &&
                           config_.waterfallSkeletonEncounter);
@@ -2282,6 +2285,17 @@ void GameSimulation::ResolveFireEmitters(const float fixedDeltaSeconds)
             effects::GardenWashLampFireInput(),fixedDeltaSeconds);
         effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kTavernWindowLampRosterIndex],
             effects::TavernWindowLampFireInput(),fixedDeltaSeconds);
+        effects::StepFireEmitterFixed(bellwetherFireEmitters_[effects::kStorePackingLampRosterIndex],
+            effects::StorePackingLampInput(),fixedDeltaSeconds);
+        if(const auto* room=effects::NearbyBellwetherRoomLamp(playerX_,playerZ_)) {
+            if(!nearbyRoomFire_ || nearbyRoomFire_->stableId!=room->id) {
+                nearbyRoomFire_=effects::MakeBellwetherRoomFire(*room);
+            }
+            effects::StepFireEmitterFixed(*nearbyRoomFire_,
+                effects::BellwetherFireInput(room->flame,room->light,1.f),fixedDeltaSeconds);
+        } else {
+            nearbyRoomFire_.reset();
+        }
     }
 }
 
@@ -3741,9 +3755,19 @@ void GameSimulation::RefreshSnapshot(const InputSnapshot& input)
     snapshot_.gardenGrateTalkAvailable=chapterDialogue_.CanStartGardenGrateTalk(chapterContext);
     snapshot_.privyRag=privyRagState_;
     snapshot_.privyRagAction=CurrentPrivyRagAction(chapterContext);
+    snapshot_.residentGreeting=dialogue::Line::None;
+    if(!snapshot_.HasChapterInteractPrompt() && !snapshot_.tavernLanternAvailable)
+        snapshot_.residentGreeting=chapterDialogue_.AvailableGreeting(chapterContext);
     snapshot_.dialogueBedGain=config_.developmentRescueJourney &&
         playerVitals_.Snapshot().phase==PlayerLifePhase::Alive ? dialogueDucking_.Gain():1.f;
     snapshot_.chapterCompanion=chapterCompanion_.State();
+    if (config_.developmentRescueJourney && config_.authoredChapterTerrain &&
+        rescueTraversal_.Snapshot().exteriorSide) {
+        const bool settled = snapshot_.chapterCompanion.bellwetherArrival ==
+            dialogue::BellwetherArrivalStage::Seated;
+        snapshot_.villageDaylight = traversal::AdvanceBellwetherDaylight(
+            snapshot_.villageDaylight,playerX_,playerZ_,settled);
+    }
     snapshot_.tickIndex = tickIndex_;
     snapshot_.combatContactTrace = combatContactTrace_;
     snapshot_.enemyHitParticles = enemyHitParticles_;
@@ -3943,12 +3967,15 @@ void GameSimulation::RefreshSnapshot(const InputSnapshot& input)
             LocalLamp{effects::kWorkingSquareLampRosterIndex,13.f},
             LocalLamp{effects::kBellwetherPorchLampRosterIndex,20.f},
             LocalLamp{effects::kTavernWindowLampRosterIndex,6.f},
+            LocalLamp{effects::kStorePackingLampRosterIndex,8.f},
         };
         for(const auto& lamp:localLamps) {
             const auto& candidate=bellwetherFireEmitters_[lamp.index];
             if(candidate.stableId!=worldFires.back().stableId)
                 effects::IncludeNearbyWorldFire(worldFires.first<2>(),candidate,eyeX,eyeZ,lamp.radius);
         }
+        if(nearbyRoomFire_)
+            effects::IncludeNearbyWorldFire(worldFires.first<2>(),*nearbyRoomFire_,eyeX,eyeZ);
         snapshot_.fireEmitterCount = snapshot_.fireEmitters.size();
     }
     snapshot_.flaskUpgrade={};

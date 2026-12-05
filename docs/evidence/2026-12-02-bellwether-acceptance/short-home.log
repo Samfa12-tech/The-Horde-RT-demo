@@ -1,0 +1,6 @@
+ 26542.295 24973 25435 I HordeRtProbeBridge: HORDE_RT_IDLE_DEVICE_RETAIN generation=1 pipeline_pairs=1 timeout_ms=15000
+ 26545.112 24973 24973 I HordeRtProbeBridge: HORDE_SURFACE_REQUEST generation=3
+ 26545.116 24973 25251 I HordeRtProbeBridge: HORDE_RT_IDLE_DEVICE_REUSE generation=3 from_generation=1 pipeline_pairs=1
+ 26546.795 24973 25251 I HordeRtProbeBridge: HORDE_RT_INIT_STAGE serial=1 generation=3 name=pipeline-bundle attempted=1 success=1 cpu_wall_ms=0.272
+ 26546.810 24973 25705 I HordeRtProbeBridge: HORDE_SURFACE_PRESENTED generation=3
+ 26547.085 24973 24973 I VRI[MainActivity]@ae883de: ViewPostIme pointer 0

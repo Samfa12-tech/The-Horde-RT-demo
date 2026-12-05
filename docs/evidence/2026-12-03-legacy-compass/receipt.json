@@ -1,0 +1,45 @@
+{
+  "build": "Windows Release, RTX 5050 Laptop GPU, 621.47, RayTracingPipeline",
+  "exeSha256": "91f914e135db7fd7c211403378a757c1c93c4c7c3eddc06afd5b3953cf625e5b",
+  "source": "8cc27070ed9247e846ac0d13c14ca152e3748632",
+  "public17WriterSha256": "1b7378096f60bfe16082f29c2245215e6cacc5a2f829a763258479a615e6aebf",
+  "method": "Load a copied slot in the ordinary menu, save manually into an empty second slot, reload, and resume in the same location. Compare original gameplay payload fields byte for byte excluding schema, write time and new metadata. All owner slots and source records retained their original hashes.",
+  "lineage": [
+    "Safe exit manual save emitted by the published 1.7 executable after loading an isolated copy of the November 3 local landing autosave. Earlier progression was not observed.",
+    "Private pre-compass schema-21 hearth autosave emitted by the November 29 service walk from a seeded lookout. The original route receipt SHA-256 is 133efbaecfa49bbe3621651c25a3119b848859339c1b0245f72adef2393475ac. Its resolved conversation, two coins, fitting and redeemed mill stamp survived.",
+    "Private November 29 playtest manual save at the lookout, written after the ankle assessment. That playtest started with the seeded lookout. The assessment flag persisted and did not automatically grant the compass while away from Kit."
+  ],
+  "cases": [
+    {
+      "case": "landing",
+      "inputSha256": "a3bf543ca9215d8bbc26b02ede4ff0b3219357e7debff6d4b2e7069a8db86ff5",
+      "inputSchema": 4,
+      "manualOutputSha256": "532921f5cc9d27358e9db4a981ec7085de21a0275e1c96360773fe12a26f4e3d",
+      "outputSchema": 4,
+      "persistedFieldsMatched": true,
+      "compassVisibleOnLoadAndReload": false,
+      "rtPresented": true
+    },
+    {
+      "case": "hearth",
+      "inputSha256": "315b0284185540fe3dd5807ae48391e2e3918448dbe4d52fd07b8587cce5adff",
+      "inputSchema": 21,
+      "manualOutputSha256": "cea6a8ce24d1d728aba036def2fc78881a9a3de55aea9044791bbd744962f444",
+      "outputSchema": 22,
+      "persistedFieldsMatched": true,
+      "compassVisibleOnLoadAndReload": true,
+      "rtPresented": true
+    },
+    {
+      "case": "road-assessment",
+      "inputSha256": "6cc74b904228f660e7e8cfccd3b0a13ffea325ec317ac67b0ec6eb43f7da7d5b",
+      "inputSchema": 20,
+      "manualOutputSha256": "87c55bf166158faff88a5b729e48b0dd4b9b6296ab373793c3ef11fd2c730b1b",
+      "outputSchema": 20,
+      "persistedFieldsMatched": true,
+      "compassVisibleOnLoadAndReload": false,
+      "rtPresented": true
+    }
+  ],
+  "limits": "A fresh unrelated errand after migration and an unaided out-and-back on the phone remain separate checks. No private save payloads were included."
+}

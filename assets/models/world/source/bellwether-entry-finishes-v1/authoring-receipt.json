@@ -1,0 +1,26 @@
+{
+  "parent": {
+    "bellwether-tavern-v1.glb": "64e2b88a620c8dc45443af8b9f0a4121ea4101a1f15b00b590d0d4ebbd4e2a8a",
+    "asset.manifest.json": "8643ae03a098bd766e6aa5017a96e164e5b02ea7ee10cea99a93a4fe4a13ef77"
+  },
+  "blender": "5.2.0 LTS",
+  "sourceMasters": {
+    "bellwether-market-stalls-v1/market-stalls.blend": "2c6cea609c331e40bd7cf266a30cb654b052f3244438f6d3623103b6ad76ef78",
+    "bellwether-village-life-v1/village-life.blend": "5a65e8ab3a0d34637158a7c2b2a6d78dbc38e34459969f46894a9851444c6dc9",
+    "bellwether-tavern-frontage-v1/bellwether-tavern-frontage-v1.blend": "4de6d60a7daed86b08a66f8b37578c4133c1c788ce5577eead16d6079594df6a"
+  },
+  "layoutSha256": "28c3ced5bdc95cd176a89f45f152c349f9675e99478de7bf8936fcc81e08a85d",
+  "recipeSha256": "672feae38a3b92dbfd6a08a71c731daf6b57658125e2c8dfce1a4150cac39aca",
+  "files": {
+    "bellwether-tavern-v1.glb": "c768c4e0137912fd6e6fa6598425eda817cd10f1c4dcd48f493400b95a197fe5",
+    "asset.manifest.json": "8643ae03a098bd766e6aa5017a96e164e5b02ea7ee10cea99a93a4fe4a13ef77"
+  },
+  "triangles": 59270,
+  "vertices": 127486,
+  "primitives": 8,
+  "changedFaces": {
+    "HordeTownRoofClay": 216,
+    "HordeTownStone": 84
+  },
+  "verification": "Triangle vertex order, node role and all POSITION, NORMAL, TANGENT and TEXCOORD_0 bytes are unchanged. Only the selected faces change material assignment, using existing admitted rows."
+}

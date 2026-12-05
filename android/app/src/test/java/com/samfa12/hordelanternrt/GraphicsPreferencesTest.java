@@ -48,6 +48,16 @@ public final class GraphicsPreferencesTest {
         assertTrue(GraphicsPreferences.clearAfterRestore(prefs));
         assertTrue(GraphicsPreferences.confirmed(prefs).same(GraphicsPreferences.baseline()));
     }
+    @Test public void temporalLaunchOverrideDoesNotChangeSavedPreference() {
+        final android.content.Intent intent = new android.content.Intent();
+        assertFalse(GraphicsPreferences.temporalForLaunch(prefs, intent, true));
+        prefs.edit().putBoolean(GraphicsPreferences.TEMPORAL, true).commit();
+        assertTrue(GraphicsPreferences.temporalForLaunch(prefs, intent, true));
+        intent.putExtra("horde.debug.temporal", false);
+        assertFalse(GraphicsPreferences.temporalForLaunch(prefs, intent, true));
+        assertTrue(GraphicsPreferences.temporalForLaunch(prefs, intent, false));
+        assertTrue(prefs.getBoolean(GraphicsPreferences.TEMPORAL, false));
+    }
     @Test public void confirmationIsScopedAndInvalidSettingsCannotPersist() {
         prefs.edit().putInt("music_volume", 43).putBoolean("rt_lab_unlocked", true)
                 .putString("report_consent_fixture", "private-choice").commit();

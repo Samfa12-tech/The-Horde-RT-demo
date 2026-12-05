@@ -16,7 +16,7 @@ import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.function.LongSupplier;
 
-/** Local review/export survives renderer failure; no live-send capability. */
+/** Local review/export survives renderer failure, with optional consented private submission. */
 final class CompatibilityReportDialog {
     static final int SAVE_REQUEST = 7104;
     private final Activity activity;
@@ -35,7 +35,7 @@ final class CompatibilityReportDialog {
 
     CompatibilityReportDialog(Activity activity, Executor worker, LongSupplier revision,
             CompatibilityReportReview.Preparer prepare) {
-        this(activity, worker, revision, prepare, StatisticsReportSendControls.Services.unavailable());
+        this(activity, worker, revision, prepare, StatisticsReportSendControls.Services.production(activity));
     }
     CompatibilityReportDialog(Activity activity, Executor worker, LongSupplier revision,
             CompatibilityReportReview.Preparer prepare, StatisticsReportSendControls.Services services) {
@@ -71,7 +71,7 @@ final class CompatibilityReportDialog {
                 +"No serial numbers, saves, screenshots or raw logs. Nothing is sent automatically or added to a public board.");
         CheckBox consent=new CheckBox(activity);consent.setText("Allow these details in a local report for review");
         consent.setTextColor(HordeUiTokens.PARCHMENT);consent.setMinHeight(dp(48));panel.addView(consent);
-        status=body(panel,"Sending is not available yet. You can copy or save the reviewed report.");
+        status=body(panel,"Prepare the report to see what you can copy, save or send.");
         prepareButton=button(panel,"Prepare report",() -> {
             SimpleDateFormat utc=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.ROOT);utc.setTimeZone(TimeZone.getTimeZone("UTC"));
             final boolean ready;

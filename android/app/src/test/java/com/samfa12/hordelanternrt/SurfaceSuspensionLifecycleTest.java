@@ -1,6 +1,8 @@
 package com.samfa12.hordelanternrt;
 
 import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.view.LayoutInflater;
@@ -31,14 +33,19 @@ public final class SurfaceSuspensionLifecycleTest {
         static float strafe, forward;
         static final List<Long> stops=new ArrayList<>();
         static final List<String> suspensions=new ArrayList<>();
+        static final List<String> retention=new ArrayList<>();
         @Implementation protected static void __staticInitializer__() {}
         @Implementation protected static boolean setDiagnosticSurfaceSuspended(long generation, boolean suspended) {
             suspensions.add(generation+":"+suspended);
             if(fail) throw new IllegalStateException("rejected native request");
             return accept;
         }
-        @Implementation protected static void stopDiagnosticSurface(long generation) { stops.add(generation); }
+        @Implementation protected static void stopDiagnosticSurface(long generation) { stops.add(generation); retention.add("stop:"+generation); }
         @Implementation protected static long startDiagnosticSurface(Surface surface,String directory) { ++starts; return 42L; }
+        @Implementation protected static void setIdlePipelineRetentionEligible(long generation,boolean eligible) {
+            retention.add("eligible:"+generation+":"+eligible);
+        }
+        @Implementation protected static void trimIdlePipelineCache() { retention.add("trim"); }
         @Implementation protected static int getSurfaceRuntimeState(long generation) { return runtime; }
         @Implementation protected static int getContextualControlState() { return contextual; }
         @Implementation protected static long getPlayerVitalityState() { return (3L << 32) | 3L; }
@@ -58,7 +65,8 @@ public final class SurfaceSuspensionLifecycleTest {
     }
     @Before public void prepare()throws Exception {
         Bridge.accept=true; Bridge.fail=false; Bridge.paused=false; Bridge.starts=0; Bridge.runtime=1; Bridge.contextual=0;
-        Bridge.strafe=Bridge.forward=0; Bridge.stops.clear(); Bridge.suspensions.clear();
+        Bridge.strafe=Bridge.forward=0; Bridge.stops.clear(); Bridge.suspensions.clear(); Bridge.retention.clear();
+        field("diagnosticNativeSessionStarted").setBoolean(null,true);
         a=Robolectric.buildActivity(MainActivity.class).get();
         a.setContentView(LayoutInflater.from(a).inflate(R.layout.activity_main,null));
         set("preferences",a.getSharedPreferences("surface-lifecycle",Context.MODE_PRIVATE));
@@ -123,6 +131,51 @@ public final class SurfaceSuspensionLifecycleTest {
     @Test public void destroyStillRetiresRetainedSurface()throws Exception {
         call("onPause"); call("onDestroy");
         assertEquals(List.of(31L),Bridge.stops); assertEquals(0L,field("surfaceRequestGeneration").getLong(a));
+    }
+    @Test public void foregroundAdmissionIsRefreshedForTheCurrentGeneration()throws Exception {
+        ActivityManager manager=(ActivityManager)a.getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo lowMemory=new ActivityManager.MemoryInfo(); lowMemory.lowMemory=true;
+        shadowOf(manager).setMemoryInfo(lowMemory);
+        call("onStop");
+        assertEquals(List.of("eligible:31:false","stop:31"),Bridge.retention);
+    }
+    @Test public void newlyAcceptedGenerationUsesAdmissionAtRetirement()throws Exception {
+        set("surfaceRequestGeneration",0L);
+        call("startSurfaceIfReady");
+        assertEquals(42L,field("surfaceRequestGeneration").getLong(a));
+        assertTrue(Bridge.retention.isEmpty());
+        call("onStop");
+        assertEquals(List.of("eligible:42:true","stop:42"),Bridge.retention);
+    }
+    @Test public void lowRamOrLowMemoryDeniesExtendedIdleAdmission()throws Exception {
+        ActivityManager manager=(ActivityManager)a.getSystemService(Context.ACTIVITY_SERVICE);
+        shadowOf(manager).setIsLowRamDevice(true);
+        call("stopSurface");
+        assertEquals(List.of("eligible:31:false","stop:31"),Bridge.retention);
+        Bridge.retention.clear();
+        set("surfaceRequestGeneration",31L);
+        shadowOf(manager).setIsLowRamDevice(false);
+        ActivityManager.MemoryInfo lowMemory=new ActivityManager.MemoryInfo(); lowMemory.lowMemory=true;
+        shadowOf(manager).setMemoryInfo(lowMemory);
+        call("stopSurface");
+        assertEquals(List.of("eligible:31:false","stop:31"),Bridge.retention);
+    }
+    @Test public void uiHiddenAloneDoesNotTrimButRealPressureDoesNotStopActiveRendering()throws Exception {
+        a.onTrimMemory(android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN);
+        assertTrue(Bridge.retention.isEmpty()); assertTrue(Bridge.stops.isEmpty());
+        a.onTrimMemory(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW);
+        assertEquals(List.of("trim"),Bridge.retention);
+        assertTrue(Bridge.stops.isEmpty()); assertEquals(31L,field("surfaceRequestGeneration").getLong(a));
+    }
+    @Test public void terminalRetirementRevokesAdmissionAndTrimsAfterStop()throws Exception {
+        a.finish(); call("onStop");
+        assertEquals(List.of("eligible:31:false","stop:31","trim"),Bridge.retention);
+        assertEquals(List.of(31L),Bridge.stops);
+    }
+    @Test public void terminalTrimStillRunsAfterSurfaceGenerationWasAlreadyReset()throws Exception {
+        a.finish(); set("surfaceRequestGeneration",0L); call("onStop");
+        assertEquals(List.of("trim"),Bridge.retention);
+        assertTrue(Bridge.stops.isEmpty());
     }
     @Test public void claimedLanternHudRecoversAfterStoppedSurfaceAndRotationWithoutRestaging()throws Exception {
         // Native ownership is deliberately not fabricated by this fake bridge:

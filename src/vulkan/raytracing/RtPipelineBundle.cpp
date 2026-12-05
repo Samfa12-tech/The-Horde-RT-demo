@@ -24,6 +24,8 @@ bool SameDescriptorIoContract(const RtDescriptorIoContract& candidate,
         candidate.bindingCount != authoritative.bindingCount ||
         candidate.storageBufferDescriptorCount !=
             authoritative.storageBufferDescriptorCount ||
+        candidate.storageImageDescriptorCount != authoritative.storageImageDescriptorCount ||
+        candidate.combinedImageSamplerDescriptorCount != authoritative.combinedImageSamplerDescriptorCount ||
         candidate.descriptorWriteCount != authoritative.descriptorWriteCount ||
         candidate.diagnosticAvailability != authoritative.diagnosticAvailability ||
         candidate.diagnosticIo.allocateBuffer != authoritative.diagnosticIo.allocateBuffer ||
@@ -123,7 +125,8 @@ bool RtPipelineBundle::AdoptPreflight(RtPipelineBundlePreflight preflight,
     std::string authorityFailure;
     if (selected_ || HasLiveResources() || !destroyApi.Complete() ||
         !ResolveCompiledRtPipelineBundlePreflight(
-            authoritative, authorityFailure, preflight.request.executionBackend) ||
+            authoritative, authorityFailure, preflight.request.executionBackend,
+            preflight.request.pathTracing, preflight.request.reconstructionGuides) ||
         !SameCompiledPreflight(preflight, authoritative)) {
         diagnostic = "Invalid selected RT pipeline bundle preflight.";
         return false;
@@ -164,7 +167,7 @@ void RtPipelineBundle::Reset() noexcept
             }
             if (cachedPipelineObjects) {
                 strategy.pipeline = VK_NULL_HANDLE;
-            } else {
+            } else if (strategy.pipeline != VK_NULL_HANDLE) {
                 destroyApi_.destroyPipeline(destroyApi_.user, strategy.pipeline,
                                             strategy.artifact.key.material);
             }
@@ -246,6 +249,10 @@ std::string RtPipelineBundle::FullPairIdentity() const
     if (!selected_) {
         return {};
     }
+    if (UsesSharedGuidePipeline()) {
+        return "genericDielectric:" + std::string(GenericDielectricKey()) + '@' +
+               std::string(GenericDielectricSha256());
+    }
     std::string identity;
     identity.reserve(OpaqueFastKey().size() + OpaqueFastSha256().size() +
                      GenericDielectricKey().size() + GenericDielectricSha256().size() + 35u);
@@ -266,6 +273,9 @@ std::string RtPipelineBundle::ShortPairIdentity() const
         return {};
     }
     constexpr std::size_t kShortHashLength = 8u;
+    if (UsesSharedGuidePipeline()) {
+        return std::string(GenericDielectricSha256().substr(0u, kShortHashLength));
+    }
     std::string identity;
     identity.reserve(kShortHashLength * 2u + 1u);
     identity.append(OpaqueFastSha256().substr(0u, kShortHashLength));
@@ -299,13 +309,15 @@ void RtPipelineBundle::AccumulateResourceInventory(
 RtStrategyPipelineResources& RtPipelineBundle::Strategy(
     RtMaterialStrategy strategy) noexcept
 {
-    return strategies_[StrategyIndex(strategy)];
+    return strategies_[UsesSharedGuidePipeline()
+        ? StrategyIndex(RtMaterialStrategy::GenericDielectric) : StrategyIndex(strategy)];
 }
 
 const RtStrategyPipelineResources& RtPipelineBundle::Strategy(
     RtMaterialStrategy strategy) const noexcept
 {
-    return strategies_[StrategyIndex(strategy)];
+    return strategies_[UsesSharedGuidePipeline()
+        ? StrategyIndex(RtMaterialStrategy::GenericDielectric) : StrategyIndex(strategy)];
 }
 
 void RtPipelineBundle::MoveFrom(RtPipelineBundle&& other) noexcept
@@ -338,6 +350,10 @@ bool BuildRtPipelineBundleResources(RtPipelineBundle& bundle,
     }
     const bool rayTracingPipeline = executionBackend ==
         horde::vulkan::RtExecutionBackend::RayTracingPipeline;
+    const bool guided = bundle.UsesSharedGuidePipeline();
+    constexpr std::array strategies{
+        RtMaterialStrategy::OpaqueFast, RtMaterialStrategy::GenericDielectric};
+    const auto selectedStrategies = std::span{strategies}.subspan(guided ? 1u : 0u);
     bool usingCachedPipelineObjects = false;
     VkShaderModule missModule = VK_NULL_HANDLE;
     VkShaderModule hitModule = VK_NULL_HANDLE;
@@ -356,7 +372,7 @@ bool BuildRtPipelineBundleResources(RtPipelineBundle& bundle,
         return false;
     };
 
-    if (api.borrowCompiledObjects != nullptr) {
+    if (!guided && api.borrowCompiledObjects != nullptr) {
         RtBundleCompiledPipelineLease lease{};
         RtBundleCompiledPipelineObjects objects{};
         if (api.borrowCompiledObjects(api.user, bundle.preflight_, lease, objects)) {
@@ -407,8 +423,7 @@ bool BuildRtPipelineBundleResources(RtPipelineBundle& bundle,
     }
 
     if (!usingCachedPipelineObjects) {
-        for (const RtMaterialStrategy material :
-             {RtMaterialStrategy::OpaqueFast, RtMaterialStrategy::GenericDielectric}) {
+        for (const RtMaterialStrategy material : selectedStrategies) {
             auto& strategy = bundle.Strategy(material);
             if (!api.createEntryShaderModule(api.user, strategy.artifact,
                                              entryModule, diagnostic) ||
@@ -424,8 +439,7 @@ bool BuildRtPipelineBundleResources(RtPipelineBundle& bundle,
     destroyModule(missModule);
 
     if (rayTracingPipeline) {
-        for (const RtMaterialStrategy material :
-             {RtMaterialStrategy::OpaqueFast, RtMaterialStrategy::GenericDielectric}) {
+        for (const RtMaterialStrategy material : selectedStrategies) {
             auto& strategy = bundle.Strategy(material);
             if (!api.createStrategySbt(api.user, material, strategy.pipeline,
                                        strategy.shaderBindingTable, strategy.sbtRegions,
@@ -434,7 +448,7 @@ bool BuildRtPipelineBundleResources(RtPipelineBundle& bundle,
             }
         }
     }
-    if (!usingCachedPipelineObjects && api.publishCompiledObjects != nullptr) {
+    if (!guided && !usingCachedPipelineObjects && api.publishCompiledObjects != nullptr) {
         RtBundleCompiledPipelineObjects candidate{};
         candidate.pipelines = {
             bundle.Strategy(RtMaterialStrategy::OpaqueFast).pipeline,

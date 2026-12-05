@@ -486,6 +486,13 @@ The 1 November forest composition revision retains those same rights and exact
 embedded images; its broader silhouettes and lower branch/spray arrangement are
 original authoring derivatives. No new external asset or texture was introduced.
 
+The 2 December Bellwether crown revision derives the two runtime middle-detail
+GLBs from the preserved woodland masters with the project-owned
+`bellwether-woodland-v1/crown-v2.py` recipe. It retains their embedded images
+and prior asset rights. The runtime roster pins both derivative hashes, and
+the [matched market comparison](docs/evidence/2026-12-02-bellwether-crowns/README.md)
+records the original masters and the validation scope.
+
 ### 1.7 development tomb native candidates (2026-10-10)
 
 - **T02 skull/jaw, femur and humerus**: recovered from the public immutable source archive at `93bdbd54016de6c4c7381a29b909d4049e4bf528`, `assets/source/beyond_the_tomb/funerary/t02-skeletal-source-v1`. Gord Goodwin's Simple Rigged Skeleton is **CC0-1.0**; retained source credit, licence notice, source-page check and checksum rosters accompany the recovered kit. Three selected GLBs have a runtime-only UV0 addition for the native importer; positions, topology, authored normals and source masters remain unchanged. The exact recipe and source/runtime hashes are in `models/world/runtime/prepared-funerary-v01/t02-native-import-candidates/derivation-receipt.json`. Coarse alternatives remain source candidates, not runtime LOD admission. This is static burial dressing, not reuse of the animated enemy mesh.
@@ -1300,6 +1307,20 @@ record the input and export hashes. The station reuses the town's admitted
 stone, timber, clay and iron materials and introduces no new texture or
 recording. The combined town GLB is the runtime asset.
 
+## Bellwether garden household (House A)
+
+The room, opened east door, graded doorstep, bed, quilt, sorting table and
+stove fittings are original project geometry. They reuse the existing
+Bellwether materials. The [editable Blender source, recipe and receipt](assets/models/world/source/bellwether-garden-interior-v1/README.md)
+identify the town and house masters used in the export.
+
+## Bellwether church, smithy and mill interiors
+
+Samfa12/Codex authored these rooms in Blender from the existing project-owned
+shells, keeping the original survey positions and town materials. No external
+model, texture or voice was added. The editable sources and export receipts
+identify the three successive town layers. [Church nave](assets/models/world/source/bellwether-church-interior-v1/README.md) · [Smithy](assets/models/world/source/bellwether-smith-interior-v1/README.md) · [Mill grinding floor](assets/models/world/source/bellwether-mill-interior-v1/README.md)
+
 ## Bellwether House B
 
 Samfa12/Codex authored the east entry, ramp, stone room, oil cup and store furnishings
@@ -1330,6 +1351,13 @@ The inspection uses its existing caption. The masters and playable WAVs stay
 in private storage, with ownership recorded in the 28 November intake.
 
 ## Bellwether market and working yards - 28 November 2026
+
+The December 4 well and stall replacements, sheet, packing room and reused
+casks, pottery and burner are project-authored Blender geometry. They use the
+existing Bellwether finishes and Horde timber material. The source recipes
+record the original masters, retained contacts and export identities.
+[Market props](assets/models/world/source/bellwether-town-prop-details-v1/authoring-receipt.json)
+and [market store](assets/models/world/source/bellwether-store-room-v1/README.md).
 
 Samfa12/Codex authored the market stalls, clay oil lamp, stone plot edges,
 loading piles, pollard and verge plants in Blender for Horde. They use the existing town
@@ -1373,6 +1401,10 @@ the existing town and alder finishes. The street surfaces use the admitted
 chapter ground materials. The historical and game photographs are research
 references. All distributed models and textures derive from the project
 sources identified here. [Village source and references](assets/models/world/source/bellwether-village-life-v1/README.md)
+
+The church return handrail, capped stone piers and two-sided bell sign are
+original Horde geometry authored in Blender. The sign reuses the village's
+oak, linen and dark metal finishes. [Blender source and recipe](assets/models/world/source/bellwether-village-life-v1/README.md)
 
 ## Bellwether lantern archival audition — 28 November 2026
 

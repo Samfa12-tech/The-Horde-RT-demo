@@ -1,0 +1,37 @@
+{
+  "sourceMaterial": "HordePrivyLinen",
+  "finishes": [
+    {
+      "name": "Supply canopy and windbreak",
+      "targetMaterial": "HordeTownRoofClay",
+      "triangles": 216,
+      "sources": [
+        {
+          "master": "bellwether-market-stalls-v1/market-stalls.blend",
+          "objects": [
+            "travelling-supply full linen canopy",
+            "travelling-supply bowed eave scallop 1",
+            "travelling-supply bowed eave scallop 3",
+            "travelling-supply bowed eave scallop 5",
+            "travelling-supply bowed eave scallop 7"
+          ]
+        },
+        {
+          "master": "bellwether-village-life-v1/village-life.blend",
+          "objects": ["Supply stall flax windbreak"]
+        }
+      ]
+    },
+    {
+      "name": "Tavern door surround",
+      "targetMaterial": "HordeTownStone",
+      "triangles": 84,
+      "sources": [
+        {
+          "master": "bellwether-tavern-frontage-v1/bellwether-tavern-frontage-v1.blend",
+          "objects": ["Limewashed west return", "Limewashed door head bay", "Limewashed door-window pier"]
+        }
+      ]
+    }
+  ]
+}

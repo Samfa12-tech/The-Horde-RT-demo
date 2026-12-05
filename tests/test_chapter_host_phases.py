@@ -272,3 +272,146 @@ def verify_android_resident_roundtrip(west=False):
 verify_android_resident_roundtrip()
 verify_android_resident_roundtrip(west=True)
 print('Android resident round-trip verification accepted exact roles and rejected stale roster and faulty timing join.')
+
+
+def verify_fsr_runtime_log():
+    with TemporaryDirectory() as temp:
+        capture = pathlib.Path(temp) / 'radeon.run'
+        root = capture / 'bellwether-track-v1'
+        root.mkdir(parents=True)
+        log = capture.parent / 'radeon.run.stderr.log'
+        run = dict(preset='Balanced', internal=[724, 472], output=[1232, 803])
+        def selected(version):
+            return f'HORDE_FSR_PROVIDER version="{version}" id=17700776140660019206 quality=Balanced render=724x472 output=1232x803'
+        def presented(version):
+            return f'HORDE_FSR_PRESENTED version="{version}" frames=1'
+        for version in ('3.1.6', '4.1.2'):
+            log.write_text('\n'.join((selected(version), presented(version))))
+            assert m.verify_fsr_provider(root, run) == {
+                'version': version, 'id': '17700776140660019206', 'firstPresentationVerified': True}
+        for lines, reason in [
+                ([selected('3.1.6')], 'Missing successful presentation'),
+                ([presented('3.1.6')], 'does not match'),
+                ([selected('3.1.6'), presented('4.1.2')], 'does not match'),
+                ([selected('3.1.6'), selected('4.1.2')], 'changed'),
+                ([selected('3.1.6').replace('Balanced', 'Quality')], 'preset or extents'),
+                ([selected('3.1.6').replace('724x472', '821x535')], 'preset or extents')]:
+            log.write_text('\n'.join(lines))
+            try:
+                m.verify_fsr_provider(root, run)
+            except ValueError as error:
+                assert reason in str(error), error
+            else:
+                raise AssertionError(f'Accepted invalid FSR evidence: {reason}')
+
+
+verify_fsr_runtime_log()
+
+
+def verify_bellwether_track_extents():
+    phases = ('warmup-outbound', 'gate', 'market', 'threshold', 'staffed-interior', 'complete')
+
+    def rows_for(extents, windows):
+        rows = []
+        for phase in phases:
+            count = 1 if phase in ('warmup-outbound', 'complete') else 61
+            for frame in range(count):
+                serial = len(rows) + 1
+                row = dict(phase=phase, submission_serial=serial, tick=serial,
+                    gpu_ns=40_000_000, scene_epoch='4', generation='3', backend='RayTracingPipeline',
+                    internal_width=extents[0], internal_height=extents[1],
+                    output_width=extents[2], output_height=extents[3], shader_sha256='a' * 64)
+                if windows:
+                    row.update(gpu_status='valid', cpu_eligible='1', wholeFrameCycleCpuMs_ns='41000000')
+                else:
+                    row.update(completion_serial=serial, present_serial=serial, gpu_serial=serial,
+                        cpu_cycle_ns=41_000_000, present_return_ns=serial * 16_000_000)
+                rows.append(row)
+        return rows
+
+    with TemporaryDirectory() as root:
+        root_directory = pathlib.Path(root)
+
+        def analyze(rows, windows, name, declared_extents=None, profile=None):
+            directory = root_directory / pathlib.Path(name).stem
+            directory.mkdir()
+            filename = 'completed-frames.csv' if windows else 'bellwether-track-v1.csv'
+            with (directory / filename).open('w', newline='') as output:
+                writer = csv.DictWriter(output, fieldnames=rows[0])
+                writer.writeheader()
+                writer.writerows(rows)
+            if windows:
+                internal = declared_extents[:2] if declared_extents else (
+                    int(rows[0]['internal_width']), int(rows[0]['internal_height']))
+                output = declared_extents[2:] if declared_extents else (
+                    int(rows[0]['output_width']), int(rows[0]['output_height']))
+                manifest = {
+                    'complete': True,
+                    'internal': list(internal), 'output': list(output)}
+                if profile is not None:
+                    manifest['reconstruction'] = profile[0]
+                    manifest['preset'] = profile[1]
+                (directory / 'run.json').write_text(json.dumps(manifest))
+            with redirect_stdout(StringIO()):
+                m.analyze_bellwether_track(directory, name)
+            return json.loads((directory / name).read_text())
+
+        android = analyze(rows_for((640, 360, 1280, 720), False), False, 'android.json')
+        assert android['platform'] == 'Android' and android['internal'] == [640, 360] and android['output'] == [1280, 720]
+        mobile = rows_for((640, 360, 1280, 720), False)
+        for row in mobile:
+            row['reconstruction'] = 'temporal'
+        assert analyze(mobile, False, 'android-temporal.json')['reconstruction'] == 'temporal'
+        mobile[-1]['reconstruction'] = 'off'
+        try:
+            analyze(mobile, False, 'android-mixed.json')
+        except ValueError as error:
+            assert 'changed' in str(error), error
+        else:
+            raise AssertionError('A run that changed reconstruction during measurement passed')
+        windows = analyze(rows_for((1920, 1080, 1920, 1080), True), True, 'windows.json')
+        assert windows['platform'] == 'Windows' and windows['internal'] == [1920, 1080] and windows['output'] == [1920, 1080]
+
+        # A private vendor run retains its observed input, actual output and
+        # preset. Allow it only when the runner and the presented frames agree.
+        for mode, preset, width, height in [('fsr', 'Quality', 1280, 720),
+                ('fsr', 'Balanced', 1129, 635), ('dlss-sr', 'Quality', 1280, 720),
+                ('dlss-rr', 'Quality', 1280, 720)]:
+            vendor = rows_for((width, height, 1920, 1080), True)
+            for row in vendor:
+                row['reconstruction'] = mode
+            verified = analyze(vendor, True, f'{mode}-{preset}.json', profile=(mode, preset))
+            assert verified['internal'] == [width, height] and verified['output'] == [1920, 1080]
+            assert verified['reconstruction'] == mode and verified['preset'] == preset
+
+        def reject(rows, message, name='invalid.json', declared_extents=None, profile=None):
+            try:
+                analyze(rows, True, name, declared_extents, profile)
+            except ValueError as error:
+                assert message in str(error), error
+            else:
+                raise AssertionError(f'Invalid Windows track passed: {message}')
+
+        reject(rows_for((640, 360, 1280, 720), True), 'positive equal native')
+        reject(vendor, 'reconstruction mode', 'missing-selection.json')
+        reject(vendor, 'reconstruction mode', 'other-selection.json', profile=('dlss-sr', 'Quality'))
+        reject(vendor, 'preset', 'invalid-preset.json', profile=('dlss-rr', 'Balanced'))
+        enlarged = rows_for((1921, 1080, 1920, 1080), True)
+        for row in enlarged:
+            row['reconstruction'] = 'fsr'
+        reject(enlarged, 'input extent', 'oversized-source.json', profile=('fsr', 'Quality'))
+        reject(rows_for((1920, 1080, 1920, 1080), True), 'run.json dimensions differ', 'declared-mismatch.json',
+               declared_extents=(1280, 720, 1280, 720))
+        changed = rows_for((1920, 1080, 1920, 1080), True)
+        changed[2]['output_width'] = 1280
+        reject(changed, 'changed graphics extent', 'frame-drift.json')
+        try:
+            analyze(rows_for((800, 450, 1600, 900), False), False, 'android-rescaled.json')
+        except ValueError as error:
+            assert 'bellwether-track-v1 requires the fixed 640x360 internal and 1280x720 output extent' in str(error), error
+        else:
+            raise AssertionError('A rescaled Android track passed')
+
+
+verify_bellwether_track_extents()
+print('Bellwether track validated fixed mobile input, native Windows and explicit SDK presets, rejecting mislabelled runs and dimension drift.')

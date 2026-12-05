@@ -1,0 +1,628 @@
+{
+  "capture": "Native Windows Debug deterministic standing-view showcase capture",
+  "driver": "NVIDIA 621.47",
+  "scope": "Fixed lower and west trail framing with admitted Record Keeper fixture. Standing support and capsule clearance validated at both positions. The capture does not establish discoverability or real-time walking.",
+  "assetChange": "Promoted v2 town and manifest. Debug executables were linked for their respective exact town geometry count, with the same checkpoint definitions, build configuration and RT pipeline.",
+  "run": {
+    "lower": {
+      "before": {
+        "executableSha256": "9af1a7a9131397f70d077221c5db55bbf5cae4901ab7f4f8f1cf7404c4774b4d",
+        "fixtureManifestSha256": "5c539815f6f0b273aa82f69fea4b3241dd96d908fb4624b8308ad012ecfa2864",
+        "fixtureResidentSha256": "10bd7562fa275e87e414f95a185025af92263a6efaaeeb0dbf20cead00317884",
+        "townSha256": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+        "townManifestSha256": "551f4c3e8a13884ae60997ab2322c50fd41593a3bdcdc57a9a5e1698484772ed",
+        "checkpoint": "bellwether-church-bend-lower",
+        "buildId": "1.8.0",
+        "camera": {
+          "x": 67.099998,
+          "z": 80.599998,
+          "yaw": 0.16,
+          "pitch": 0.08
+        },
+        "supportWorldY": -5.879119,
+        "standingEyeWorldY": -4.229119,
+        "resident": {
+          "foot": [
+            71.300003,
+            -2.54421,
+            75.199997
+          ],
+          "yaw": -1.570796,
+          "idleSeconds": 0.0,
+          "chapterLine": "",
+          "registerInterpreted": false
+        },
+        "heldLightKind": 2,
+        "swordStowBlend": 1.0,
+        "fireLighting": {
+          "count": 2,
+          "emitters": [
+            {
+              "stableId": 1111708236,
+              "positionStrength": [
+                70.6480026,
+                -0.84278661,
+                74.1800003,
+                0.927677393
+              ],
+              "colourIntensity": [
+                1,
+                0.540688038,
+                0.152902067,
+                0.927677393
+              ]
+            },
+            {
+              "stableId": 1279348308,
+              "positionStrength": [
+                67.0257111,
+                -4.61787605,
+                79.9276352,
+                0.686399996
+              ],
+              "colourIntensity": [
+                1,
+                0.426759988,
+                0.0815246254,
+                0.686399996
+              ]
+            },
+            {
+              "stableId": 0,
+              "positionStrength": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "colourIntensity": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "stableId": 0,
+              "positionStrength": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "colourIntensity": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "fireQuality": {
+          "quality": "High",
+          "volumeSteps": 10,
+          "reflectionSamples": 2,
+          "reflectedVolumeSteps": 8
+        },
+        "shadowQuality": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightAttribution": "production",
+        "device": {
+          "gpuName": "NVIDIA GeForce RTX 5050 Laptop GPU",
+          "vendorId": 4318,
+          "deviceId": 11672
+        },
+        "presentation": {
+          "renderScale": 1.0,
+          "dispatchWidth": 960,
+          "dispatchHeight": 540,
+          "swapchainWidth": 960,
+          "swapchainHeight": 540,
+          "swapchainFormat": 44
+        },
+        "rtPipeline": {
+          "executionBackend": "RayTracingPipeline",
+          "instrumentation": "diagnostic",
+          "dielectricQuality": "high",
+          "bundleKey": "diagnostic_high_pair",
+          "opaqueFast": {
+            "key": "diagnostic_high_opaque_fast",
+            "sha256": "eb6916bd0e797f504d4b5471b90f1a30596c86264258cccbdcf4ce07c9bbe802"
+          },
+          "genericDielectric": {
+            "key": "diagnostic_high_generic_dielectric",
+            "sha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01"
+          },
+          "activeStrategy": "generic-dielectric",
+          "activeKey": "diagnostic_high_generic_dielectric",
+          "activeSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+          "waterQuality": "high"
+        },
+        "completedFrame": {
+          "sceneEpoch": 2,
+          "measurementGeneration": 1,
+          "recordAttemptSerial": 12,
+          "recordSerial": 12,
+          "submissionSerial": 12,
+          "completionSerial": 12,
+          "simulationTick": 2871,
+          "frameSlot": 0
+        },
+        "presented": true,
+        "nativePngSha256": "19ceec0b7e0aa5e5e276ecd05f477882fbb53fd87fbc0ca05b88fda15a1450e1",
+        "captureManifestSha256": "c551c15f539dfa36ae3587c1add5f9aa488e986a4716596723c9d9bb8e75c4a5"
+      },
+      "after": {
+        "townSha256": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+        "checkpoint": "bellwether-church-bend-lower",
+        "townManifestSha256": "abc87a0f32ce4ed0199c0610f9bf1249c74c30c00da57e79347916d4c038e0d7",
+        "executableSha256": "b565cbf6f25012e9010137f43979b2eb5b0bdc46651c1171332c285d91f0aeca",
+        "fixtureManifestSha256": "5c539815f6f0b273aa82f69fea4b3241dd96d908fb4624b8308ad012ecfa2864",
+        "fixtureResidentSha256": "10bd7562fa275e87e414f95a185025af92263a6efaaeeb0dbf20cead00317884",
+        "buildId": "1.8.0",
+        "camera": {
+          "x": 67.099998,
+          "z": 80.599998,
+          "yaw": 0.16,
+          "pitch": 0.08
+        },
+        "supportWorldY": -5.879119,
+        "standingEyeWorldY": -4.229119,
+        "resident": {
+          "foot": [
+            71.300003,
+            -2.54421,
+            75.199997
+          ],
+          "yaw": -1.570796,
+          "idleSeconds": 0.0,
+          "chapterLine": "",
+          "registerInterpreted": false
+        },
+        "heldLightKind": 2,
+        "swordStowBlend": 1.0,
+        "fireLighting": {
+          "count": 2,
+          "emitters": [
+            {
+              "stableId": 1111708236,
+              "positionStrength": [
+                70.6480026,
+                -0.84278661,
+                74.1800003,
+                0.927677393
+              ],
+              "colourIntensity": [
+                1,
+                0.540688038,
+                0.152902067,
+                0.927677393
+              ]
+            },
+            {
+              "stableId": 1279348308,
+              "positionStrength": [
+                67.0257111,
+                -4.61787605,
+                79.9276352,
+                0.686399996
+              ],
+              "colourIntensity": [
+                1,
+                0.426759988,
+                0.0815246254,
+                0.686399996
+              ]
+            },
+            {
+              "stableId": 0,
+              "positionStrength": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "colourIntensity": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "stableId": 0,
+              "positionStrength": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "colourIntensity": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "fireQuality": {
+          "quality": "High",
+          "volumeSteps": 10,
+          "reflectionSamples": 2,
+          "reflectedVolumeSteps": 8
+        },
+        "shadowQuality": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightAttribution": "production",
+        "device": {
+          "gpuName": "NVIDIA GeForce RTX 5050 Laptop GPU",
+          "vendorId": 4318,
+          "deviceId": 11672
+        },
+        "presentation": {
+          "renderScale": 1.0,
+          "dispatchWidth": 960,
+          "dispatchHeight": 540,
+          "swapchainWidth": 960,
+          "swapchainHeight": 540,
+          "swapchainFormat": 44
+        },
+        "rtPipeline": {
+          "executionBackend": "RayTracingPipeline",
+          "instrumentation": "diagnostic",
+          "dielectricQuality": "high",
+          "bundleKey": "diagnostic_high_pair",
+          "opaqueFast": {
+            "key": "diagnostic_high_opaque_fast",
+            "sha256": "eb6916bd0e797f504d4b5471b90f1a30596c86264258cccbdcf4ce07c9bbe802"
+          },
+          "genericDielectric": {
+            "key": "diagnostic_high_generic_dielectric",
+            "sha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01"
+          },
+          "activeStrategy": "generic-dielectric",
+          "activeKey": "diagnostic_high_generic_dielectric",
+          "activeSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+          "waterQuality": "high"
+        },
+        "completedFrame": {
+          "sceneEpoch": 2,
+          "measurementGeneration": 1,
+          "recordAttemptSerial": 12,
+          "recordSerial": 12,
+          "submissionSerial": 12,
+          "completionSerial": 12,
+          "simulationTick": 2871,
+          "frameSlot": 0
+        },
+        "presented": true,
+        "nativePngSha256": "c811998834350c6c72966266ba1062f88d55207d6b502ea18986079f1ab69aec",
+        "captureManifestSha256": "158624e9667533242ea48bfc032e479fb19b800aaf4a8a95f12b32bfd8711d95"
+      },
+      "pair": {
+        "file": "lower-before-after.jpg",
+        "sha256": "32e234bb829c7c890d48b824bcf9b52728ab359dbcd616cc5f98685955d9f33b"
+      }
+    },
+    "trail": {
+      "before": {
+        "fixtureManifestSha256": "5c539815f6f0b273aa82f69fea4b3241dd96d908fb4624b8308ad012ecfa2864",
+        "townSha256": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+        "townManifestSha256": "551f4c3e8a13884ae60997ab2322c50fd41593a3bdcdc57a9a5e1698484772ed",
+        "fixtureResidentSha256": "10bd7562fa275e87e414f95a185025af92263a6efaaeeb0dbf20cead00317884",
+        "checkpoint": "bellwether-church-bend-trail",
+        "executableSha256": "9af1a7a9131397f70d077221c5db55bbf5cae4901ab7f4f8f1cf7404c4774b4d",
+        "buildId": "1.8.0",
+        "camera": {
+          "x": 63.0,
+          "z": 68.699997,
+          "yaw": 2.5,
+          "pitch": -0.15
+        },
+        "supportWorldY": -2.84,
+        "standingEyeWorldY": -1.19,
+        "resident": {
+          "foot": [
+            71.300003,
+            -2.54421,
+            75.199997
+          ],
+          "yaw": -1.570796,
+          "idleSeconds": 0.0,
+          "chapterLine": "",
+          "registerInterpreted": false
+        },
+        "heldLightKind": 2,
+        "swordStowBlend": 1.0,
+        "fireLighting": {
+          "count": 2,
+          "emitters": [
+            {
+              "stableId": 1111708236,
+              "positionStrength": [
+                70.6480026,
+                -0.84278661,
+                74.1800003,
+                0.927677393
+              ],
+              "colourIntensity": [
+                1,
+                0.540688038,
+                0.152902067,
+                0.927677393
+              ]
+            },
+            {
+              "stableId": 1279348308,
+              "positionStrength": [
+                63.4722519,
+                -1.71572065,
+                69.0306473,
+                0.686399996
+              ],
+              "colourIntensity": [
+                1,
+                0.426759988,
+                0.0815246254,
+                0.686399996
+              ]
+            },
+            {
+              "stableId": 0,
+              "positionStrength": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "colourIntensity": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "stableId": 0,
+              "positionStrength": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "colourIntensity": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "fireQuality": {
+          "quality": "High",
+          "volumeSteps": 10,
+          "reflectionSamples": 2,
+          "reflectedVolumeSteps": 8
+        },
+        "shadowQuality": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightAttribution": "production",
+        "device": {
+          "gpuName": "NVIDIA GeForce RTX 5050 Laptop GPU",
+          "vendorId": 4318,
+          "deviceId": 11672
+        },
+        "presentation": {
+          "renderScale": 1.0,
+          "dispatchWidth": 960,
+          "dispatchHeight": 540,
+          "swapchainWidth": 960,
+          "swapchainHeight": 540,
+          "swapchainFormat": 44
+        },
+        "rtPipeline": {
+          "executionBackend": "RayTracingPipeline",
+          "instrumentation": "diagnostic",
+          "dielectricQuality": "high",
+          "bundleKey": "diagnostic_high_pair",
+          "opaqueFast": {
+            "key": "diagnostic_high_opaque_fast",
+            "sha256": "eb6916bd0e797f504d4b5471b90f1a30596c86264258cccbdcf4ce07c9bbe802"
+          },
+          "genericDielectric": {
+            "key": "diagnostic_high_generic_dielectric",
+            "sha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01"
+          },
+          "activeStrategy": "generic-dielectric",
+          "activeKey": "diagnostic_high_generic_dielectric",
+          "activeSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+          "waterQuality": "high"
+        },
+        "completedFrame": {
+          "sceneEpoch": 2,
+          "measurementGeneration": 1,
+          "recordAttemptSerial": 12,
+          "recordSerial": 12,
+          "submissionSerial": 12,
+          "completionSerial": 12,
+          "simulationTick": 2871,
+          "frameSlot": 0
+        },
+        "presented": true,
+        "nativePngSha256": "1603dfe84331c1a468e48f4e360643ccd027baac713d7ecb79b05e7fbc6309de",
+        "captureManifestSha256": "bb91a24fe69b392b6b95cb474b9296c8b8226e27c814ccde405965ccbfb0f90f"
+      },
+      "after": {
+        "fixtureManifestSha256": "5c539815f6f0b273aa82f69fea4b3241dd96d908fb4624b8308ad012ecfa2864",
+        "checkpoint": "bellwether-church-bend-trail",
+        "townManifestSha256": "abc87a0f32ce4ed0199c0610f9bf1249c74c30c00da57e79347916d4c038e0d7",
+        "townSha256": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+        "executableSha256": "b565cbf6f25012e9010137f43979b2eb5b0bdc46651c1171332c285d91f0aeca",
+        "fixtureResidentSha256": "10bd7562fa275e87e414f95a185025af92263a6efaaeeb0dbf20cead00317884",
+        "buildId": "1.8.0",
+        "camera": {
+          "x": 63.0,
+          "z": 68.699997,
+          "yaw": 2.5,
+          "pitch": -0.15
+        },
+        "supportWorldY": -2.84,
+        "standingEyeWorldY": -1.19,
+        "resident": {
+          "foot": [
+            71.300003,
+            -2.54421,
+            75.199997
+          ],
+          "yaw": -1.570796,
+          "idleSeconds": 0.0,
+          "chapterLine": "",
+          "registerInterpreted": false
+        },
+        "heldLightKind": 2,
+        "swordStowBlend": 1.0,
+        "fireLighting": {
+          "count": 2,
+          "emitters": [
+            {
+              "stableId": 1111708236,
+              "positionStrength": [
+                70.6480026,
+                -0.84278661,
+                74.1800003,
+                0.927677393
+              ],
+              "colourIntensity": [
+                1,
+                0.540688038,
+                0.152902067,
+                0.927677393
+              ]
+            },
+            {
+              "stableId": 1279348308,
+              "positionStrength": [
+                63.4722519,
+                -1.71572065,
+                69.0306473,
+                0.686399996
+              ],
+              "colourIntensity": [
+                1,
+                0.426759988,
+                0.0815246254,
+                0.686399996
+              ]
+            },
+            {
+              "stableId": 0,
+              "positionStrength": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "colourIntensity": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "stableId": 0,
+              "positionStrength": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "colourIntensity": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "fireQuality": {
+          "quality": "High",
+          "volumeSteps": 10,
+          "reflectionSamples": 2,
+          "reflectedVolumeSteps": 8
+        },
+        "shadowQuality": {
+          "mode": "higher",
+          "localPrimarySamples": 4,
+          "skyPrimarySamples": 2,
+          "reserved": 0
+        },
+        "lightAttribution": "production",
+        "device": {
+          "gpuName": "NVIDIA GeForce RTX 5050 Laptop GPU",
+          "vendorId": 4318,
+          "deviceId": 11672
+        },
+        "presentation": {
+          "renderScale": 1.0,
+          "dispatchWidth": 960,
+          "dispatchHeight": 540,
+          "swapchainWidth": 960,
+          "swapchainHeight": 540,
+          "swapchainFormat": 44
+        },
+        "rtPipeline": {
+          "executionBackend": "RayTracingPipeline",
+          "instrumentation": "diagnostic",
+          "dielectricQuality": "high",
+          "bundleKey": "diagnostic_high_pair",
+          "opaqueFast": {
+            "key": "diagnostic_high_opaque_fast",
+            "sha256": "eb6916bd0e797f504d4b5471b90f1a30596c86264258cccbdcf4ce07c9bbe802"
+          },
+          "genericDielectric": {
+            "key": "diagnostic_high_generic_dielectric",
+            "sha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01"
+          },
+          "activeStrategy": "generic-dielectric",
+          "activeKey": "diagnostic_high_generic_dielectric",
+          "activeSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+          "waterQuality": "high"
+        },
+        "completedFrame": {
+          "sceneEpoch": 2,
+          "measurementGeneration": 1,
+          "recordAttemptSerial": 12,
+          "recordSerial": 12,
+          "submissionSerial": 12,
+          "completionSerial": 12,
+          "simulationTick": 2871,
+          "frameSlot": 0
+        },
+        "presented": true,
+        "nativePngSha256": "b2cf20cba64193bf46a599e5f97807c0116ba28543105330d7cadb2d322f34dd",
+        "captureManifestSha256": "cd35134ed36a692b9d287ddbddbeb71c4fc7c99f320b0cedcaab3afb4661443e"
+      },
+      "pair": {
+        "file": "trail-before-after.jpg",
+        "sha256": "428aeac03598cc17815b129c0ccdecf509a85266c9d73e7f500d1a7511ac0392"
+      }
+    }
+  }
+}

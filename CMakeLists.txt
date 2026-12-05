@@ -35,8 +35,23 @@ option(HORDE_RT_SHIPPING17_CONTENT "Explicit 1.7 ordinary-package flask and revi
 option(HORDE_RT_WINDOWS_ACCEPTANCE "Require isolated state for an interactive Windows development acceptance package" OFF)
 option(HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE "Enable the isolated private Bellwether package in Windows Release" OFF)
 option(HORDE_RT_WINDOWS_BELLWETHER_RELEASE "Enable Bellwether in the ordinary Windows 1.8 package" OFF)
+option(HORDE_RT_WINDOWS_PATH_TRACING "Include the opt-in Vulkan path tracing mode in the Windows game" OFF)
+option(HORDE_RT_WINDOWS_TEMPORAL "Include the optional temporal reconstruction shaders for Windows validation" OFF)
+option(HORDE_RT_WINDOWS_DLSS "Include NVIDIA DLSS for private Windows Vulkan validation" OFF)
+option(HORDE_RT_WINDOWS_FSR "Include AMD FSR upscaling for private Windows Vulkan validation" OFF)
 option(HORDE_RT_ACTOR_WORKER_EXPERIMENT "Opt-in exclusive CPU actor preparation experiment; not admitted for shipping" OFF)
 option(HORDE_RT_FRAME_STAGE_PROBE "Opt-in GPU AS/dispatch/transfer observation; no shader changes" OFF)
+
+if(HORDE_RT_WINDOWS_DLSS AND
+   (NOT WIN32 OR NOT HORDE_RT_BUILD_VULKAN_TARGETS OR NOT HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW OR
+    HORDE_RT_WINDOWS_BELLWETHER_RELEASE))
+    message(FATAL_ERROR "Windows DLSS requires the private Windows Vulkan game build.")
+endif()
+if(HORDE_RT_WINDOWS_FSR AND
+   (NOT WIN32 OR NOT HORDE_RT_BUILD_VULKAN_TARGETS OR NOT HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW OR
+    HORDE_RT_WINDOWS_BELLWETHER_RELEASE))
+    message(FATAL_ERROR "Windows FSR requires the private Windows Vulkan game build.")
+endif()
 
 if((HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE OR HORDE_RT_WINDOWS_BELLWETHER_RELEASE) AND
    (NOT WIN32 OR NOT HORDE_RT_BUILD_VULKAN_TARGETS OR NOT HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW OR
@@ -475,6 +490,15 @@ if(HORDE_RT_BUILD_VULKAN_TARGETS)
     target_link_libraries(horde_rt_probe_core PUBLIC Vulkan::Vulkan horde_gameplay_simulation horde_world_streaming)
     horde_rt_attach_raygen_artifacts(horde_rt_probe_core)
     horde_rt_apply_raygen_policy(horde_rt_probe_core Windows)
+    if(WIN32 AND (HORDE_RT_WINDOWS_DLSS OR HORDE_RT_WINDOWS_FSR))
+        horde_rt_attach_reconstruction_guides(horde_rt_probe_core "${PROJECT_SOURCE_DIR}" Windows)
+    elseif(WIN32 AND HORDE_RT_WINDOWS_TEMPORAL)
+        horde_rt_attach_reconstruction_guides(horde_rt_probe_core "${PROJECT_SOURCE_DIR}" WindowsTemporal)
+    endif()
+    if(WIN32 AND HORDE_RT_WINDOWS_PATH_TRACING)
+        include(cmake/HordeRtPathTracing.cmake)
+        horde_rt_attach_windows_path_tracing(horde_rt_probe_core)
+    endif()
     include(cmake/HordeRtRegionPages.cmake)
     horde_rt_attach_private_region_pages(horde_rt_probe_core)
     set(HORDE_RT_BELLWETHER_RAY_WITNESS_ROOT "" CACHE PATH "Private Windows Debug Bellwether ray-witness shaders")
@@ -611,8 +635,19 @@ if(HORDE_RT_BUILD_VULKAN_TARGETS AND HORDE_RT_BUILD_WINDOWS_DIAGNOSTIC_WINDOW AN
         HORDE_RT_DISPLAY_VERSION="${HORDE_RT_DISPLAY_VERSION}"
         HORDE_RT_PACKAGE_VERSION="${HORDE_RT_PACKAGE_VERSION}"
         HORDE_RT_BUILD_ID="${HORDE_RT_BUILD_ID}"
+        HORDE_RT_WINDOWS_TEMPORAL=$<OR:$<BOOL:${HORDE_RT_WINDOWS_TEMPORAL}>,$<BOOL:${HORDE_RT_WINDOWS_DLSS}>,$<BOOL:${HORDE_RT_WINDOWS_FSR}>>
+        HORDE_RT_WINDOWS_DLSS=$<BOOL:${HORDE_RT_WINDOWS_DLSS}>
+        HORDE_RT_WINDOWS_FSR=$<BOOL:${HORDE_RT_WINDOWS_FSR}>
         $<$<CONFIG:Debug>:HORDE_RT_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}">
     )
+    if(HORDE_RT_WINDOWS_DLSS)
+        include(cmake/HordeRtWindowsDlss.cmake)
+        horde_rt_attach_private_windows_dlss(horde_rt_diagnostic_window)
+    endif()
+    if(HORDE_RT_WINDOWS_FSR)
+        include(cmake/HordeRtWindowsFsr.cmake)
+        horde_rt_attach_private_windows_fsr(horde_rt_diagnostic_window)
+    endif()
     if(HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE)
         target_compile_definitions(horde_rt_diagnostic_window PRIVATE
             $<$<CONFIG:Release>:HORDE_RT_WINDOWS_BELLWETHER_CANDIDATE=1>)
@@ -893,6 +928,14 @@ if(BUILD_TESTING)
     target_compile_definitions(horde_rt_pipeline_bundle_contracts_tests PRIVATE
         HORDE_RT_SELECTED_INSTRUMENTATION=0 HORDE_RT_SELECTED_DIELECTRIC_QUALITY=0)
     horde_rt_attach_raygen_artifacts(horde_rt_pipeline_bundle_contracts_tests)
+    if(WIN32 AND (HORDE_RT_WINDOWS_DLSS OR HORDE_RT_WINDOWS_FSR))
+        horde_rt_attach_reconstruction_guides(horde_rt_pipeline_bundle_contracts_tests "${PROJECT_SOURCE_DIR}" Windows 0 0)
+    elseif(WIN32 AND HORDE_RT_WINDOWS_TEMPORAL)
+        horde_rt_attach_reconstruction_guides(horde_rt_pipeline_bundle_contracts_tests "${PROJECT_SOURCE_DIR}" WindowsTemporal 0 0)
+    endif()
+    if(WIN32 AND HORDE_RT_WINDOWS_PATH_TRACING AND TARGET horde_rt_windows_path_trace_shader)
+        horde_rt_attach_windows_path_tracing(horde_rt_pipeline_bundle_contracts_tests)
+    endif()
     add_test(NAME horde_rt_pipeline_bundle_contracts_tests COMMAND horde_rt_pipeline_bundle_contracts_tests)
 
     function(horde_rt_add_pipeline_variant_fixture target_name instrumentation quality opaque_hash generic_hash required_key)
@@ -1186,6 +1229,8 @@ if(BUILD_TESTING)
     add_test(NAME horde_rt_f01_north_grove_tests COMMAND horde_rt_forest_dressing_tests --f01-north68)
     set_tests_properties(horde_rt_f01_north_grove_tests PROPERTIES TIMEOUT 30)
     add_test(NAME horde_rt_forest_surroundings_native_tests COMMAND horde_rt_forest_dressing_tests --surroundings480)
+    add_test(NAME horde_rt_bellwether_benchmark_track_tests COMMAND horde_rt_forest_dressing_tests --bellwether-benchmark-track)
+    set_tests_properties(horde_rt_bellwether_benchmark_track_tests PROPERTIES TIMEOUT 360)
     set_tests_properties(horde_rt_forest_surroundings_native_tests PROPERTIES TIMEOUT 360)
     add_test(NAME horde_rt_forest_containment_tests COMMAND horde_rt_forest_dressing_tests --containment)
     set_tests_properties(horde_rt_forest_containment_tests PROPERTIES TIMEOUT 180)
@@ -1297,6 +1342,9 @@ if(BUILD_TESTING)
         add_test(NAME horde_rt_windows_benchmark_summary_review_contract_tests
             COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File
                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/WindowsBenchmarkSummaryReviewContracts.ps1)
+        add_test(NAME horde_rt_capture_readback_bound_tests
+            COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/CaptureReadbackBoundSourceTests.ps1)
         add_test(NAME horde_rt_pipeline_policy_execution_tests
             COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File
                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/RtPipelinePolicyExecutionTests.ps1
@@ -1811,21 +1859,26 @@ if(BUILD_TESTING)
                 set(HORDE_RT_WINDOWS_CONTAINMENT_QUALITY
                     ${HORDE_RT_DIELECTRIC_QUALITY_OVERRIDE})
             endif()
+            get_target_property(HORDE_RT_WINDOWS_CONTAINMENT_GUIDES horde_rt_probe_core
+                HORDE_RT_RECONSTRUCTION_SHADER_DIRECTORY)
+            set(HORDE_RT_WINDOWS_CONTAINMENT_ARGS
+                -TargetPath $<TARGET_FILE:horde_rt_diagnostic_window>
+                -TargetPlatform Windows
+                -Instrumentation ${HORDE_RT_WINDOWS_CONTAINMENT_INSTRUMENTATION}
+                -Quality ${HORDE_RT_WINDOWS_CONTAINMENT_QUALITY})
+            if(HORDE_RT_WINDOWS_CONTAINMENT_GUIDES)
+                list(APPEND HORDE_RT_WINDOWS_CONTAINMENT_ARGS
+                    -ReconstructionShaderDirectory "${HORDE_RT_WINDOWS_CONTAINMENT_GUIDES}")
+            endif()
             add_test(NAME horde_rt_final_windows_bundle_containment
                 COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File
                     ${CMAKE_CURRENT_SOURCE_DIR}/tools/InspectRtPipelineBundleContainment.ps1
-                    -TargetPath $<TARGET_FILE:horde_rt_diagnostic_window>
-                    -TargetPlatform Windows
-                    -Instrumentation ${HORDE_RT_WINDOWS_CONTAINMENT_INSTRUMENTATION}
-                    -Quality ${HORDE_RT_WINDOWS_CONTAINMENT_QUALITY})
+                    ${HORDE_RT_WINDOWS_CONTAINMENT_ARGS})
             add_test(NAME horde_rt_final_windows_bundle_containment_controls
                 COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File
                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/RtPipelineBundleContainmentTests.ps1
                     -Scanner ${CMAKE_CURRENT_SOURCE_DIR}/tools/InspectRtPipelineBundleContainment.ps1
-                    -TargetPath $<TARGET_FILE:horde_rt_diagnostic_window>
-                    -TargetPlatform Windows
-                    -Instrumentation ${HORDE_RT_WINDOWS_CONTAINMENT_INSTRUMENTATION}
-                    -Quality ${HORDE_RT_WINDOWS_CONTAINMENT_QUALITY}
+                    ${HORDE_RT_WINDOWS_CONTAINMENT_ARGS}
                     -PowerShellExecutable ${HORDE_RT_POWERSHELL_EXECUTABLE})
             add_test(NAME horde_rt_final_windows_bundle_containment_registration
                 COMMAND ${HORDE_RT_POWERSHELL_EXECUTABLE} -NoProfile -File

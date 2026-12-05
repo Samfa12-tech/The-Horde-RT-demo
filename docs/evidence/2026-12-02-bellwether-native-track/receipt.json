@@ -1,0 +1,205 @@
+{
+  "platform": "Windows",
+  "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+  "driver": "621.47",
+  "backend": "RayTracingPipeline",
+  "build": "Local Windows Debug, Diagnostic/High shader pair",
+  "executableSha256": "51e58c435387fa679627edc660eee918c3366c124ba98a2039cae1dc82961af7",
+  "comparisonProfile": "Hidden Windows client, 100% render scale. DLSS off.",
+  "submittedDimensions": {
+    "internalExtent": [
+      1232,
+      803
+    ],
+    "outputExtent": [
+      1232,
+      803
+    ],
+    "cameraAspect": 1.53424656,
+    "presentationTransform": 0,
+    "dynamicResolutionEnabled": false,
+    "linearBlit": false,
+    "aspectPreserved": true
+  },
+  "pipeline": {
+    "executionBackend": "RayTracingPipeline",
+    "instrumentation": "diagnostic",
+    "dielectricQuality": "high",
+    "bundleKey": "diagnostic_high_pair",
+    "opaqueFast": {
+      "key": "diagnostic_high_opaque_fast",
+      "sha256": "eb6916bd0e797f504d4b5471b90f1a30596c86264258cccbdcf4ce07c9bbe802"
+    },
+    "genericDielectric": {
+      "key": "diagnostic_high_generic_dielectric",
+      "sha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01"
+    },
+    "activeStrategy": "generic-dielectric",
+    "activeKey": "diagnostic_high_generic_dielectric",
+    "activeSha256": "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01",
+    "waterQuality": "mobile"
+  },
+  "shadow": {
+    "mode": "current",
+    "localPrimarySamples": 1,
+    "skyPrimarySamples": 1,
+    "reserved": 0
+  },
+  "fire": {
+    "quality": "Low",
+    "volumeSteps": 2,
+    "reflectionSamples": 1,
+    "reflectedVolumeSteps": 2
+  },
+  "mist": false,
+  "dust": 0,
+  "residentFixtureSha256": {
+    "base-color.windows.ktx2": "a6b150a54e3b5ae66513b104078960a96d4d7d6a45e0c95201407174bb574feb",
+    "orm.windows.ktx2": "e66ba00bbb9669ec62d322549972b700bf9e8fe427dc48ec56348215052cbafd",
+    "normal.windows.ktx2": "d00d3af09449b6edf2331d7fcf49b96fe1eca16607bd4a7264787946ff3d4050",
+    "resident.glb": "61cb373e266f311d453f0f0d04262ab011e6b4e4c2ca46c355c3b73f448b9827",
+    "asset.manifest.json": "e2c05da7ef2867a9d531c0b3b9bc115460d683f7f850debd154287580047a341"
+  },
+  "tavernAssetSha256": {
+    "bellwether-tavern-v1.glb": "430603d0308dce38b9978f7c6195dd25036f0dd1928df54a717b39328aeaf44b",
+    "bellwether-south-door.glb": "bbab267a6643b9a06353ce203c9e115032480c523ab010b48b764fe1950dadb9",
+    "mill-waterwheel.glb": "848c723d3b04de91da33aad231b61c8ea6700f9d977cc8e12fdd9fa47c557145",
+    "asset.manifest.json": "551f4c3e8a13884ae60997ab2322c50fd41593a3bdcdc57a9a5e1698484772ed",
+    "south-door.manifest.json": "ec9ea1c3e1cf79e03813781e33b6196cd89cc5c8363eeea5a2d85b663022f550",
+    "mill-bench-drive.glb": "d336e1c7ed136aebc09e21a32b22c6af51a36fb5779da8608ce3b1f814d48f71",
+    "mill-waterwheel.manifest.json": "a69e877ec88197ef4d5cd6308f56ce028d023041fcd3b1ad5e9c76ac51d9cc20",
+    "mill-bench-drive.manifest.json": "fa51c54444ee2209d30d461f5a94f0aa9a13cc0fb4bfc2d39ed2a6086ffd05f5",
+    "road-silver.manifest.json": "cd36eb7dbfcb033ac5ab345134fd3f8b97462b4b14b9c02c858775a441d6b3ab",
+    "road-silver.glb": "6e7bdce26c3eeddfdb7a1c78278eec32e0b83ef2e6b87a7bad35a124de4c35fa"
+  },
+  "forestRosterSha256": "9eb530ab24a61500df09dd2ddb5e1081c72fcafdc68799faa65e81824a7e3a95",
+  "excludedWindowsRun": {
+    "executableSha256": "3d1c1294daaa7354b3bb7cc116fe7934421022628101be2e0a43955fa5663fb3",
+    "internal": [
+      640,
+      360
+    ],
+    "output": [
+      1280,
+      720
+    ],
+    "completedFrames": 5327,
+    "reason": "Earlier harness forced the Android resolution. Excluded from the Windows benchmark."
+  },
+  "analysis": {
+    "track": "bellwether-track-v1",
+    "complete": true,
+    "classification": "private",
+    "platform": "Windows",
+    "backend": "RayTracingPipeline",
+    "internal": [
+      1232,
+      803
+    ],
+    "output": [
+      1232,
+      803
+    ],
+    "measuredShaderSha256s": [
+      "b1cbf5ccc0df37740357cb43f76fb31689b6c2d81bb93deb941bc31b0dd9ef01"
+    ],
+    "warmupSamples": 2530,
+    "sections": {
+      "gate": {
+        "cpuCycleMilliseconds": {
+          "count": 1266,
+          "mean": 26.576286808846763,
+          "median": 26.0822,
+          "p95": 30.9087,
+          "p99": 36.7301,
+          "maximum": 53.439,
+          "minimum": 22.7448
+        },
+        "gpuRtMilliseconds": {
+          "count": 1266,
+          "mean": 5.477388208530805,
+          "median": 4.736512,
+          "p95": 8.404128,
+          "p99": 9.09264,
+          "maximum": 9.457152,
+          "minimum": 4.073504
+        },
+        "cpuCyclesOver50ms": 1,
+        "gpuRtCommandsOver50ms": 0
+      },
+      "market": {
+        "cpuCycleMilliseconds": {
+          "count": 982,
+          "mean": 26.97126018329939,
+          "median": 26.558950000000003,
+          "p95": 30.5674,
+          "p99": 32.7881,
+          "maximum": 41.1485,
+          "minimum": 22.6976
+        },
+        "gpuRtMilliseconds": {
+          "count": 982,
+          "mean": 5.909487771894094,
+          "median": 5.803584,
+          "p95": 9.169408,
+          "p99": 10.003712,
+          "maximum": 10.604512,
+          "minimum": 4.25328
+        },
+        "cpuCyclesOver50ms": 0,
+        "gpuRtCommandsOver50ms": 0
+      },
+      "threshold": {
+        "cpuCycleMilliseconds": {
+          "count": 293,
+          "mean": 28.712865187713312,
+          "median": 28.3352,
+          "p95": 32.4641,
+          "p99": 36.3618,
+          "maximum": 46.2212,
+          "minimum": 23.2599
+        },
+        "gpuRtMilliseconds": {
+          "count": 293,
+          "mean": 7.779355740614334,
+          "median": 7.157216,
+          "p95": 10.722624,
+          "p99": 13.07152,
+          "maximum": 16.080128,
+          "minimum": 6.024192
+        },
+        "cpuCyclesOver50ms": 0,
+        "gpuRtCommandsOver50ms": 0
+      },
+      "staffed-interior": {
+        "cpuCycleMilliseconds": {
+          "count": 175,
+          "mean": 28.285033714285714,
+          "median": 28.0954,
+          "p95": 31.3962,
+          "p99": 36.8757,
+          "maximum": 38.1682,
+          "minimum": 22.9363
+        },
+        "gpuRtMilliseconds": {
+          "count": 175,
+          "mean": 7.3574912,
+          "median": 6.806816,
+          "p95": 8.647936,
+          "p99": 9.294496,
+          "maximum": 10.482208,
+          "minimum": 6.111168
+        },
+        "cpuCyclesOver50ms": 0,
+        "gpuRtCommandsOver50ms": 0
+      }
+    },
+    "presentationIntervalScope": "Hidden Windows surface. No display pacing claim."
+  },
+  "artifacts": {
+    "completedFramesCsvSha256": "fd9fd185fceee47bf8241a42550f3fdf1f74c68b064f24ad507aaf60cb9640b5",
+    "startPngSha256": "716de0d0293179f698775d6cd1b51b08b9f3e7ac8373956d5c467605ae0e259f",
+    "finalPngSha256": "1546401fc3b81cee4bbfbf35da96205f159d6b31f0538bcbad245650e497b337",
+    "identitiesJournalSha256": "95f95d8887e847519dd363f7ccf5280fb80b67de12d5c0931a62f5cc20f5fe36"
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "candidateCommit": "02168bbf6e9cd9c301820cab3a1ab71f9a5f49b4",
+  "copiedLookoutSha256": "73b513b21f12de701c38aff0f0e4f4fecce0abbc625b20851218f5050b1d41ea",
+  "copiedLookoutSchema": 1,
+  "windows": {
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "driver": "621.47",
+    "backend": "RayTracingPipeline",
+    "renderSize": [
+      1232,
+      803
+    ],
+    "outputSize": [
+      1232,
+      803
+    ],
+    "settingsSha256": "8129c3002d7d9a1737262348b80ed3ef415caf35a62ca6d2397998eb6e780bf2",
+    "scalePercent": 100,
+    "confirmedShadow": "Higher (2)",
+    "capFps": 30,
+    "ownerSlotsAndSettingsPreserved": true
+  },
+  "visits": [
+    {
+      "purpose": "Before changing the well",
+      "exeSha256": "e92c9f583f30625ef00637c82d6ff5a268c7091494b3153ff82f359b901e16c9",
+      "townSha256": "b987cc7175f1f2d91d5415e80aaae34759882b20acb687286542764d252ce09b",
+      "reached": [
+        "market",
+        "fingerpost",
+        "raised side of ramp"
+      ],
+      "stoppedXZ": [
+        78.4511,
+        127.5896
+      ],
+      "diagnosticRecovery": "1.17 m east in 0.6 s after change of heading and end of unassisted test"
+    },
+    {
+      "purpose": "Relocated table, previous hearth hint",
+      "exeSha256": "cb97fa684d1febaefe5eea2aedeb64d34674de5120cb5e08a2cfe8e58cfda8a3",
+      "townSha256": "d877adc0d293934b40c310cd97c595e6c505898770f84edf4381d9400c411e66",
+      "reached": [
+        "market",
+        "tavern",
+        "Kit and keeper",
+        "dealer",
+        "returned to tavern",
+        "earned slot reload"
+      ],
+      "preReloadRestAttemptsMetresFromMark": [
+        2.68,
+        1.81
+      ],
+      "preReloadRestSucceeded": false,
+      "healedAfterFirstReload": true,
+      "restoredResourcesAfterSecondReload": [
+        3,
+        2
+      ]
+    },
+    {
+      "purpose": "Relocated table and revised service hint",
+      "exeSha256": "a7adac182664f96deab514e73ff5493be502453aadf0ece931a5b2e94ad7faf2",
+      "townSha256": "d877adc0d293934b40c310cd97c595e6c505898770f84edf4381d9400c411e66",
+      "orderedUnaidedAgentRunPassed": true,
+      "observedHearthConversation": {
+        "hub.kit_introduce": "Kit",
+        "hub.horde_army": "Tavern keeper",
+        "hub.hoard_answer": "Kit",
+        "hub.record_keeper_lead": ""
+      },
+      "firstFullResourcesHud": [
+        1796375572.9952264,
+        "view-201244-d5c0.jpg"
+      ],
+      "firstMenuLoad": 1796375755.1107078,
+      "squareAfterRecoveryBeforeReload": [
+        1796375634.8528721,
+        81.2452,
+        130.9642
+      ],
+      "backInTavernBeforeReload": [
+        1796375672.8974562,
+        82.0746,
+        118.3324
+      ],
+      "reloadedFullResourcesAndCompass": "view-201559-799a.jpg",
+      "earnedSavesAfterRun": [
+        {
+          "sha256": "621b50d786361f605ae8baf8250785dcc1d91776860ff205724165ff15c1976b",
+          "schema": 22,
+          "contentRevision": 3,
+          "checkpoint": 4,
+          "zone": 1,
+          "position": [
+            84.5199966430664,
+            -8.709550857543945,
+            107.68000030517578
+          ],
+          "vitality": 3,
+          "flaskCharges": 2,
+          "hearthLines": 3,
+          "tavernLines": 3,
+          "archive": 0,
+          "shrineReveal": false,
+          "registerRecovered": false,
+          "registerInterpreted": false,
+          "coins": 0,
+          "registerReward": false,
+          "hinge": false,
+          "ward": false,
+          "millPrep": 0,
+          "shorePractice": false,
+          "silver": 0,
+          "ragDelivered": false,
+          "ankleAssessed": false,
+          "millTally": 0,
+          "compass": true,
+          "record": "slot-1-auto.hrd"
+        }
+      ]
+    }
+  ],
+  "art": {
+    "unmovedWalkableTriangleKeys": 4947,
+    "visibleTableTriangles": 1460,
+    "tableContactTriangles": 748,
+    "obsoleteIronFacesRemovedFromRender": 72,
+    "unrelatedCollisionChanged": false
+  },
+  "windowsChecks": {
+    "marketPositionsFailingBefore": 2,
+    "marketPositionsPassingAfter": 2,
+    "sameCameraControlQualification": "Before image retained; zero primary arm pixels at this marked view. Corrected capture passes.",
+    "ordinaryHearthContinue": {
+      "player_xz": [
+        84.52,
+        107.68
+      ],
+      "yaw": -1.4,
+      "pitch": -0.22,
+      "rt_presented": true,
+      "backend": "RayTracingPipeline",
+      "render_size": [
+        1232,
+        803
+      ],
+      "output_size": [
+        1232,
+        803
+      ]
+    }
+  },
+  "android": {
+    "privateApkSha256": "906c1ca6f302d6ba9f4c63a23a8b9ecfd9d881aebaff66f41dfde1333f0a8b53",
+    "runtimeTownAndContactFilesMatchWindows": true,
+    "signatureV2": true,
+    "zipalign16KiB": true,
+    "unitTestsHealingFlaskHud": 8,
+    "temporalPlayerDefault": "Linear",
+    "temporalOptInAvailableInBellwether18Release": true,
+    "finalApkPhysicalVerification": "pending; no handset connected"
+  }
+}

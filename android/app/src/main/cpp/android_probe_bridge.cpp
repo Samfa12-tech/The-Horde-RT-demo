@@ -144,6 +144,10 @@ constexpr float kDefaultAndroidRtRenderScale = 0.50f;
 constexpr uint32_t kMaxFramesInFlight = 1u;
 #if HORDE_RT_BELLWETHER_RESIDENT_CANDIDATE
 constexpr std::int32_t kBellwetherDoorwayMeasurementCheckpoint = 337;
+constexpr std::int32_t kBellwetherBenchmarkTrackCheckpoint = 360;
+#if HORDE_RT_ANDROID_TEMPORAL
+constexpr std::int32_t kBellwetherQuarterScaleTrackCheckpoint = 399;
+#endif
 #if HORDE_RT_BELLWETHER_COMBINED_RESIDENTS
 constexpr std::int32_t kBellwetherResidentRoundtripMeasurementCheckpoint = 347;
 constexpr std::int32_t kBellwetherWestRoundtripMeasurementCheckpoint = 349;
@@ -155,6 +159,10 @@ using BellwetherMeasurementRoute = horde::gameplay::validation::BellwetherMeasur
 
 std::optional<BellwetherMeasurementRoute> BellwetherMeasurementForCheckpoint(std::int32_t id) {
     if (id == kBellwetherDoorwayMeasurementCheckpoint) return BellwetherMeasurementRoute::Doorway;
+    if (id == kBellwetherBenchmarkTrackCheckpoint) return BellwetherMeasurementRoute::BenchmarkTrack;
+#if HORDE_RT_ANDROID_TEMPORAL
+    if (id == kBellwetherQuarterScaleTrackCheckpoint) return BellwetherMeasurementRoute::QuarterScaleTrack;
+#endif
 #if HORDE_RT_BELLWETHER_COMBINED_RESIDENTS
     if (id == kBellwetherResidentRoundtripMeasurementCheckpoint) return BellwetherMeasurementRoute::EastRoundTrip;
 #if HORDE_RT_BELLWETHER_RELIC_DEALER_CANDIDATE
@@ -168,6 +176,8 @@ const char* BellwetherMeasurementLogTag(BellwetherMeasurementRoute route) {
     switch (route) {
     case BellwetherMeasurementRoute::EastRoundTrip: return "HORDE_BELLWETHER_RESIDENT_ROUNDTRIP";
     case BellwetherMeasurementRoute::WestRoundTrip: return "HORDE_BELLWETHER_WEST_ROUNDTRIP";
+    case BellwetherMeasurementRoute::BenchmarkTrack: return "HORDE_BELLWETHER_BENCHMARK_TRACK";
+    case BellwetherMeasurementRoute::QuarterScaleTrack: return "HORDE_BELLWETHER_QUARTER_SCALE_TRACK";
     default: return "HORDE_BELLWETHER_DOORWAY";
     }
 }
@@ -367,6 +377,7 @@ std::atomic<int> gMotionStatus{0}; // 0 none, 1 requested, 2 active, 3 complete,
 std::atomic<bool> gMotionReleaseRequested{false};
 std::atomic<bool> gMotionValidationRequested{false};
 #endif
+std::atomic<bool> gTemporalReconstructionForLaunch{false};
 
 struct AndroidDeviceContext
 {
@@ -553,7 +564,6 @@ struct RetiredAndroidDevice
     std::uint64_t surfaceGeneration = 0u;
 };
 RetiredAndroidDevice gRetiredDevice;
-constexpr auto kRetiredDeviceLifetime = std::chrono::seconds(15);
 // Failed retirement retains exactly one context; a later lifecycle action may
 // retry its proof, but can never overwrite it with another device/swapchain.
 std::atomic<bool> gSurfaceRetirementBlocked{false};
@@ -836,6 +846,18 @@ horde::graphics::GraphicsScene GraphicsSceneForProfile(
     return profile == RtSceneProfile::GraphicsPreview ? horde::graphics::GraphicsScene::Preview :
         profile == RtSceneProfile::EntryMenu ? horde::graphics::GraphicsScene::EntryMenu :
         horde::graphics::GraphicsScene::Showcase;
+}
+
+horde::vulkan::raytracing::RtReconstructionGuideMode AndroidReconstructionGuides(
+    const SwapchainContext& context, horde::vulkan::raytracing::RtSceneProfile profile)
+{
+    using namespace horde::vulkan::raytracing;
+    if (!gTemporalReconstructionForLaunch.load(std::memory_order_acquire) ||
+        profile != RtSceneProfile::Showcase || context.environmentSurvey)
+        return RtReconstructionGuideMode::Off;
+    std::lock_guard lock(gOpeningBenchmarkMutex);
+    return gOpeningBenchmarkOwner.WantsShowcase() ? RtReconstructionGuideMode::Off :
+        RtReconstructionGuideMode::Temporal;
 }
 
 horde::vulkan::raytracing::RtSceneProfile DesiredProfile(
@@ -1370,8 +1392,10 @@ void PublishSimulationUiState()
     else if ((contextualControls & (1 << 9)) == 0 &&
              simulation.tavernDoorAction != horde::gameplay::bellwether::DoorAction::None)
         contextualControls |= (static_cast<int>(simulation.tavernDoorAction) << 22) | 1;
-    else if ((contextualControls & (1 << 9)) == 0 && simulation.tavernConversationAvailable)
+    else if ((contextualControls & (1 << 9)) == 0 && simulation.tavernConversationAvailable) {
         contextualControls |= (1 << 14) | 1;
+        contextualControls |= static_cast<int>(simulation.HearthKitBearing()) << 25;
+    }
     else if ((contextualControls & (1 << 9)) == 0 && simulation.kitTreasureTalkAvailable) {
         // Optional action 6 shares the interact-label field with the grate and tally.
         contextualControls |= INT32_MIN | (6 << 25) | 1;
@@ -1471,6 +1495,7 @@ void PublishSimulationUiState()
             actionable=true;
         } else if (action==OrdinarySilverAction::Sold) {
             detail=54;
+            actionable=true;
         } else {
             detail=52;
             actionable=true;
@@ -1490,6 +1515,10 @@ void PublishSimulationUiState()
         contextualControls |= INT32_MIN | (localReadingDetail << 25) |
             (simulation.openLocalReading != LocalReading::None ? (1 << 28) : 0) |
             (simulation.localReadingTarget == LocalReading::HouseBStockLedger ? (1 << 29) : 0) | 1;
+    }
+    else if ((contextualControls & (1 << 9)) == 0 &&
+             simulation.residentGreeting!=horde::gameplay::dialogue::Line::None) {
+        contextualControls |= INT32_MIN | (1 << 28) | 1;
     }
     // Keep the grounded reunion action available beside the return-rope prompt.
     if (simulation.NeedsRaiseLanternPrompt()) contextualControls |= (1 << 13) | 2;
@@ -1853,16 +1882,14 @@ void CaptureConsentedPlaytestFrameOnRenderOwner(SwapchainContext& context,
     }
     if (!framePresented || !context.capabilities.rtScene.presented ||
         !framePaused || !pauseAcknowledged) return;
-    const auto extent = context.rtScene.DispatchExtent();
-    const auto sourcePixels = static_cast<std::uint64_t>(extent.width) * extent.height;
     horde::vulkan::raytracing::PresentableTinyRtScene::StorageImageCapture raw;
     horde::reporting::PlaytestScreenshotPixels pixels;
     std::string diagnostic; // Never added to the public report/logged with user content.
     bool success = false;
     try
     {
-        success = sourcePixels != 0u && sourcePixels <= horde::reporting::kPlaytestScreenshotMaxSourcePixels &&
-            context.rtScene.CaptureStorageImage(raw, diagnostic) &&
+        success = context.rtScene.CaptureStorageImage(raw, diagnostic,
+                horde::reporting::kPlaytestScreenshotMaxSourcePixels) &&
             horde::reporting::ResizePlaytestScreenshotRgba(raw.width, raw.height, raw.rgba, pixels);
     }
     catch (...) { success = false; }
@@ -2276,6 +2303,9 @@ bool ResolveDebugCheckpoint(const std::int32_t id, DebugCheckpointSelection& sel
             selection.checkpoint.name = "bellwether-resident-roundtrip-measurement"; break;
         case BellwetherMeasurementRoute::WestRoundTrip:
             selection.checkpoint.name = "bellwether-west-roundtrip-measurement"; break;
+        case BellwetherMeasurementRoute::BenchmarkTrack:
+        case BellwetherMeasurementRoute::QuarterScaleTrack:
+            selection.checkpoint.name = horde::gameplay::validation::BellwetherMeasurementName(*route); break;
         default: selection.checkpoint.name = "bellwether-doorway-measurement"; break;
         }
         return true;
@@ -3938,7 +3968,8 @@ bool InitialiseRtSceneForSwapchain(SwapchainContext& context)
                                     context.executionBackend, context.sceneProfile, context.graphicsSettings.glassEnabled,
                                     context.pipelineCache,
                                     context.compiledPipelineCache != nullptr
-                                        ? &context.compiledPipelineCache->cache : nullptr, revivalBindings);
+                                        ? &context.compiledPipelineCache->cache : nullptr, revivalBindings, false,
+                                    AndroidReconstructionGuides(context,context.sceneProfile));
     // Bounded per-attempt CPU evidence; never emit frame-by-frame timings.
     // Log each attempt here so a subsequent rollback cannot overwrite it.
     const auto& measurements = context.rtScene.InitialiseMeasurements();
@@ -4420,7 +4451,8 @@ bool DestroySwapchainContext(SwapchainContext& context, bool allowDeviceReuse = 
     if(!context.environmentSurvey)gGameSimulation.InvalidateWorldZoneReadiness();
     (void)gGameSimulation.ConfigureSkeletonRevivalPresentation(++gPrivateRevivalResourceGeneration,0,0,false);
     context.rtScene.Destroy();
-    const bool keepDevice = liveShowcase && gRetiredDevice.handles.device == VK_NULL_HANDLE &&
+    const auto idleLifetime = gSurfaceSessions.IdlePipelineLifetime(context.surfaceGeneration);
+    const bool keepDevice = liveShowcase && idleLifetime.count() > 0 && gRetiredDevice.handles.device == VK_NULL_HANDLE &&
         context.compiledPipelineCache != nullptr && !context.compiledPipelineCache->cache.Empty() &&
         !context.compiledPipelineCache->cache.HasLiveLeases();
     if (!keepDevice && !DestroyAndroidPipelineState(context, context.surfaceGeneration)) return false;
@@ -4501,12 +4533,12 @@ bool DestroySwapchainContext(SwapchainContext& context, bool allowDeviceReuse = 
     {
         auto& retired = gRetiredDevice;
         retired.surfaceGeneration = context.surfaceGeneration;
-        retired.expires = std::chrono::steady_clock::now() + kRetiredDeviceLifetime;
+        retired.expires = std::chrono::steady_clock::now() + idleLifetime;
         std::swap(retired.handles, static_cast<AndroidDeviceContext&>(context));
         __android_log_print(ANDROID_LOG_INFO, kTag,
             "HORDE_RT_IDLE_DEVICE_RETAIN generation=%llu pipeline_pairs=%zu timeout_ms=%lld",
             static_cast<unsigned long long>(retired.surfaceGeneration), retired.handles.compiledPipelineCache->cache.Size(),
-            static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(kRetiredDeviceLifetime).count()));
+            static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(idleLifetime).count()));
     }
     else
     {
@@ -4617,10 +4649,29 @@ bool RenderFrame(SwapchainContext& context, bool& rtFramePresented, bool& resour
                     ? "owning GPU/present evidence or scene workload changed" : measurementDiagnostic.c_str());
             } else if (context.bellwetherDoorway->probe.Complete()) {
                 const auto route = context.bellwetherDoorway->MeasurementRoute();
+                const auto returns = context.bellwetherDoorway->probe.Returns();
+                if (context.bellwetherDoorway->probe.Track()) {
+                    horde::vulkan::raytracing::PresentableTinyRtScene::StorageImageCapture image;
+                    std::string diagnostic;
+                    bool captured = context.rtScene.CaptureStorageImage(image, diagnostic);
+                    if (captured) {
+                        const std::string name = horde::gameplay::validation::BellwetherMeasurementName(route);
+                        std::ofstream proof(std::filesystem::path(context.reportDirectory) /
+                            (name + "-final.ppm"), std::ios::binary | std::ios::trunc);
+                        proof << "P6\n" << image.width << ' ' << image.height << "\n255\n";
+                        for (std::size_t i = 0; i + 3 < image.rgba.size(); i += 4)
+                            proof.write(reinterpret_cast<const char*>(image.rgba.data() + i), 3);
+                        proof.flush();
+                        captured = bool(proof);
+                    }
+                    if (!captured)
+                        __android_log_print(ANDROID_LOG_WARN, kTag, "%s final capture unavailable",
+                                            BellwetherMeasurementLogTag(route));
+                }
                 context.bellwetherDoorway.reset();
                 context.lastInputOwnerSteadyNs = 0u;
                 gGameSimulation.ResetTiming();
-                __android_log_print(ANDROID_LOG_INFO, kTag, "%s complete returns=2", BellwetherMeasurementLogTag(route));
+                __android_log_print(ANDROID_LOG_INFO, kTag, "%s complete returns=%u", BellwetherMeasurementLogTag(route), returns);
             }
         }
 #endif
@@ -5660,6 +5711,12 @@ bool RenderFrame(SwapchainContext& context, bool& rtFramePresented, bool& resour
         evidenceFrame ? &observation : nullptr,
         horde::telemetry::RtStage::PresentCall);
     const VkResult presentResult = vkQueuePresentKHR(context.graphicsQueue, &presentInfo);
+    if (useRtFrame) context.rtScene.NotifyReconstructionPresented(
+        presentResult == VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR);
+    if (useRtFrame && presentResult == VK_SUCCESS && context.rtScene.ReconstructedFramesPresented() == 1)
+        __android_log_print(ANDROID_LOG_INFO,kTag,
+            "HORDE_RECONSTRUCTION_PRESENTED mode=temporal output=%ux%u",
+            context.swapchainExtent.width,context.swapchainExtent.height);
     // This observation precedes optional timing/reporting and recreation work:
     // a later failure must retain an actually accepted RT-produced present.
     if (!context.environmentSurvey && useRtFrame && !context.capabilities.rtScene.presented &&
@@ -6133,6 +6190,7 @@ void SwapchainRenderLoop()
     std::chrono::steady_clock::time_point lastDeveloperOverlayPublish{};
 #endif
     const bool initiallyPaused = SynchronizeLifecyclePauseOnOwnerThread();
+    bool previousReconstructionPause=initiallyPaused;
     if (!InitialiseRtEvidenceOnOwnerThread(gSwapchainContext, initiallyPaused))
     {
         PublishCompatibilityFailure(gSwapchainContext.surfaceGeneration,horde::reporting::CompatibilityStage::RenderLoop);
@@ -6173,6 +6231,7 @@ void SwapchainRenderLoop()
             SuspendCampaignOnOwner(gSwapchainContext);
             CancelActiveInAppBenchmark(gSwapchainContext);
 #if HORDE_RT_BELLWETHER_RESIDENT_CANDIDATE
+            gSwapchainContext.rtScene.InvalidateReconstructionHistory();
             CancelBellwetherDoorwayMeasurement(gSwapchainContext, "surface suspended");
 #endif
             ClearPlatformGameplayEvents();
@@ -6226,6 +6285,10 @@ void SwapchainRenderLoop()
         OpeningBenchmarkSceneReadyOnOwner(gSwapchainContext);
         if (gSwapchainContext.rtFrameEvidenceInitialised)
         {
+            if (previousReconstructionPause != measurementPaused) {
+                gSwapchainContext.rtScene.InvalidateReconstructionHistory();
+                previousReconstructionPause = measurementPaused;
+            }
             (void)gSwapchainContext.rtFrameEvidence.SetPaused(measurementPaused);
         }
         if (measurementPaused &&
@@ -6728,7 +6791,9 @@ bool StartSurfaceInternal(ANativeWindow* window,
     std::uint64_t previousDeviceGeneration = 0u;
     if (gRetiredDevice.handles.device != VK_NULL_HANDLE)
     {
-        if (std::chrono::steady_clock::now() >= gRetiredDevice.expires)
+        if (gSurfaceSessions.IdlePipelineLifetime(gRetiredDevice.surfaceGeneration).count() == 0)
+            ExpireRetiredAndroidDevice("memory-trim");
+        else if (std::chrono::steady_clock::now() >= gRetiredDevice.expires)
             ExpireRetiredAndroidDevice("expired");
         else if (environmentSurvey || requireRayQueryCompute)
             ExpireRetiredAndroidDevice("different-mode");
@@ -6968,8 +7033,11 @@ private:
             // Once the render owner has been joined, an idle device has no
             // remaining window or submission. Release it even without a new request.
             if (!gSwapchainThread.joinable() && gRetiredDevice.handles.device != VK_NULL_HANDLE &&
-                !gSurfaceSessions.WaitForActionUntil(gRetiredDevice.expires))
-                ExpireRetiredAndroidDevice("expired");
+                !gSurfaceSessions.WaitForActionUntil(gRetiredDevice.expires, gRetiredDevice.surfaceGeneration))
+            {
+                const bool trimmed = gSurfaceSessions.IdlePipelineLifetime(gRetiredDevice.surfaceGeneration).count() == 0;
+                ExpireRetiredAndroidDevice(trimmed ? "memory-trim" : "expired");
+            }
             auto action = gSurfaceSessions.Take();
             if (!action) break;
             StopSurfaceInternal(action->request && action->request->environmentSurvey);
@@ -6992,7 +7060,13 @@ private:
             if(!action->request->environmentSurvey)
                 gEnvironmentSurveyPreserveStops.store(false,std::memory_order_release);
             // A pending cold start may be paused before driver work begins.
-            gSurfaceSessions.WaitWhileSuspended(action->generation);
+            if (gSurfaceSessions.IsSuspended(action->generation))
+            {
+                // A replacement parked before initialization may never resume.
+                // Retire the old device before this potentially unbounded wait.
+                ExpireRetiredAndroidDevice("replacement-suspended");
+                gSurfaceSessions.WaitWhileSuspended(action->generation);
+            }
             if (!gSurfaceSessions.IsCurrent(action->generation)) continue;
             auto& request = *action->request;
             bool probeCompleted=false, startingSurface=false;
@@ -7466,6 +7540,19 @@ Java_com_samfa12_hordelanternrt_ProbeBridge_startDiagnosticSurface(JNIEnv* env, 
         __android_log_print(ANDROID_LOG_ERROR, kTag, "Could not request native surface owner.");
         return 0;
     }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_samfa12_hordelanternrt_ProbeBridge_setIdlePipelineRetentionEligible(JNIEnv*, jclass, jlong generation, jboolean eligible)
+{
+    if (generation > 0)
+        gSurfaceSessions.SetIdlePipelineRetentionEligible(static_cast<std::uint64_t>(generation), eligible == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_samfa12_hordelanternrt_ProbeBridge_trimIdlePipelineCache(JNIEnv*, jclass)
+{
+    gSurfaceSessions.TrimIdlePipelineCache();
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -8305,6 +8392,16 @@ Java_com_samfa12_hordelanternrt_ProbeBridge_getGraphicsSnapshot(JNIEnv* env, jcl
     auto result = env->NewLongArray(static_cast<jsize>(std::size(values)));
     if (result) env->SetLongArrayRegion(result, 0, static_cast<jsize>(std::size(values)), values);
     return result;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_samfa12_hordelanternrt_ProbeBridge_setTemporalReconstructionForLaunch(JNIEnv*, jclass, jboolean enabled)
+{
+#if HORDE_RT_ANDROID_TEMPORAL
+    gTemporalReconstructionForLaunch.store(enabled == JNI_TRUE, std::memory_order_release);
+#else
+    (void)enabled;
+#endif
 }
 
 extern "C" JNIEXPORT void JNICALL

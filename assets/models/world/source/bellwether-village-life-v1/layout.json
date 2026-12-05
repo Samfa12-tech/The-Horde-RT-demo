@@ -2,6 +2,20 @@
   "coordinates": "Engine east X and south Z in metres, all roots sampled from the registered terrain.",
   "washLine": [[43.95, 114.95], [48.5, 113.35]],
   "shopCounter": [35.55, 90.19],
+  "churchApron": [
+    {"deckXZ":[63.379,64.984]},
+    {"deckXZ":[63.779,66.984],"vergeXZ":[65.16,66.84]},
+    {"deckXZ":[64.079,68.484],"vergeXZ":[65.84,68.32]},
+    {"deckXZ":[64.479,70.484],"vergeXZ":[66.68,70.45]},
+    {"deckXZ":[64.979,72.984],"vergeXZ":[67.29,72.70]},
+    {"deckXZ":[65.202,74.100],"vergeXZ":[67.40,73.30]},
+    {"deckXZ":[66.500,74.100],"vergeXZ":[68.08,73.48]},
+    {"deckXZ":[69.600,74.100]}
+  ],
+  "churchReturnRail": [
+    [61.52, 69.92, -2.77], [61.89, 72.30, -3.18], [62.40, 74.96, -3.84],
+    [64.36, 77.04, -3.89], [67.03, 76.96, -3.32]
+  ],
   "coppice": [
     ["Kitchen pear", 52.6, 112.6, 3.05, 1.52],
     ["Common pollard", 92.6, 134.8, 3.65, 1.90],

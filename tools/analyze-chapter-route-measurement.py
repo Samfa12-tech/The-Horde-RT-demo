@@ -323,6 +323,9 @@ def analyze_bellwether(name, analysis_name, *, print_phases=True, resident_round
         wheel_assets = {'mill-waterwheel.manifest.json', 'mill-waterwheel.glb'}
         silver_assets = {'road-silver.manifest.json', 'road-silver.glb'}
         stock_assets = {'stock-heads.manifest.json', 'stock-heads.glb'} if west else set()
+        proxy_assets = {'town-prop-contact-proxies.manifest.json', 'town-prop-contact-proxies.glb'}
+        if proxy_assets.intersection(hashes):
+            original_assets |= proxy_assets
         assert stock_assets <= set(hashes)
         assert set(hashes) - stock_assets in (original_assets, original_assets | drive_assets,
                                original_assets | drive_assets | wheel_assets,
@@ -729,14 +732,157 @@ def analyze_android_bellwether(name, analysis_name, *, resident_roundtrip=False,
     print(json.dumps(summary))
 
 
+def verify_fsr_provider(root, run):
+    # The Windows runner writes stderr next to its capture directory. Its file
+    # name is derived from that particular run, including dots in the name.
+    log = root.parent.parent / (root.parent.name + '.stderr.log')
+    expected = (run['preset'], *run['internal'], *run['output'])
+    provider = None
+    presented = False
+    with log.open(encoding='utf-8', errors='replace') as stream:
+        for line in map(str.strip, stream):
+            if line.startswith('HORDE_FSR_PROVIDER '):
+                match = re.fullmatch(r'HORDE_FSR_PROVIDER version="([^"]+)" id=(\d+) quality=(\w+) '
+                                     r'render=(\d+)x(\d+) output=(\d+)x(\d+)', line)
+                if not match or (match[3], *map(int, match.groups()[3:])) != expected:
+                    raise ValueError('FSR provider preset or extents differ from the measured run')
+                observed = {'version': match[1], 'id': match[2]}
+                if provider is not None and provider != observed:
+                    raise ValueError('FSR provider changed during the run')
+                provider = observed
+            elif line.startswith('HORDE_FSR_PRESENTED '):
+                if provider is None or line != f'HORDE_FSR_PRESENTED version="{provider["version"]}" frames=1':
+                    raise ValueError('FSR presentation does not match the active provider')
+                presented = True
+    if not presented:
+        raise ValueError('Missing successful presentation by the FSR provider')
+    return {**provider, 'firstPresentationVerified': True}
+
+
+def analyze_bellwether_track(name, analysis_name, verify_fsr=False, quarter_scale=False):
+    root = pathlib.Path(name)
+    windows = (root / 'completed-frames.csv').is_file()
+    track = 'bellwether-track-quarter-v1' if quarter_scale else 'bellwether-track-v1'
+    if quarter_scale and windows:
+        raise ValueError('The quarter-scale track is an Android-only comparison')
+    source = root / ('completed-frames.csv' if windows else f'{track}.csv')
+    with source.open(newline='') as stream:
+        rows = list(csv.DictReader(stream))
+    phases = ('warmup-outbound', 'gate', 'market', 'threshold', 'staffed-interior', 'complete')
+    groups = {phase: list(group) for phase, group in itertools.groupby(rows, key=lambda row: row['phase'])}
+    if tuple(phase for phase, _ in itertools.groupby(rows, key=lambda row: row['phase'])) != phases:
+        raise ValueError('Incomplete or reordered Bellwether track phases')
+    run = None
+    if windows:
+        run = json.loads((root / 'run.json').read_text())
+        if run.get('complete') is not True:
+            raise ValueError('Windows route owner did not prove completion')
+    previous_serial = previous_tick = None
+    identity = None
+    width, height, output_width, output_height = tuple(int(rows[0][key]) for key in (
+        'internal_width', 'internal_height', 'output_width', 'output_height'))
+    if windows:
+        if (run.get('internal') != [width, height] or
+                run.get('output') != [output_width, output_height]):
+            raise ValueError('Windows run.json dimensions differ from observed frame extents')
+        mode = rows[0].get('reconstruction', 'off')
+        scaled = (width, height) != (output_width, output_height)
+        declared = run.get('reconstruction')
+        if (declared is not None and rows[0].get('reconstruction') != declared) or (declared is None and scaled and mode != 'off'):
+            raise ValueError('Windows run.json reconstruction mode differs from the completed frames')
+        presets = {'fsr': ('Quality', 'Balanced'), 'dlss-sr': ('Quality',), 'dlss-rr': ('Quality',)}
+        if declared in presets:
+            if run.get('preset') not in presets[declared]:
+                raise ValueError('Windows run.json has an invalid reconstruction preset')
+            if not (0 < width <= output_width <= 16384 and 0 < height <= output_height <= 16384):
+                raise ValueError('Windows SDK input extent must fit the observed client output')
+        elif 'preset' in run:
+            raise ValueError('Windows track has a vendor preset without a vendor mode')
+        elif min(width, height, output_width, output_height) <= 0 or scaled:
+            raise ValueError('Windows track requires positive equal native internal/output extents')
+    else:
+        expected_width, expected_height = (320, 180) if quarter_scale else (640, 360)
+        if (width, height, output_width, output_height) != (expected_width, expected_height, 1280, 720):
+            raise ValueError(f'{track} requires the fixed {expected_width}x{expected_height} internal and 1280x720 output extent')
+    for row in rows:
+        serial, tick = int(row['submission_serial']), int(row['tick'])
+        if previous_serial is not None and (serial != previous_serial + 1 or tick < previous_tick or tick - previous_tick > 4):
+            raise ValueError(f'Discontinuous submitted frame or simulation tick at {serial}')
+        previous_serial, previous_tick = serial, tick
+        if int(row['gpu_ns']) <= 0 or (windows and (row['gpu_status'] != 'valid' or row['cpu_eligible'] != '1')):
+            raise ValueError(f'Frame {serial} lacks owner-validated CPU/GPU timing')
+        if not windows and any(int(row[key]) != serial for key in ('completion_serial', 'present_serial', 'gpu_serial')):
+            raise ValueError(f'Frame {serial} lacks joined GPU and presentation ownership')
+        current = tuple(row[key] for key in ('scene_epoch', 'generation', 'backend',
+            'internal_width', 'internal_height', 'output_width', 'output_height'))
+        if current[2] not in ('RayTracingPipeline', 'RayQueryCompute', 'raytracing-pipeline', 'rayquery-compute'):
+            raise ValueError(f'Frame {serial} has an unsupported RT backend')
+        reconstruction = row.get('reconstruction', 'off')  # Historical track v1 predates the resolve.
+        if reconstruction not in ('off', 'temporal', 'fsr', 'dlss-sr', 'dlss-rr'):
+            raise ValueError(f'Frame {serial} has an unknown reconstruction mode')
+        current += (reconstruction,)
+        if identity and current != identity:
+            raise ValueError(f'Frame {serial} changed graphics extent or frame owner')
+        if not re.fullmatch(r'[0-9a-f]{64}', row['shader_sha256']):
+            raise ValueError(f'Frame {serial} has an invalid shader identity')
+        identity = current
+    result = dict(track=track, complete=True, classification='private',
+        platform='Windows' if windows else 'Android', backend=identity[2],
+        internal=[width, height], output=[output_width, output_height],
+        measuredShaderSha256s=sorted({row['shader_sha256'] for name in phases[1:-1] for row in groups[name]}),
+        warmupSamples=len(groups['warmup-outbound']), sections={})
+    if 'reconstruction' in rows[0]:
+        result['reconstruction'] = identity[-1]
+    if windows and 'preset' in run:
+        result['preset'] = run['preset']
+    if verify_fsr:
+        if not windows or result.get('reconstruction') != 'fsr':
+            raise ValueError('FSR provider verification requires a Windows FSR track')
+        result['fsrProvider'] = verify_fsr_provider(root, run)
+    cycle = 'wholeFrameCycleCpuMs_ns' if windows else 'cpu_cycle_ns'
+    for name in phases[1:-1]:
+        frames = groups[name]
+        if len(frames) < 2 or int(frames[-1]['tick']) - int(frames[0]['tick']) < 60:
+            raise ValueError(f'Insufficient measured movement in {name}')
+        cpu = [int(row[cycle]) / 1e6 for row in frames]
+        gpu = [int(row['gpu_ns']) / 1e6 for row in frames]
+        if min(cpu) <= 0:
+            raise ValueError(f'Invalid CPU cycle in {name}')
+        result['sections'][name] = dict(cpuCycleMilliseconds=stats(cpu), gpuRtMilliseconds=stats(gpu),
+            cpuCyclesOver50ms=sum(value > 50.0 for value in cpu),
+            gpuRtCommandsOver50ms=sum(value > 50.0 for value in gpu))
+    if windows:
+        result['presentationIntervalScope'] = 'Hidden Windows surface. No display pacing claim.'
+    else:
+        for name in phases[1:-1]:
+            stamp = [int(row['present_return_ns']) for row in groups[name]]
+            intervals = [(after - before) / 1e6 for before, after in zip(stamp, stamp[1:])]
+            if min(intervals) <= 0:
+                raise ValueError(f'Nonmonotonic successful present returns in {name}')
+            result['sections'][name]['presentReturnMilliseconds'] = stats(intervals)
+            result['sections'][name]['presentReturnsOver50ms'] = sum(value > 50.0 for value in intervals)
+        result['presentationIntervalScope'] = 'Elapsed wall time between successful present API returns.'
+    if pathlib.Path(analysis_name).name != analysis_name or not analysis_name.endswith('.json'):
+        raise ValueError('Expected a plain JSON analysis filename')
+    output = root / analysis_name
+    if output.is_file() and json.loads(output.read_text()) != result:
+        raise ValueError('Stored Bellwether analysis differs from the validated frame rows')
+    output.write_text(json.dumps(result, indent=2) + '\n')
+    print(json.dumps(result))
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description='Verify completed exact-identity chapter route evidence.')
     parser.add_argument('directories',nargs='+')
-    parser.add_argument('--analysis-name',default='analysis-v3.json')
+    parser.add_argument('--analysis-name')
+    parser.add_argument('--verify-fsr-provider', action='store_true',
+                        help='Match the Windows FSR SDK provider and first presentation to the measured preset and extents')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--bellwether-doorway', action='store_true')
     mode.add_argument('--bellwether-resident-roundtrip', action='store_true')
     mode.add_argument('--bellwether-west-roundtrip', action='store_true')
+    mode.add_argument('--bellwether-track', action='store_true')
+    mode.add_argument('--android-bellwether-quarter-scale-track', action='store_true')
     mode.add_argument('--compare-bellwether-keeper', action='store_true')
     mode.add_argument('--android-bellwether-doorway', action='store_true')
     mode.add_argument('--android-bellwether-resident-roundtrip', action='store_true')
@@ -748,6 +894,10 @@ if __name__=='__main__':
     parser.add_argument('--require-gpu-stages', action='store_true',
                         help='Require joined AS, dispatch and transfer timings for every Android round-trip frame')
     args=parser.parse_args()
+    if args.verify_fsr_provider and not args.bellwether_track:
+        parser.error('--verify-fsr-provider requires --bellwether-track')
+    if args.analysis_name is None:
+        args.analysis_name = 'analysis-fsr.json' if args.verify_fsr_provider else 'analysis-v3.json'
     android_roundtrip = args.android_bellwether_resident_roundtrip or args.android_bellwether_west_roundtrip
     windows_roundtrip = args.bellwether_resident_roundtrip or args.bellwether_west_roundtrip
     if (args.expect_relic_dealer or args.require_gpu_stages) and not android_roundtrip:
@@ -758,7 +908,11 @@ if __name__=='__main__':
         compare_bellwether_keeper(*args.directories, args.analysis_name)
         raise SystemExit(0)
     for name in args.directories:
-        if args.android_bellwether_hearth_clock:
+        if args.bellwether_track:
+            analyze_bellwether_track(name, args.analysis_name, args.verify_fsr_provider)
+        elif args.android_bellwether_quarter_scale_track:
+            analyze_bellwether_track(name, args.analysis_name, quarter_scale=True)
+        elif args.android_bellwether_hearth_clock:
             from analyze_android_dispatch_clock import analyze_hearth
             result = analyze_hearth(name, args.android_bellwether_hearth_clock,
                                     verify_bellwether_room_fire, BELLWETHER_RESIDENT_SOURCE_IDS)

@@ -1,16 +1,23 @@
 param([Parameter(Mandatory=$true)][string]$Output,[switch]$Query,
  [ValidateSet('Debug','Release')][string]$Configuration='Release',[switch]$Foreground,[string]$Executable,
  [string]$BellwetherResidentFixture,[string]$BellwetherCampaignDirectory,
- [string]$BellwetherPackageReceipt,[switch]$BellwetherWest)
+ [string]$BellwetherPackageReceipt,[switch]$BellwetherWest,[switch]$BellwetherTrack,
+ [ValidateSet('native','dlss-sr','dlss-rr','fsr-quality','fsr-balanced')][string]$Reconstruction='native')
 $ErrorActionPreference='Stop'
 $fromPackage=-not [string]::IsNullOrWhiteSpace($BellwetherPackageReceipt)
 $externalRoster=-not [string]::IsNullOrWhiteSpace($BellwetherCampaignDirectory)
 $residentRoundTrip=$fromPackage -or $externalRoster
 $hasDoorwayFixture=-not [string]::IsNullOrWhiteSpace($BellwetherResidentFixture)
+if($Reconstruction -ne 'native' -and !$BellwetherTrack) {
+ throw 'Reconstruction comparisons require the private Bellwether track.'
+}
 if(($residentRoundTrip -and $hasDoorwayFixture) -or ($fromPackage -and ($externalRoster -or $Executable))) {
  throw 'Choose one Bellwether measurement source. A packaged run uses the executable and assets in its ZIP.'
 }
 if($BellwetherWest -and !$residentRoundTrip) { throw 'The west route requires the combined Bellwether roster.' }
+if($BellwetherTrack -and (!$hasDoorwayFixture -or $residentRoundTrip -or $BellwetherWest)) {
+ throw 'The private Bellwether benchmark requires the Debug tavern keeper fixture.'
+}
 $doorway=$residentRoundTrip -or $hasDoorwayFixture
 if($doorway -and ($Configuration -ne 'Debug' -or $Foreground)) {
  throw 'The Bellwether fixture is a hidden Debug GPU and resource measurement.'
@@ -56,7 +63,8 @@ $start.WorkingDirectory=if($fromPackage){$packageRoot}else{$root}
 $start.UseShellExecute=$false;$start.CreateNoWindow=$true
 $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
 $start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true
-if($fromPackage) {
+if($Reconstruction -ne 'native') { $start.ArgumentList.Add('--'+$Reconstruction.ToLowerInvariant()) }
+if($fromPackage -or $BellwetherTrack) {
  Assert-HordeValidationPlainPath $evidenceRoot
  $profile=Join-Path $evidenceRoot 'profile'
  $local=Join-Path $profile 'AppData/Local'
@@ -87,7 +95,7 @@ if($doorway) {
   }
  }else{
   $fixture=(Resolve-Path -LiteralPath $BellwetherResidentFixture).Path
-  $start.ArgumentList.Add('--measure-bellwether-doorway')
+  $start.ArgumentList.Add($(if($BellwetherTrack){'--measure-bellwether-track'}else{'--measure-bellwether-doorway'}))
   $start.ArgumentList.Add('--chapter-resident-fixture')
   $rolePrefixes=@('')
   if(Test-Path -LiteralPath (Join-Path $fixture 'tavern-keeper') -PathType Container) {
@@ -145,6 +153,8 @@ if($doorway) {
  $tavernAssetHashes=@{}
  $tavernRoot=Join-Path $assetRoot 'models/world/runtime/bellwether-tavern-v1'
  $names=@('asset.manifest.json','bellwether-tavern-v1.glb','south-door.manifest.json','bellwether-south-door.glb')
+ $proxies=@('town-prop-contact-proxies.manifest.json','town-prop-contact-proxies.glb')
+ if($proxies | Where-Object {Test-Path -LiteralPath (Join-Path $tavernRoot $_)}) { $names+=$proxies }
  $drive=@('mill-bench-drive.manifest.json','mill-bench-drive.glb')
  if($drive | Where-Object {Test-Path -LiteralPath (Join-Path $tavernRoot $_)}) { $names+=$drive }
  $wheel=@('mill-waterwheel.manifest.json','mill-waterwheel.glb')
@@ -176,6 +186,7 @@ if(Test-Path -LiteralPath $cachePath) {
 $scope=if($fromPackage){'Extracted private Debug playtest; hidden Bellwether round trip at ordinary Windows client size'}
 elseif($BellwetherWest){'Debug configuration; hidden Bellwether west round trip; native timing and resource evidence'}
 elseif($residentRoundTrip){'Debug configuration; hidden Bellwether resident round trip; native timing and resource evidence'}
+elseif($BellwetherTrack){"Private Bellwether Windows track at the ordinary client size ($Reconstruction); completed CPU/GPU timings"}
 elseif($doorway){'Debug CPU; hidden Bellwether doorway route with resident fixture; GPU and resource evidence only'}else{
  $Configuration+' CPU with Shipping High shaders; uncovered visible wall-clock scripted out/back and tomb backtrack after staged Keeper death; automatic static-detail lifetime; not owner/phone acceptance'
 }

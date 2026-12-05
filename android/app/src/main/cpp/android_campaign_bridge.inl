@@ -120,7 +120,8 @@ bool PrepareCampaignResources(SwapchainContext& context)
         skeletonPath,root+"/lich_placeholder_merged_animations_v01.glb",
         root,root,diagnostic,{},root,context.executionBackend,
         horde::vulkan::raytracing::RtSceneProfile::Showcase,context.graphicsSettings.glassEnabled,
-        context.pipelineCache,context.compiledPipelineCache?&context.compiledPipelineCache->cache:nullptr,bindings);
+        context.pipelineCache,context.compiledPipelineCache?&context.compiledPipelineCache->cache:nullptr,bindings,false,
+        AndroidReconstructionGuides(context,horde::vulkan::raytracing::RtSceneProfile::Showcase));
     __android_log_print(ready?ANDROID_LOG_INFO:ANDROID_LOG_ERROR,kTag,
         "HORDE_CAMPAIGN_RESOURCE_PREP request=%llu ready=%d previous_scene_retained=1 diagnostic=%s",
         static_cast<unsigned long long>(gCampaignOwnerRequest),ready?1:0,diagnostic.c_str());

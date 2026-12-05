@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory = $true)][ValidateSet('Mobile','High')][string]$Quality,
     [string]$CatalogPath,
     [string]$RayQueryCatalogPath,
+    [string]$ReconstructionShaderDirectory,
     [switch]$SkipExternalValidation
 )
 
@@ -35,7 +36,7 @@ function Get-IncludeBytes([string]$path) {
     $bytes = [HordeRtContainment.AlignedSpirvScanner]::ParseInclude(
         (Get-Content -LiteralPath $path -Raw))
     Assert-True ($bytes.Length -gt 20) "SPIR-V include contains no complete module: $path"
-    return $bytes
+    return ,$bytes
 }
 function Get-ModuleBytesAtOffset(
     [byte[]]$targetBytes,
@@ -47,7 +48,7 @@ function Get-ModuleBytesAtOffset(
     }
     $moduleBytes = New-Object byte[] ($wordCount * 4)
     [Array]::Copy($targetBytes, $offset, $moduleBytes, 0, $moduleBytes.Length)
-    return $moduleBytes
+    return ,$moduleBytes
 }
 function Get-RelevantExecutionModel([byte[]]$bytes, [int]$offset) {
     if ($offset + 20 -gt $bytes.Length -or (Get-U32 $bytes $offset) -ne 0x07230203) {
@@ -77,11 +78,6 @@ function Get-ExecutionModelName([int]$executionModel) {
     if ($executionModel -eq 5) { return 'GLCompute' }
     return $null
 }
-function Get-ExecutionBackendName([int]$executionModel) {
-    if ($executionModel -eq 5313) { return 'RayTracingPipeline' }
-    if ($executionModel -eq 5) { return 'RayQueryCompute' }
-    return $null
-}
 function Get-ExactModuleShape(
     [byte[]]$targetBytes,
     [int]$offset,
@@ -96,7 +92,7 @@ function Get-ExactModuleShape(
     $executionModel = $null
     $rayQueryCapability = $false
     $rayQueryInitializations = 0
-    $binding22 = $false
+    $bindings = [Collections.Generic.HashSet[uint32]]::new()
     $atomics = 0
     while ($cursor -lt $wordCount) {
         $instruction = Get-U32 $targetBytes ($offset + $cursor * 4)
@@ -117,9 +113,8 @@ function Get-ExactModuleShape(
             $rayQueryCapability = $true
         }
         if ($opcode -eq 71 -and $count -eq 4 -and
-            (Get-U32 $targetBytes ($offset + ($cursor + 2) * 4)) -eq 33 -and
-            (Get-U32 $targetBytes ($offset + ($cursor + 3) * 4)) -eq 22) {
-            $binding22 = $true
+            (Get-U32 $targetBytes ($offset + ($cursor + 2) * 4)) -eq 33) {
+            $null = $bindings.Add((Get-U32 $targetBytes ($offset + ($cursor + 3) * 4)))
         }
         if (($opcode -ge 227 -and $opcode -le 242) -or
             $opcode -eq 318 -or $opcode -eq 319 -or
@@ -141,13 +136,37 @@ function Get-ExactModuleShape(
         Bytes = $moduleBytes
         Sha256 = Get-Sha256Hex $moduleBytes
         Words = $wordCount
-        Backend = Get-ExecutionBackendName $executionModel
+        Backend = if ($executionModel -eq 5313) { 'RayTracingPipeline' }
+            elseif ($rayQueryCapability) { 'RayQueryCompute' }
         ExecutionModel = Get-ExecutionModelName $executionModel
         ExecutionModelValue = $executionModel
         HasRayQueryCapability = $rayQueryCapability
         RayQueryInitializations = $rayQueryInitializations
-        HasBinding22 = $binding22
+        HasBinding22 = $bindings.Contains(22)
+        HasReconstructionBindings = $bindings.Contains(28) -and $bindings.Contains(29) -and $bindings.Contains(30)
         AtomicInstructions = $atomics
+    }
+}
+function New-ReconstructionModule([string]$role, [byte[]]$bytes, [int]$model) {
+    Assert-True ($bytes.Length % 4 -eq 0) "Reconstruction SPIR-V artifact is not word-aligned: $role"
+    return [pscustomobject]@{
+        Key = $role
+        Sha256 = Get-Sha256Hex $bytes
+        Words = [int]($bytes.Length / 4)
+        ExecutionModelValue = $model
+    }
+}
+function Get-ModuleSummary($entry) {
+    return [ordered]@{
+        offset = $entry.Offset
+        backend = $entry.Shape.Backend
+        executionModel = $entry.Shape.ExecutionModel
+        sha256 = $entry.Shape.Sha256
+        words = $entry.Shape.Words
+        rayQueryCapability = $entry.Shape.HasRayQueryCapability
+        rayQueryInitializations = $entry.Shape.RayQueryInitializations
+        binding22 = $entry.Shape.HasBinding22
+        atomicInstructions = $entry.Shape.AtomicInstructions
     }
 }
 function Test-ContainsAscii([string]$ascii, [string]$value) {
@@ -234,7 +253,7 @@ namespace HordeRtContainment
     public static class AlignedSpirvScanner
     {
         private static readonly Regex IncludeWord = new Regex(
-            @"0x([0-9a-fA-F]{8})u", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+            @"\b0x([0-9a-fA-F]{8})u?\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         public static byte[] ParseInclude(string text)
         {
@@ -375,6 +394,23 @@ $knownModules = @($catalogModules | ForEach-Object {
         ExecutionModelValue = [int]$_.ExecutionModelValue
     }
 })
+$reconstructionModules = @(
+    if (-not [string]::IsNullOrWhiteSpace($ReconstructionShaderDirectory)) {
+        $guideDirectory = (Resolve-Path -LiteralPath $ReconstructionShaderDirectory).Path
+        New-ReconstructionModule 'GuidedRayGen' `
+            ([IO.File]::ReadAllBytes((Join-Path $guideDirectory 'minimal.rgen.spv'))) 5313
+        New-ReconstructionModule 'GuidedRayQuery' `
+            ([IO.File]::ReadAllBytes((Join-Path $guideDirectory 'minimal.comp.spv'))) 5
+        New-ReconstructionModule 'TemporalPresent' `
+            (Get-IncludeBytes (Join-Path $repoRoot 'src\vulkan\raytracing\TemporalPresentShader.inc')) 5
+    }
+)
+foreach ($module in $reconstructionModules) {
+    Assert-True (@($knownModules | Where-Object {
+        $_.ExecutionModelValue -eq $module.ExecutionModelValue -and $_.Sha256 -ceq $module.Sha256
+    }).Count -eq 0) "Reconstruction SPIR-V artifact aliases another module: $($module.Key)"
+    $knownModules += $module
+}
 
 $targetBytes = [IO.File]::ReadAllBytes($resolvedTarget)
 Assert-FinalTargetIdentity $targetBytes $TargetPlatform
@@ -410,10 +446,34 @@ foreach ($offset in [HordeRtContainment.AlignedSpirvScanner]::Find($targetBytes)
     Assert-True ($null -ne $shape -and
                  $shape.Sha256 -ceq $matches[0].Sha256) `
         "Relevant SPIR-V module at aligned offset $offset has an invalid exact shape."
-    $observed += [pscustomobject]@{ Offset = $offset; Shape = $shape }
+    $observed += [pscustomobject]@{ Offset = $offset; Shape = $shape; Role = $null }
 }
-Assert-True ($observed.Count -eq 4) `
-    "Final target must contain exactly four reconstructed raygen/compute modules; observed $($observed.Count)."
+$reconstructionEntries = @(
+    foreach ($module in $reconstructionModules) {
+        $entries = @($observed | Where-Object {
+            $_.Shape.Sha256 -ceq $module.Sha256 -and
+            $_.Shape.ExecutionModelValue -eq $module.ExecutionModelValue
+        })
+        Assert-True ($entries.Count -eq 1) `
+            "Reconstruction SPIR-V module is missing or duplicated: $($module.Key) (observed $($entries.Count))."
+        $entry = $entries[0]
+        $entry.Role = $module.Key
+        if ($module.Key -ceq 'TemporalPresent') {
+            Assert-True (-not $entry.Shape.HasRayQueryCapability -and
+                         $entry.Shape.RayQueryInitializations -eq 0 -and
+                         -not $entry.Shape.HasBinding22 -and $entry.Shape.AtomicInstructions -eq 0) `
+                'Temporal presentation shader has hardware traversal or diagnostic operations.'
+        } else {
+            Assert-True ($entry.Shape.HasRayQueryCapability -and $entry.Shape.RayQueryInitializations -gt 0 -and
+                         $entry.Shape.HasReconstructionBindings) `
+                "Reconstruction guide lost hardware ray-query traversal or guide bindings: $($module.Key)"
+        }
+        $entry
+    }
+)
+$policyEntries = @($observed | Where-Object { $null -eq $_.Role })
+Assert-True ($policyEntries.Count -eq 4) `
+    "Final target must contain exactly four raygen/compute policy modules; observed $($policyEntries.Count)."
 
 $selectedModules = @(
     $catalogModules | Where-Object {
@@ -421,7 +481,7 @@ $selectedModules = @(
         $_.Row.quality -ceq $Quality
     }
 )
-foreach ($entry in $observed) {
+foreach ($entry in $policyEntries) {
     $selectedMatch = @($selectedModules | Where-Object {
         [string]$_.Row.spirvSha256 -ceq $entry.Shape.Sha256 -and
         [int]$_.ExecutionModelValue -eq $entry.Shape.ExecutionModelValue
@@ -431,7 +491,7 @@ foreach ($entry in $observed) {
 }
 foreach ($module in $selectedModules) {
     $row = $module.Row
-    $matches = @($observed | Where-Object {
+    $matches = @($policyEntries | Where-Object {
         $_.Shape.Sha256 -ceq [string]$row.spirvSha256 -and
         $_.Shape.ExecutionModelValue -eq [int]$module.ExecutionModelValue
     })
@@ -458,12 +518,13 @@ foreach ($row in @($raygenRows) + @($computeRows) | Where-Object {
 }) {
     Assert-True (-not (Test-ContainsAscii $ascii ([string]$row.key))) "Non-selected semantic key leaked into the final target: $($row.key)"
 }
+$instrumentedEntries = @($observed | Where-Object { $_.Role -cne 'TemporalPresent' })
 if ($Instrumentation -ceq 'Shipping') {
-    foreach ($entry in $observed) {
+    foreach ($entry in $instrumentedEntries) {
         Assert-True (-not $entry.Shape.HasBinding22 -and $entry.Shape.AtomicInstructions -eq 0) 'Shipping final target retains diagnostic binding 22 or atomics.'
     }
 } else {
-    foreach ($entry in $observed) {
+    foreach ($entry in $instrumentedEntries) {
         Assert-True ($entry.Shape.HasBinding22 -and $entry.Shape.AtomicInstructions -gt 0) 'Diagnostic final target lost binding 22 or diagnostic atomics.'
     }
 }
@@ -536,18 +597,11 @@ $summary = [pscustomobject]@{
     targetSha256 = (Get-FileHash -LiteralPath $resolvedTarget -Algorithm SHA256).Hash.ToLowerInvariant()
     targetBytes = $targetBytes.Length
     semanticKeys = $selectedKeys
-    modules = @($observed | ForEach-Object {
-        [pscustomobject]@{
-            offset = $_.Offset
-            backend = $_.Shape.Backend
-            executionModel = $_.Shape.ExecutionModel
-            sha256 = $_.Shape.Sha256
-            words = $_.Shape.Words
-            rayQueryCapability = $_.Shape.HasRayQueryCapability
-            rayQueryInitializations = $_.Shape.RayQueryInitializations
-            binding22 = $_.Shape.HasBinding22
-            atomicInstructions = $_.Shape.AtomicInstructions
-        }
+    modules = @($policyEntries | ForEach-Object { [pscustomobject](Get-ModuleSummary $_) })
+    reconstructionModules = @($reconstructionEntries | ForEach-Object {
+        $details = Get-ModuleSummary $_
+        $details['role'] = $_.Role
+        [pscustomobject]$details
     })
     spirvVal = $validated
     spirvDis = $disassembled

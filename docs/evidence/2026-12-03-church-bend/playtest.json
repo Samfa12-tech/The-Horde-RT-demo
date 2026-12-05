@@ -1,0 +1,58 @@
+{
+  "builds": {
+    "townSha256": "1e8d2e375cf9ef02ef86fd6f6cc54f1ee6cdf156825c8045b4bba44aca78ffaf",
+    "manifestSha256": "abc87a0f32ce4ed0199c0610f9bf1249c74c30c00da57e79347916d4c038e0d7",
+    "windowsExeSha256": "7559023a19697e75b87064c755eef574ff953826dac3286129b0faaa1a1706fc",
+    "apkSha256": "32c164f8576e655f9ef7b506e694c3b7dd22ece2bcf5f38e6c34ccaec08b6b3f",
+    "apkNativeSha256": "674eac8cbe40f46fb757bb0b00d9d3bc7d935e4bf2c93e6f79e269a4c9165fde"
+  },
+  "windows": {
+    "configuration": "Private optimized Windows 1.8.0 candidate, native hardware RT, driver 621.47",
+    "gpu": "NVIDIA GeForce RTX 5050 Laptop GPU",
+    "backend": "RayTracingPipeline",
+    "presented": true,
+    "seedSha256": "ab26e866546f3e28dd8a9d405ea0fd1562d63b574e623d4c0d5a67b1c17f783e",
+    "autosaveSha256": "94c15a91eabbb0512bb5b81ca740fba71da46f6da316e0568cef08fde30630fd",
+    "method": "Opened the ordinary game, loaded the copied earned hearth save, walked through the square to the wayside fork, and used normal movement, mouse look and lantern controls for the entire return. The route-aware operator used screenshots and the authored landmark positions to align with the path. No reload, warp, respawn, diagnostics overlay or save edit occurred between the fork and handoff.",
+    "observation": "The operator followed the west side with the rail to the right. After catching a shoulder they stepped back, shifted toward the middle of the path, continued to the bell sign, turned at the rail, and reached the south-door writing ledge.",
+    "interactionPrompt": "LEFT-CLICK / A TO SHOW THE ROAD REGISTER",
+    "spokenResult": "The Abbey. The royal Foundry. Then the Glass Court.",
+    "nextPrompt": "LEFT-CLICK / A TO COLLECT REGISTER REWARD",
+    "registerInterpretedOnLoad": false,
+    "registerInterpretedInAutosave": true,
+    "compassRetained": true,
+    "coins": 2,
+    "rewardClaimed": false,
+    "sourceAndOwnerSlotsPreserved": true,
+    "exitCode": 0,
+    "capture": "ordinary-church-return.jpg",
+    "captureSha256": "786b39953842c27d8fe830f187ab9dd40e23fa952ae747c2f05167fb23137134"
+  },
+  "android": {
+    "class": "Private ARM64 APK inspection. Handset disconnected.",
+    "configuration": "Debug APK with Shipping/Mobile shaders, private Bellwether content and opt-in temporal upscaling",
+    "sameTownAndManifestAsWindows": true,
+    "guideSpirvSha256": {
+      "rgen": "a51e902829865f6a4942359b45f20340f546bf586ed60107c17e2c98940d18e2",
+      "comp": "ceb5104a0f72247c152ace624aff015c36bc43188e19f18f1307cde0fcd52bbb"
+    },
+    "temporalResolveSha256": "b99cf03ed8a14ae57b6f8b699e4f3189441eddf1b8db1b24d74bbc09fcfb46bf",
+    "newDirectionsInPackagedLibrary": true
+  },
+  "resources": {
+    "additionalTriangles": 660,
+    "totalTownTriangles": 58790,
+    "townRenderPrimitives": 8,
+    "townMaterials": 7,
+    "solidContacts": 146621,
+    "solidCapacity": 147805,
+    "flaskReserve": 216,
+    "remainingAfterReserve": 968,
+    "unchangedAssetsSharedInPlaytest": 285,
+    "newAssetBytesInStage": 6424838
+  },
+  "limits": [
+    "The route-aware Windows walk does not establish first-time human wayfinding.",
+    "The private APK awaits its physical handset run."
+  ]
+}

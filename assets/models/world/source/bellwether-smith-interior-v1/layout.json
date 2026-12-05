@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "feature": "B06 smithy west opening and furnished working interior",
+  "coordinateSystem": "Horde world metres; X east, Y up, Z south",
+  "surveyId": "B06",
+  "buildingBoundsXZ": [98.3, 116.3, 148.2, 162.2],
+  "westDoor": {
+    "centreXZ": [98.3, 155.2],
+    "sourceWallMaterial": "HordeTownStone",
+    "sourceWallPanelY": [-12.993, -8.993],
+    "removedOriginalFaces": 2,
+    "clearBoundsYZ": [-12.973, -10.65, 154.2, 156.2],
+    "outsideApproachXZ": [[94.66, 154.05], [96.65, 155.2], [97.35, 155.2]],
+    "interiorAisleXZ": [[98.3, 155.2], [100.4, 155.2], [103.7, 155.2]]
+  },
+  "interior": {
+    "floorY": -12.973,
+    "floorBoundsXZ": [98.32, 116.0, 148.4, 162.0],
+    "forgeCentreXZ": [110.6, 150.2],
+    "forgeMouthFaces": "south toward the anvil",
+    "anvilCentreXZ": [107.2, 152.5],
+    "quenchTubCentreXZ": [106.0, 153.3],
+    "workbenchCentreXZ": [108.3, 159.5],
+    "stockRackCentreXZ": [114.6, 155.6],
+    "toolBoardCentreXZ": [104.2, 149.2],
+    "clearAisleXZ": [98.3, 104.0, 154.25, 156.15]
+  },
+  "playerReview": {
+    "outsideCamera": [97.0, -11.45, 155.2],
+    "interiorCamera": [101.0, -11.45, 155.2],
+    "walkCoordinatesXZ": [
+      [94.66, 154.05], [96.65, 155.2], [97.35, 155.2],
+      [98.7, 155.2], [100.4, 155.2], [103.7, 155.2],
+      [106.0, 153.2], [110.5, 151.4]
+    ]
+  },
+  "materials": ["HordeTownStone", "HordeTavernTimber", "HordeHearthChar", "HordeTownRoofClay"],
+  "contracts": {
+    "outdoorServices": "The existing west-yard forge, anvil, canopy, quench tub, hardstand, lamp and approach anchors are retained unchanged.",
+    "solidOrdering": "Remove only the two exact upper west-wall triangles; insert physical opening/reveal/interior triangles before every original solid suffix.",
+    "renderOnlyOrdering": "Append small non-contact tool and stock triangles after the original solid tails and report exact per-material counts.",
+    "walkable": "Append an interior stone floor and short level threshold apron without rewriting any original walkable triangle key."
+  }
+}

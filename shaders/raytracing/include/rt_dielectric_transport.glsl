@@ -446,6 +446,9 @@ vec3 shadeProductionBoundedDielectric(HitInfo firstHit, vec3 rayDirection)
                                    reflectionDirection, reflectionEpsilon),
         reflectionDirection, 12.0, 0x37u, dielectricQueryMinimum(firstHit),
         false, false);
+#ifdef HORDE_RT_DLSS_GUIDES
+    recordReconstructionReflection(firstHit, reflectedHit);
+#endif
     float reflectedLocalDistance = reflectedHit.hit ? reflectedHit.t : 12.0;
     reflectedHit.t += firstHit.t;
     vec3 reflected;

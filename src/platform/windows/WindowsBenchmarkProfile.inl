@@ -34,7 +34,8 @@ bool ReadBenchmarkProfileActual(const VulkanSurfaceContext& c,
         s.presentation.outcome != telemetry::RtPresentationOutcome::Presented ||
         !s.scene.dispatch.sceneReady || !s.scene.dispatch.rtDispatchRecorded || !s.scene.dispatch.swapchainCopyRecorded ||
         !s.scene.dimensions || !telemetry::ValidRtFrameDimensionsEvidence(*s.scene.dimensions) ||
-        (fixed && (s.scene.dimensions->presentationTransform != 0 || !telemetry::RtRecordedAspectPreserved(*s.scene.dimensions))) ||
+        (fixed && (s.scene.dimensions->reconstruction != graphics::ReconstructionMode::Off ||
+            s.scene.dimensions->presentationTransform != 0 || !telemetry::RtRecordedAspectPreserved(*s.scene.dimensions))) ||
         !s.scene.fireQuality || !s.scene.shadowQuality || !s.scene.actualUploadedMistEnabled ||
         !s.scene.actualUploadedDustQuality || !c.rtScene.IsReady() || !c.useRtPath ||
         c.sceneProfileDirty || c.glassGeometryDirty || c.renderScaleDirty || c.graphicsCommand) return false;
@@ -207,6 +208,11 @@ bool ApplyWindowsBenchmarkProfile(VulkanSurfaceContext& c, const VkClearColorVal
     const std::string& validationCase)
 {
     if (!c.benchmarkProfile) return false;
+    if (!c.benchmarkProfileCustom && gWindowsReconstruction != RtReconstructionMode::Off)
+    {
+        c.benchmarkProfileError = "Standard benchmark requires reconstruction off. Choose Custom for a local report.";
+        return false;
+    }
     c.benchmarkProfileActive = true;
     c.benchmarkProfileOriginalIntent = BenchmarkProfileIntent(c);
     c.benchmarkProfileOriginalSaved = c.savedGraphics;

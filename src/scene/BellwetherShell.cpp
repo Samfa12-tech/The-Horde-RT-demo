@@ -201,8 +201,9 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
         diagnostic="Bellwether timber requires the admitted opaque ChestWood texture provider.";return false;
     }
     const auto dir=root/kTavernRuntimeDirectory;
-    assets::AssetManifest manifest, glazingManifest, coverManifest, registerManifest, doorManifest;
-    assets::StaticMeshAsset source, pane, cover, ledger, door;
+    assets::AssetManifest manifest, glazingManifest, coverManifest, registerManifest, doorManifest,
+        contactProxyManifest;
+    assets::StaticMeshAsset source, pane, cover, ledger, door, contactProxies;
     if(!assets::AssetManifest::Load(dir/"asset.manifest.json",manifest,diagnostic) ||
        !assets::StaticMeshAsset::Load(dir/"bellwether-tavern-v1.glb",manifest,source,diagnostic) ||
        !assets::AssetManifest::Load(dir/"window.manifest.json",glazingManifest,diagnostic) ||
@@ -212,7 +213,10 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
        !assets::AssetManifest::Load(dir/"wayside-road-register.manifest.json",registerManifest,diagnostic) ||
        !assets::StaticMeshAsset::Load(dir/"wayside-road-register.glb",registerManifest,ledger,diagnostic) ||
        !assets::AssetManifest::Load(dir/"south-door.manifest.json",doorManifest,diagnostic) ||
-       !assets::StaticMeshAsset::Load(dir/"bellwether-south-door.glb",doorManifest,door,diagnostic))return false;
+       !assets::StaticMeshAsset::Load(dir/"bellwether-south-door.glb",doorManifest,door,diagnostic) ||
+       !assets::AssetManifest::Load(dir/"town-prop-contact-proxies.manifest.json",contactProxyManifest,diagnostic) ||
+       !assets::StaticMeshAsset::Load(dir/"town-prop-contact-proxies.glb",contactProxyManifest,
+                                      contactProxies,diagnostic))return false;
     if(pane.primitives.size()!=1 || pane.materials.size()!=1 || pane.indices.size()!=kBellwetherGlazingTriangles*3 ||
        pane.materials[0].name!="HordeTavernWindowGlass" || pane.materials[0].transmissionFactor<=0 ||
        !(pane.materials[0].flags & assets::kStaticMaterialCertifiedClosedVolume) || pane.nodeTransforms.size()!=1 ||
@@ -232,10 +236,32 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
        })) {
         diagnostic="The wayside register requires two untextured opaque finishes.";return false;
     }
+    constexpr std::array identity{1.f,0.f,0.f,0.f, 0.f,1.f,0.f,0.f,
+                                  0.f,0.f,1.f,0.f, 0.f,0.f,0.f,1.f};
+    constexpr std::array<std::string_view,4> contactProxyMaterials{
+        "HordeTownRoofClay","HordeTavernTimber","HordeHearthChar","HordePrivyLinen"};
+    if(contactProxies.primitives.size()!=contactProxyMaterials.size() ||
+       contactProxies.materials.size()!=contactProxyMaterials.size() || contactProxies.nodeTransforms.size()!=1 ||
+       contactProxies.nodeTransforms.front().name!="BellwetherContactOnly" ||
+       contactProxies.nodeTransforms.front().world!=identity ||
+       contactProxies.indices.size()!=gameplay::bellwether::kBellwetherTownPropContactProxyTriangles*3u ||
+       std::any_of(contactProxyMaterials.begin(),contactProxyMaterials.end(),[&](const auto name) {
+           return std::count_if(contactProxies.materials.begin(),contactProxies.materials.end(),
+               [&](const auto& material){return material.name==name;})!=1;
+       }) ||
+       std::any_of(contactProxies.materials.begin(),contactProxies.materials.end(),[](const auto& material) {
+           return material.baseColorTexture>=0 || material.normalTexture>=0 || material.ormTexture>=0 ||
+               material.emissiveTexture>=0 || material.transmissionFactor!=0.f ||
+               material.baseColorFactor[3]!=1.f || material.metallicFactor!=0.f;
+       })) {
+        diagnostic="Bellwether prop contact proxies require one bounded opaque primitive per original material.";return false;
+    }
     const bool earthGround=source.materials.size()==names.size() && source.primitives.size()==8;
     const bool legacyStoneGround=source.materials.size()==6 && source.primitives.size()==7;
     if((!earthGround && !legacyStoneGround) ||
-       source.indices.size()!=(kBellwetherSolidTriangles+kBellwetherGroundTriangles)*3 ||
+       source.indices.size()!=(kBellwetherSolidTriangles-
+           gameplay::bellwether::kBellwetherTownPropContactProxyTriangles+
+           gameplay::bellwether::kBellwetherTownPropVisualOnlyTriangles+kBellwetherGroundTriangles)*3 ||
        world.primitives.empty() || world.nodeTransforms.empty() || world.primitives.size()+source.primitives.size()>32 ||
        world.vertices.size()>UINT32_MAX-source.vertices.size() ||
        world.indices.size()>UINT32_MAX-source.indices.size()) {
@@ -316,10 +342,23 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
     }
     using Surface=gameplay::simulation::TriangleSupportSurface;
     std::vector<Surface::Triangle> contact,ground;
-    contact.reserve(kBellwetherSolidTriangles+kBellwetherGlazingTriangles);
+    std::size_t hearthVisualOnlyTriangles=0,hearthContactTriangles=0;
+    for(const auto& span:gameplay::bellwether::kBellwetherHearthDressingMaterialSpans) {
+        hearthVisualOnlyTriangles+=span.visualOnly;
+        hearthContactTriangles+=span.contactTail;
+    }
+    const auto expectedTownContact=kBellwetherSolidTriangles-hearthVisualOnlyTriangles-
+        gameplay::bellwether::kStoreRoomStockTriangles-gameplay::bellwether::kGardenInteriorDetailTriangles-kCivicFurnitureDetail;
+    if(hearthVisualOnlyTriangles!=gameplay::bellwether::kBellwetherHearthDressingVisualOnlyTriangles ||
+       hearthContactTriangles!=gameplay::bellwether::kBellwetherHearthDressingContactTriangles ||
+       hearthVisualOnlyTriangles+hearthContactTriangles!=gameplay::bellwether::kBellwetherHearthDressingRenderTriangles) {
+        diagnostic="Bellwether hearth render/contact spans differ from the generated inventory.";return false;
+    }
+    contact.reserve(expectedTownContact+kBellwetherGlazingTriangles);
     ground.reserve(kBellwetherGroundTriangles);
-    const auto appendContact=[&](const auto& mesh, const auto& primitive, auto surface, auto& triangles) {
-        for(std::size_t k=0;k<primitive.indexCount;k+=3) {
+    const auto appendContactRange=[&](const auto& mesh,const auto& primitive,auto surface,auto& triangles,
+                                      std::size_t firstTriangle,std::size_t pastLastTriangle) {
+        for(std::size_t k=firstTriangle*3;k<pastLastTriangle*3;k+=3) {
             Surface::Triangle triangle;
             triangle.surface=surface;
             for(std::size_t corner=0;corner<3;++corner) {
@@ -330,6 +369,9 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
             triangles.push_back(triangle);
         }
     };
+    const auto appendContact=[&](const auto& mesh,const auto& primitive,auto surface,auto& triangles) {
+        appendContactRange(mesh,primitive,surface,triangles,0,primitive.indexCount/3);
+    };
     for(const auto& primitive:source.primitives) {
         const auto& name=source.nodeTransforms[primitive.nodeTransformIndex].name;
         if(name!="BellwetherSolid" && name!="BellwetherWalkable") {
@@ -339,9 +381,44 @@ bool AppendBellwetherShell(const std::filesystem::path& root, assets::StaticMesh
         const auto surface=material=="ChapterTrailDampSand" || material=="ChapterForestGround"?
             gameplay::simulation::SupportSurface::Earth:wood[primitive.materialIndex]?
                 gameplay::simulation::SupportSurface::Wood:gameplay::simulation::SupportSurface::Stone;
-        appendContact(source,primitive,surface,name=="BellwetherWalkable"?ground:contact);
+        if(name=="BellwetherWalkable") {
+            appendContact(source,primitive,surface,ground);
+            continue;
+        }
+        std::size_t visualOnly=0u;
+        for(const auto& visual:gameplay::bellwether::kBellwetherTownPropVisualOnlyMaterialSpans)
+            if(visual.material==material)visualOnly+=visual.triangles;
+        for(const auto& visual:gameplay::bellwether::kStoreRoomStockByMaterial)
+            if(visual.first==material)visualOnly+=visual.second;
+        for(const auto& visual:gameplay::bellwether::kGardenInteriorDetailByMaterial)
+            if(visual.first==material)visualOnly+=visual.second;
+        for(const auto& [name,count]:kCivicDetailByMaterial)
+            if(name==material)visualOnly+=count;
+        const std::size_t triangleCount=primitive.indexCount/3;
+        if(visualOnly>triangleCount) {
+            diagnostic="Bellwether visual-only material suffix exceeds its source primitive.";return false;
+        }
+        const std::size_t collisionTriangleCount=triangleCount-visualOnly;
+        const auto span=std::find_if(gameplay::bellwether::kBellwetherHearthDressingMaterialSpans.begin(),
+            gameplay::bellwether::kBellwetherHearthDressingMaterialSpans.end(),
+            [&](const auto& candidate){return candidate.material==material;});
+        const std::size_t hearthVisualOnly=span==gameplay::bellwether::kBellwetherHearthDressingMaterialSpans.end()?0u:span->visualOnly;
+        const std::size_t contactTail=span==gameplay::bellwether::kBellwetherHearthDressingMaterialSpans.end()?0u:span->contactTail;
+        if(hearthVisualOnly+contactTail>collisionTriangleCount) {
+            diagnostic="Bellwether hearth visual/contact suffix exceeds its source material primitive.";return false;
+        }
+        const auto visualStart=collisionTriangleCount-hearthVisualOnly-contactTail;
+        const auto contactStart=collisionTriangleCount-contactTail;
+        appendContactRange(source,primitive,surface,contact,0,visualStart);
+        appendContactRange(source,primitive,surface,contact,contactStart,collisionTriangleCount);
     }
-    if(contact.size()!=kBellwetherSolidTriangles || ground.size()!=kBellwetherGroundTriangles) {
+    for(const auto& primitive:contactProxies.primitives) {
+        const auto& material=contactProxies.materials[primitive.materialIndex].name;
+        const auto surface=material=="HordeTavernTimber" || material=="HordeHearthChar"?
+            gameplay::simulation::SupportSurface::Wood:gameplay::simulation::SupportSurface::Stone;
+        appendContact(contactProxies,primitive,surface,contact);
+    }
+    if(contact.size()!=expectedTownContact || ground.size()!=kBellwetherGroundTriangles) {
         diagnostic="Bellwether solid and walkable triangle inventories differ.";return false;
     }
     appendContact(pane,pane.primitives.front(),gameplay::simulation::SupportSurface::Stone,contact);

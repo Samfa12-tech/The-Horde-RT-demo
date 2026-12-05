@@ -6,8 +6,11 @@ from __future__ import annotations
 import argparse
 import ctypes
 import hashlib
+import os
 import re
+import shutil
 import struct
+import subprocess
 import sys
 import zipfile
 import zlib
@@ -22,6 +25,7 @@ TILE_SIZE = 128
 EXPECTED_NORTH_TILE_SHA256 = "c454b05cd1097f9ba2c3c874d16e5b3abaf175d6d3191957101f4b734867ad77"
 EXPECTED_EAST_TILE_SHA256 = "95cdea7434c950c1ebfcee946a630ae47c8a878cc77919c469397c5a0b146fa7"
 WINDOWS_COMPASS_RESOURCE_ID = 202
+ANDROID_COMPASS_RESOURCE = "drawable/kit_compass"
 
 
 def _chunks(data: bytes):
@@ -64,19 +68,27 @@ def decode_rgba_png(data: bytes) -> tuple[int, int, bytes]:
                 raise ValueError("unsupported PNG compression or filter method")
             saw_ihdr = True
         elif kind == b"IDAT":
+            if not saw_ihdr:
+                raise ValueError("PNG IDAT precedes IHDR")
             compressed.extend(body)
         elif kind == b"IEND":
+            if body:
+                raise ValueError("invalid PNG IEND")
             saw_iend = True
-    if not saw_ihdr or not saw_iend:
+        else:
+            raise ValueError(f"unexpected compass PNG chunk {kind!r}")
+    if not saw_ihdr or not compressed or not saw_iend:
         raise ValueError("PNG is missing required chunks")
     if bit_depth != 8 or color_type != 6 or interlace != 0:
         raise ValueError("expected non-interlaced 8-bit RGBA PNG")
-    if width <= 0 or height <= 0:
-        raise ValueError("invalid PNG dimensions")
+    if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
+        raise ValueError(f"expected 1024x1024, got {width}x{height}")
 
     stride = width * 4
-    decoded = zlib.decompress(bytes(compressed))
-    if len(decoded) != height * (stride + 1):
+    expected_bytes = height * (stride + 1)
+    decoder = zlib.decompressobj()
+    decoded = decoder.decompress(compressed, expected_bytes + 1)
+    if len(decoded) != expected_bytes or not decoder.eof or decoder.unused_data:
         raise ValueError("PNG decompressed row data has an unexpected length")
     pixels = bytearray(height * stride)
     prev = bytearray(stride)
@@ -117,29 +129,103 @@ def _tile_bytes(pixels: bytes, x: int, y: int) -> bytes:
     return b"".join(rows)
 
 
-def verify_atlas(data: bytes, label: str) -> None:
+def _heading_hashes(pixels: bytes) -> tuple[str, str]:
+    north = hashlib.sha256(_tile_bytes(pixels, 0, 0)).hexdigest()
+    east = hashlib.sha256(_tile_bytes(pixels, 0, 2 * TILE_SIZE)).hexdigest()
+    return north, east
+
+
+def verify_atlas(data: bytes, label: str) -> bytes:
     if len(data) != EXPECTED_SIZE:
         raise ValueError(f"{label}: expected {EXPECTED_SIZE} bytes, got {len(data)}")
     actual_hash = hashlib.sha256(data).hexdigest()
     if actual_hash != EXPECTED_SHA256:
         raise ValueError(f"{label}: atlas SHA-256 mismatch: {actual_hash}")
-    width, height, pixels = decode_rgba_png(data)
-    if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
-        raise ValueError(f"{label}: expected 1024x1024, got {width}x{height}")
-    north = hashlib.sha256(_tile_bytes(pixels, 0, 0)).hexdigest()
-    east = hashlib.sha256(_tile_bytes(pixels, 0, 2 * TILE_SIZE)).hexdigest()
+    _, _, pixels = decode_rgba_png(data)
+    north, east = _heading_hashes(pixels)
     if north == east:
         raise ValueError(f"{label}: north and east frames are indistinguishable")
     if (north, east) != (EXPECTED_NORTH_TILE_SHA256, EXPECTED_EAST_TILE_SHA256):
         raise ValueError(f"{label}: pinned north/east frame pixels do not match")
+    return pixels
 
 
-def extract_apk(apk_path: Path) -> bytes:
+def verify_android_atlas(data: bytes, source_pixels: bytes, label: str) -> None:
+    _, _, pixels = decode_rgba_png(data)
+    if pixels != source_pixels:
+        # AAPT2's release PNG crunch clears RGB values behind fully transparent pixels.
+        crunched_source = bytearray(source_pixels)
+        for alpha in range(3, len(crunched_source), 4):
+            if crunched_source[alpha] == 0:
+                crunched_source[alpha - 3 : alpha] = b"\0\0\0"
+        if pixels != crunched_source:
+            raise ValueError(f"{label}: atlas RGBA differs from the pinned source and its AAPT2-normalized pixels")
+    north, east = _heading_hashes(pixels)
+    if north == east:
+        raise ValueError(f"{label}: north and east frames are indistinguishable")
+
+
+def find_aapt2() -> Path:
+    roots = [Path(os.environ[name]) for name in ("ANDROID_HOME", "ANDROID_SDK_ROOT") if os.environ.get(name)]
+    if sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
+        roots.append(Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk")
+    elif sys.platform == "darwin":
+        roots.append(Path.home() / "Library" / "Android" / "sdk")
+    elif sys.platform.startswith("linux"):
+        roots.append(Path.home() / "Android" / "Sdk")
+
+    executable = "aapt2.exe" if sys.platform == "win32" else "aapt2"
+    for sdk in roots:
+        installed = [
+            (tuple(map(int, tool.parent.name.split("."))), tool)
+            for tool in (sdk / "build-tools").glob(f"*/{executable}")
+            if re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", tool.parent.name) and tool.is_file()
+        ]
+        if installed:
+            return max(installed)[1]
+    if command := shutil.which(executable):
+        return Path(command)
+    raise ValueError("Android SDK aapt2 not found. Set ANDROID_HOME or supply --aapt2.")
+
+
+def compass_resource_path(resources: str) -> str:
+    lines = resources.splitlines()
+    declaration = re.compile(rf"(\s*)resource 0x[0-9a-fA-F]{{8}}\s+{ANDROID_COMPASS_RESOURCE}(?:\s.*)?")
+    matches = [(index, len(entry[1])) for index, line in enumerate(lines) if (entry := declaration.fullmatch(line))]
+    if len(matches) != 1:
+        raise ValueError(f"resource table must contain exactly one {ANDROID_COMPASS_RESOURCE}; found {len(matches)}")
+
+    index, indent = matches[0]
+    values = []
+    for line in lines[index + 1 :]:
+        if not line.strip():
+            continue
+        if len(line) - len(line.lstrip()) <= indent:
+            break
+        values.append(line.strip())
+    diagnostic = f"{ANDROID_COMPASS_RESOURCE} must map to exactly one nodpi PNG file"
+    if len(values) != 1:
+        raise ValueError(diagnostic)
+    mapping = re.fullmatch(r"\(nodpi\) \(file\) (res/(?:[\w.-]+/)*[\w.-]+\.png) type=PNG", values[0], re.ASCII)
+    if mapping is None or any(part in {".", ".."} for part in mapping[1].split("/")):
+        raise ValueError(diagnostic)
+    return mapping[1]
+
+
+def extract_apk(apk_path: Path, aapt2: Path | None = None) -> bytes:
     with zipfile.ZipFile(apk_path) as apk:
-        matches = [name for name in apk.namelist()
-                   if re.fullmatch(r"res/drawable-nodpi(?:-v[0-9]+)?/kit_compass\.png", name)]
+        if apk.namelist().count("resources.arsc") != 1:
+            raise ValueError(f"{apk_path}: APK must contain exactly one resources.arsc")
+        result = subprocess.run(
+            [aapt2 or find_aapt2(), "dump", "resources", apk_path],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, check=False,
+        )
+        if result.returncode or result.stderr.strip():
+            raise ValueError(f"{apk_path}: aapt2 could not read the resource table: {result.stderr.strip()}")
+        resource_path = compass_resource_path(result.stdout)
+        matches = [item for item in apk.infolist() if item.filename == resource_path]
         if len(matches) != 1:
-            raise ValueError(f"{apk_path}: expected exactly one nodpi kit_compass.png drawable in APK, found {len(matches)}")
+            raise ValueError(f"{apk_path}: mapped compass file {resource_path} must have exactly one ZIP entry; found {len(matches)}")
         return apk.read(matches[0])
 
 
@@ -181,6 +267,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, nargs="?", const=Path(__file__).resolve().parents[1] / SOURCE_RELATIVE, help="source atlas (defaults to repository Android resource)")
     parser.add_argument("--apk", type=Path, help="assembled Android APK to inspect")
+    parser.add_argument("--aapt2", type=Path, help="Android SDK aapt2 executable for APK resource-table verification")
     parser.add_argument("--exe", type=Path, help="assembled Windows EXE to inspect")
     args = parser.parse_args()
     if not args.source and not args.apk and not args.exe:
@@ -190,15 +277,16 @@ def main() -> int:
     source_path = args.source or (repo_root / SOURCE_RELATIVE)
     try:
         source = source_path.read_bytes()
-        verify_atlas(source, f"source {source_path}")
+        source_pixels = verify_atlas(source, f"source {source_path}")
         print(f"PASS source atlas: {len(source)} bytes, SHA-256 {EXPECTED_SHA256}, 1024x1024, distinct pinned N/E frames")
         if args.apk:
-            verify_atlas(extract_apk(args.apk), f"APK {args.apk}")
-            print(f"PASS APK compass payload: {args.apk}")
+            packaged = extract_apk(args.apk, args.aapt2)
+            verify_android_atlas(packaged, source_pixels, f"APK {args.apk}")
+            print(f"PASS APK {ANDROID_COMPASS_RESOURCE} (nodpi): {args.apk}, {len(packaged)} bytes, SHA-256 {hashlib.sha256(packaged).hexdigest()}, equivalent pinned RGBA and distinct N/E frames")
         if args.exe:
             verify_atlas(extract_windows_resource(args.exe), f"Windows EXE {args.exe}")
             print(f"PASS Windows compass RCDATA #202: {args.exe}")
-    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError, subprocess.TimeoutExpired, zlib.error) as exc:
         print(f"FAIL compass package verification: {exc}", file=sys.stderr)
         return 1
     return 0

@@ -1,5 +1,6 @@
 #pragma once
 #include "graphics/RtPresentationTransform.h"
+#include "graphics/ReconstructionMode.h"
 
 #include <cmath>
 #include <cstdint>
@@ -20,6 +21,7 @@ struct RtFrameDimensionsEvidence
     float cameraAspect = 0;
     bool dynamicResolutionEnabled = false;
     bool linearBlit = false;
+    graphics::ReconstructionMode reconstruction = graphics::ReconstructionMode::Off;
     bool operator==(const RtFrameDimensionsEvidence&) const = default;
 };
 inline float RtRecordedCameraAspect(const std::uint32_t width, const std::uint32_t height,
@@ -37,7 +39,9 @@ inline bool ValidRtFrameDimensionsEvidence(const RtFrameDimensionsEvidence& d) n
         std::isfinite(d.cameraAspect) && d.cameraAspect > 0 &&
         std::abs(d.cameraAspect - RtRecordedCameraAspect(d.internalWidth, d.internalHeight,
             d.presentationTransform)) <= 1e-5f &&
-        d.linearBlit == (d.internalWidth != d.outputWidth || d.internalHeight != d.outputHeight);
+        graphics::ReconstructionName(d.reconstruction) != nullptr &&
+        d.linearBlit == (d.reconstruction == graphics::ReconstructionMode::Off &&
+            (d.internalWidth != d.outputWidth || d.internalHeight != d.outputHeight));
 }
 inline bool RtRecordedAspectPreserved(const RtFrameDimensionsEvidence& d) noexcept
 {
@@ -53,7 +57,10 @@ inline void WriteRtFrameDimensionsEvidenceJson(std::ostream& out, const RtFrameD
         "],\"cameraAspect\":" << d.cameraAspect << ",\"presentationTransform\":" << d.presentationTransform <<
         ",\"dynamicResolutionEnabled\":" << (d.dynamicResolutionEnabled ? "true" : "false") <<
         ",\"linearBlit\":" << (d.linearBlit ? "true" : "false") <<
-        ",\"aspectPreserved\":" << (RtRecordedAspectPreserved(d) ? "true" : "false") << '}';
+        ",\"aspectPreserved\":" << (RtRecordedAspectPreserved(d) ? "true" : "false");
+    if (d.reconstruction != graphics::ReconstructionMode::Off)
+        out << ",\"reconstruction\":\"" << graphics::ReconstructionName(d.reconstruction) << '"';
+    out << '}';
     out.flags(flags); out.precision(precision);
 }
 }
