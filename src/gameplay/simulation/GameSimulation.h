@@ -350,6 +350,7 @@ private:
     void InteractWithClaimedChapter();
     bellwether::LocalReading CurrentLocalReading(const dialogue::Context&, float yaw) const;
     void RefreshSnapshot(const InputSnapshot& input);
+    void UpdateBellwetherResidentAttention(const dialogue::Context& context, float seconds);
     void UpdateChapterDialogue(const InputSnapshot& input,float fixedSeconds);
     dialogue::Context ChapterInteractionContext(bool paused,
         std::optional<float> facingYaw = std::nullopt) const;

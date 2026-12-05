@@ -629,37 +629,25 @@ dialogue::Context GameSimulation::ChapterInteractionContext(bool paused,std::opt
                     height-.025f,height+.025f,.025f);
         }
     }
-    if(recordKeeper_ && IsBellwetherResidentReady(traversal::kRecordKeeperResident) &&
-       c.exterior && c.kitSeated && playerSupport_.grounded && chapterTerrain_ &&
-       chapterTerrainGeneration_==worldRoute_.generation) {
-        if(const auto source=VisibleResidentMouth(c,recordKeeper_->foot,*chapterTerrain_)) {
-            const float dx=source->x-c.player.x,dz=source->z-c.player.z;
-            const float distance=std::hypot(dx,dz);
-            c.recordKeeperSource=*source;
-            c.recordKeeperInReach=distance<=2.5f &&
-                (std::sin(c.yaw)*dx-std::cos(c.yaw)*dz)>=.65f*distance;
-        }
+    const bool canObserveResidents = c.exterior && c.kitSeated && playerSupport_.grounded &&
+        chapterTerrain_ && chapterTerrainGeneration_ == worldRoute_.generation;
+    bool artificerInReach = false;
+    if (canObserveResidents) {
+        const auto observe = [&](const auto& pose, traversal::ResidentMask resident, float reach,
+                                 std::optional<Tuple>& source, bool& inReach) {
+            if (!pose || !IsBellwetherResidentReady(resident)) return;
+            source = VisibleResidentMouth(c, pose->foot, *chapterTerrain_);
+            if (!source) return;
+            const float dx = source->x - c.player.x, dz = source->z - c.player.z;
+            const float distance = std::hypot(dx, dz);
+            inReach = distance <= reach && std::sin(c.yaw)*dx - std::cos(c.yaw)*dz >= .65f*distance;
+        };
+        observe(recordKeeper_, traversal::kRecordKeeperResident, 2.5f, c.recordKeeperSource, c.recordKeeperInReach);
+        observe(salvager_, traversal::kSalvagerResident, 2.1f, c.salvagerSource, c.salvagerInReach);
+        observe(relicDealer_, traversal::kRelicDealerResident, 2.1f, c.relicDealerSource, c.relicDealerInReach);
+        observe(artificer_, traversal::kArtificerResident, 2.5f, c.artificerSource, artificerInReach);
     }
-    const auto observeShoreOrTradeResident=[&](const std::array<float,3>& foot,
-            std::optional<Tuple>& source,bool& inReach,float reach=2.1f) {
-        if(!c.exterior || !c.kitSeated || !playerSupport_.grounded || !chapterTerrain_ ||
-           chapterTerrainGeneration_!=worldRoute_.generation)return;
-        if(const auto mouth=VisibleResidentMouth(c,foot,*chapterTerrain_)) {
-            const float distance=std::hypot(mouth->x-c.player.x,mouth->z-c.player.z);
-            source=*mouth;
-            inReach=distance<=reach &&
-                std::sin(c.yaw)*(mouth->x-c.player.x)-std::cos(c.yaw)*(mouth->z-c.player.z)>=.65f*distance;
-        }
-    };
-    if(salvager_ && IsBellwetherResidentReady(traversal::kSalvagerResident))
-        observeShoreOrTradeResident(salvager_->foot,c.salvagerSource,c.salvagerInReach);
-    if(relicDealer_ && IsBellwetherResidentReady(traversal::kRelicDealerResident))
-        observeShoreOrTradeResident(relicDealer_->foot,c.relicDealerSource,c.relicDealerInReach);
-    bool artificerInReach=false;
-    if(artificer_ && IsBellwetherResidentReady(traversal::kArtificerResident))
-        observeShoreOrTradeResident(artificer_->foot,c.artificerSource,artificerInReach,2.5f);
-    if(c.exterior && c.kitSeated && c.alive && !c.combat && !paused && !c.traversing &&
-       playerSupport_.grounded && chapterTerrain_ && chapterTerrainGeneration_==worldRoute_.generation) {
+    if (canObserveResidents && c.alive && !c.combat && !paused && !c.traversing) {
         float bestAlignment=-1.f;
         const auto consider=[&](Line greeting,const std::optional<Tuple>& mouth,bool inReach) {
             if(!inReach || !mouth)return;
@@ -725,6 +713,60 @@ dialogue::Context GameSimulation::ChapterInteractionContext(bool paused,std::opt
     return c;
 }
 
+void GameSimulation::UpdateBellwetherResidentAttention(const dialogue::Context& c, float seconds) {
+    using namespace dialogue;
+    if (c.paused) return;
+
+    const bool active = c.alive && !c.traversing;
+    const bool canLook = active && c.exterior && !c.combat && playerSupport_.grounded;
+    const auto lookAtPlayer = [&](auto& attention, const auto& pose, bool visible) {
+        const auto& foot = pose.foot;
+        return attention.Step(seconds, visible && canLook, foot[0], foot[1], foot[2], pose.yaw,
+                              foot[1] + 1.55f, c.listener.x, c.listener.y, c.listener.z);
+    };
+    auto& keeperHead = headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::TavernKeeper)];
+    if (const auto& keeper = tavernKeeper_.Pose()) {
+        const bool visible = keeper->stage != TavernKeeperStage::Walking && c.tavernKeeperSource.has_value();
+        tavernKeeper_.SetHeadAttention(lookAtPlayer(keeperHead, *keeper, visible));
+    } else {
+        keeperHead.Reset();
+    }
+
+    const auto updateResident = [&](auto& pose, HeadAttentionActor actor, ResidentAttentionState& attention,
+                                    bool visible, float restYaw, bool engaged) {
+        auto& head = headNeckAttention_[static_cast<std::size_t>(actor)];
+        if (active) {
+            const bool seen = pose && visible && !c.combat;
+            const bool glance = StepResidentAttention(attention, seen, seconds, 2.5f);
+            if (pose) {
+                const float dx = c.player.x - pose->foot[0], dz = c.player.z - pose->foot[2];
+                const bool turn = seen && (glance || engaged) && std::hypot(dx, dz) > .001f;
+                pose->yaw = TurnResidentYaw(pose->yaw, turn ? std::atan2(dx, -dz) : restYaw, seconds, 1.5f);
+            }
+        }
+        if (pose) pose->headAttention = lookAtPlayer(head, *pose, visible);
+        else head.Reset();
+    };
+
+    if (active && recordKeeper_ && c.recordKeeperSource) recordKeeper_->idleSeconds += seconds;
+    if (active && salvager_ && c.salvagerSource) salvager_->idleSeconds += seconds;
+    const auto line = chapterDialogue_.State().line;
+    const bool offeringRig = active && c.artificerSource && millPreparation_ == bellwether::MillPreparation::GearingVerified &&
+        CurrentMillAction(c) == bellwether::MillAction::TakeRig;
+    const bool dealerEngaged = active && relicDealer_ &&
+        (chapterDialogue_.CanStartRelicDealer(c) || IsRelicDealerLine(line) || line == Line::DealerGreeting);
+    updateResident(recordKeeper_, HeadAttentionActor::RecordKeeper, recordKeeperAttention_,
+                   c.recordKeeperSource.has_value(), kRecordKeeperRestYaw,
+                   (line == Line::None && c.recordKeeperInReach) || IsRecordKeeperLine(line) || line == Line::RecordKeeperGreeting);
+    updateResident(artificer_, HeadAttentionActor::Artificer, artificerAttention_,
+                   c.artificerSource.has_value(), bellwether::kArtificerRestYaw, offeringRig || line == Line::ArtificerGreeting);
+    updateResident(salvager_, HeadAttentionActor::Salvager, salvagerAttention_,
+                   c.salvagerSource.has_value(), bellwether::kSalvagerRestYaw,
+                   (line == Line::None && c.salvagerInReach) || IsSalvagerLine(line) || line == Line::SalvagerGreeting);
+    updateResident(relicDealer_, HeadAttentionActor::RelicDealer, relicDealerAttention_,
+                   c.relicDealerSource.has_value(), bellwether::kRelicDealerRestYaw, dealerEngaged);
+}
+
 void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seconds) {
     // Historical replay/capture fixtures keep their old timing and semantics.
     if(!config_.combatFoundation1_7 || legacyCombatCheckpoint_) return;
@@ -743,55 +785,6 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
        !c.traversing && !c.combat &&
        chapterDialogue_.State().tavernConversationLinesResolved==kTavernConversation.size())
         tavernKeeper_.TurnAtHearth(seconds,c.tavernFittingInReach,c.player.x,c.player.z);
-    constexpr float kResidentTurnRate=1.5f;
-    constexpr float kResidentAttentionDuration=2.5f;
-    const auto turnOutdoorResident=[&](float& yaw,const std::array<float,3>& foot,float restYaw,
-            dialogue::ResidentAttentionState& attention,bool visible,bool engaged) {
-        const bool glance=dialogue::StepResidentAttention(attention,visible && !c.combat,
-            seconds,kResidentAttentionDuration);
-        const float dx=c.player.x-foot[0],dz=c.player.z-foot[2];
-        const bool attending=visible && !c.combat && (glance || engaged);
-        const float target=attending && std::hypot(dx,dz)>.001f?std::atan2(dx,-dz):restYaw;
-        yaw=TurnResidentYaw(yaw,target,seconds,kResidentTurnRate);
-    };
-    const auto line=chapterDialogue_.State().line;
-    const bool updateResidentAttention=!c.paused && c.alive && !c.traversing;
-    const auto& visibleArtificer=c.artificerSource;
-    if(updateResidentAttention) {
-        const bool recordVisible=recordKeeper_ && c.recordKeeperSource.has_value();
-        if(recordKeeper_ && recordVisible)recordKeeper_->idleSeconds+=seconds;
-        if(recordKeeper_)
-            turnOutdoorResident(recordKeeper_->yaw,recordKeeper_->foot,kRecordKeeperRestYaw,
-                recordKeeperAttention_,recordVisible,
-                (line==Line::None && c.recordKeeperInReach) || IsRecordKeeperLine(line) || line==Line::RecordKeeperGreeting);
-        else
-            dialogue::StepResidentAttention(recordKeeperAttention_,false,seconds,kResidentAttentionDuration);
-
-        if(artificer_) {
-            const bool offeringRig=visibleArtificer && millPreparation_==bellwether::MillPreparation::GearingVerified &&
-                CurrentMillAction(c)==bellwether::MillAction::TakeRig;
-            turnOutdoorResident(artificer_->yaw,artificer_->foot,bellwether::kArtificerRestYaw,
-                artificerAttention_,visibleArtificer.has_value(),offeringRig || line==Line::ArtificerGreeting);
-        } else
-            dialogue::StepResidentAttention(artificerAttention_,false,seconds,kResidentAttentionDuration);
-
-        const bool salvagerVisible=salvager_ && c.salvagerSource.has_value();
-        if(salvager_ && salvagerVisible)salvager_->idleSeconds+=seconds;
-        if(salvager_)
-            turnOutdoorResident(salvager_->yaw,salvager_->foot,bellwether::kSalvagerRestYaw,
-                salvagerAttention_,salvagerVisible,
-                (line==Line::None && c.salvagerInReach) || IsSalvagerLine(line) || line==Line::SalvagerGreeting);
-        else
-            dialogue::StepResidentAttention(salvagerAttention_,false,seconds,kResidentAttentionDuration);
-
-        const bool dealerVisible=relicDealer_ && c.relicDealerSource.has_value();
-        if(relicDealer_)
-            turnOutdoorResident(relicDealer_->yaw,relicDealer_->foot,bellwether::kRelicDealerRestYaw,
-                relicDealerAttention_,dealerVisible,chapterDialogue_.CanStartRelicDealer(c) ||
-                    dialogue::IsRelicDealerLine(line) || line==Line::DealerGreeting);
-        else
-            dialogue::StepResidentAttention(relicDealerAttention_,false,seconds,kResidentAttentionDuration);
-    }
     if(terrain && c.tavernKeeperSource && tavernKeeper_.Pose()->stage==TavernKeeperStage::AtDoor &&
        !c.paused && c.alive && !c.traversing && !c.combat) {
         const auto door=traversal::kBellwetherTavernRoute[traversal::kBellwetherSouthDoorStation];
@@ -809,38 +802,7 @@ void GameSimulation::UpdateChapterDialogue(const InputSnapshot& input,float seco
         c.kitAtSouthDoor = c.tavernDoorInReach && kitAtDoor;
         tavernKeeper_.TurnAtDoor(seconds, kitAtDoor ? c.companionSource : std::nullopt);
     }
-    if(!c.paused) {
-        const auto stepAttention=[&](HeadAttentionActor actor,bool visible,
-                const std::array<float,3>& foot,float yaw,float headHeight) {
-            const bool eligible=visible && c.exterior && c.alive && !c.traversing && !c.combat &&
-                playerSupport_.grounded;
-            return headNeckAttention_[static_cast<std::size_t>(actor)].Step(seconds,eligible,
-                foot[0],foot[1],foot[2],yaw,foot[1]+headHeight,
-                c.listener.x,c.listener.y,c.listener.z);
-        };
-        if(const auto& keeper=tavernKeeper_.Pose();keeper) {
-            const bool idle=keeper->stage!=TavernKeeperStage::Walking;
-            tavernKeeper_.SetHeadAttention(stepAttention(HeadAttentionActor::TavernKeeper,
-                idle && c.tavernKeeperSource.has_value(),keeper->foot,keeper->yaw,1.55f));
-        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::TavernKeeper)].Reset();
-
-        if(recordKeeper_) {
-            recordKeeper_->headAttention=stepAttention(HeadAttentionActor::RecordKeeper,
-                c.recordKeeperSource.has_value(),recordKeeper_->foot,recordKeeper_->yaw,1.55f);
-        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::RecordKeeper)].Reset();
-        if(artificer_) {
-            artificer_->headAttention=stepAttention(HeadAttentionActor::Artificer,
-                visibleArtificer.has_value(),artificer_->foot,artificer_->yaw,1.55f);
-        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::Artificer)].Reset();
-        if(salvager_) {
-            salvager_->headAttention=stepAttention(HeadAttentionActor::Salvager,
-                c.salvagerSource.has_value(),salvager_->foot,salvager_->yaw,1.55f);
-        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::Salvager)].Reset();
-        if(relicDealer_) {
-            relicDealer_->headAttention=stepAttention(HeadAttentionActor::RelicDealer,
-                c.relicDealerSource.has_value(),relicDealer_->foot,relicDealer_->yaw,1.55f);
-        } else headNeckAttention_[static_cast<std::size_t>(HeadAttentionActor::RelicDealer)].Reset();
-    }
+    UpdateBellwetherResidentAttention(c, seconds);
     if(c.exterior&&!c.traversing&&!chapterFirstExterior_) {
         chapterFirstExterior_=true;
         interactionState_.heldLightPose=interactions::HeldLightPose::Low;
